@@ -50,7 +50,7 @@ test("sorts changed coverage files lexically instead of using mutable duration c
   ]);
 });
 
-test("keeps migrated connector forms in the risk coverage gate", () => {
+test("keeps migrated connector forms and provider changes in the risk coverage gate", () => {
   assert.ok(
     riskConfig.test.coverage.include.includes(
       "src/connectors/templates/_shared/network-transport-fields.{jsx,tsx}",
@@ -64,6 +64,11 @@ test("keeps migrated connector forms in the risk coverage gate", () => {
   assert.ok(
     riskCoverageTestIncludes.includes(
       "src/connectors/templates/_shared/runtime-scope-forms.component.test.tsx",
+    ),
+  );
+  assert.ok(
+    riskCoverageTestIncludes.includes(
+      "src/test/connector-actions/mail-provider-presets.component.test.tsx",
     ),
   );
 });

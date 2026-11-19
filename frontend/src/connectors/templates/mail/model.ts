@@ -6,6 +6,7 @@ import {
   defaultTargetProfile,
 } from "../_shared/target-profile-lifecycle";
 import { mailProtocolsEnabled } from "./helpers";
+import { mailProvider, mailProviderPresets } from "./provider-presets";
 import type { MailCredentialForm, MailLoginSecrets, MailModelForm, MailProfile, MailProfileForm, MailTarget } from "./form-types";
 import type { ConnectorDeleteDialog } from "../../editor/connector-editor-dialog-types";
 
@@ -34,24 +35,29 @@ const lifecycle = createTargetProfileLifecycle<MailModelForm, MailCredentialForm
   connectorLabel: "Mail",
   targetPayload: (form) => ({ name: form.name, config: targetConfig(form) }),
   profilePayload: (form, { profile, operation }) => credentialPayload(form, operation.endsWith("create"), profile),
-  beforeSave: ({ form }) => requireMailProtocol(form, "connector"),
+  beforeSave: ({ form }) => {
+    const preset = mailProviderPresets[mailProvider(form.provider_preset)];
+    if (preset.requiresOAuth) throw new Error(preset.notice);
+    requireMailProtocol(form, "connector");
+  },
   beforeSaveCredential: ({ form }) => requireMailProtocol(form, "credential"),
 });
 
 export const { credentialFormProps, deleteCredential, deleteTarget, save, saveCredential, test } = lifecycle;
 
 export function emptyForm(): MailModelForm {
+  const { imap, smtp } = mailProviderPresets.custom;
   return {
     connector_kind: "mail",
     name: "mailbox",
     connection_mode: "direct",
     transport_target_ref: "",
-    imap_host: "imap.example.com",
-    imap_port: 993,
-    imap_tls_mode: "implicit_tls",
-    smtp_host: "smtp.example.com",
-    smtp_port: 465,
-    smtp_tls_mode: "implicit_tls",
+    imap_host: imap.host,
+    imap_port: imap.port,
+    imap_tls_mode: imap.tls,
+    smtp_host: smtp.host,
+    smtp_port: smtp.port,
+    smtp_tls_mode: smtp.tls,
     allowed_recipient_domains: "",
     ...emptyMailCredentialForm,
   };
@@ -91,8 +97,8 @@ export function syncForm({ form }: { form: MailModelForm }) {
   return next;
 }
 
-export function submitDisabled({ state, form }: { state: { state: string }; form: MailProfileForm }) {
-  return state.state === "saving" || !mailProtocolsEnabled(form);
+export function submitDisabled({ state, form }: { state: { state: string }; form: MailModelForm }) {
+  return state.state === "saving" || mailProviderPresets[mailProvider(form.provider_preset)].requiresOAuth || !mailProtocolsEnabled(form);
 }
 
 export function submitLabel({ state, mode }: { state: { state: string }; mode: string }) {

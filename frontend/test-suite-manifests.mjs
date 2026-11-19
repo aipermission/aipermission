@@ -178,6 +178,7 @@ export const asyncStateTestIncludes = [...new Set(Object.values(asyncStateOwnerT
   .sort();
 
 export const riskCoverageTestIncludes = [
+  "src/test/connector-actions/mail-provider-presets.component.test.tsx",
   "src/pages/unlock.component.test.tsx",
   "src/pages/remote-restore-panel.component.test.tsx",
   "src/pages/remote-restore-helpers.component.test.ts",

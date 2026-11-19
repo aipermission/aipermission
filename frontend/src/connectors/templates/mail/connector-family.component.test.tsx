@@ -26,17 +26,16 @@ const profile = inventoryProfileFixture({ connector_kind: "mail", kind: "passwor
 const config = {
   connection_mode: "direct",
   transport_target_ref: "",
-  imap_host: "imap.example.com",
+  imap_host: "imap.gmail.com",
   imap_port: 993,
   imap_tls_mode: "implicit_tls",
-  smtp_host: "smtp.example.com",
+  smtp_host: "smtp.gmail.com",
   smtp_port: 465,
   smtp_tls_mode: "implicit_tls",
   allowed_recipient_domains: [],
 };
 const target = inventoryTargetFixture({ connector_kind: "mail", name: "My mailbox", config, profiles: [profile] });
 beforeEach(() => {
-  vi.clearAllMocks();
   vi.mocked(apiPost)
     .mockReset()
     .mockResolvedValue({ id: 3, profiles: [{ id: 11 }] });
@@ -50,6 +49,7 @@ it("creates a Mail connector with native protocol policy and encrypted login fie
   const user = userEvent.setup();
   const host = renderConnectorFamily(family);
   act(() => host.commands().openCreate());
+  await user.selectOptions(screen.getByLabelText("Mail provider"), "gmail");
   await user.type(screen.getByLabelText("Mailbox address"), "support@example.com");
   await user.type(screen.getByLabelText("IMAP username"), "support");
   await user.type(screen.getByLabelText("IMAP password or app password"), "test-password");

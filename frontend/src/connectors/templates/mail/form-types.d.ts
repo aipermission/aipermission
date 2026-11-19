@@ -2,6 +2,7 @@ import type { ComponentProps } from "react";
 import type { CredentialProfileForm } from "../_shared/connector-form-types";
 import type { ConnectionModeFields } from "../_shared/network-transport-fields";
 import type { LifecycleTarget } from "../../profile-lifecycle/types";
+import type { MailProvider } from "./provider-presets";
 
 export type MailProfileForm = Omit<CredentialProfileForm, "target_id"> & {
   mailbox_address: string;
@@ -31,6 +32,7 @@ export type MailConnectionForm = MailProfileForm &
     name: string;
     project_id?: string | number;
     allowed_recipient_domains: string;
+    provider_preset?: MailProvider;
   };
 
 export type MailModelForm = MailConnectionForm & { connector_kind: string; profile_id?: string };
