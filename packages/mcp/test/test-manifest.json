@@ -3,6 +3,7 @@
     "test/client-registry.test.js",
     "test/contracts/action-input.test.js",
     "test/contracts/lifecycle.test.js",
+    "test/contracts/mail-provenance.test.js",
     "test/contracts/response-contracts.test.js",
     "test/doctor.test.js",
     "test/doctor/config-format.test.js",
