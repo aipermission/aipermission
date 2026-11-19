@@ -32,6 +32,24 @@ connector workflow.
 
 ## Credentials
 
+When adding a Mail connector, the **Mail provider** selector can fill the
+server names, ports and TLS modes. Choose **Custom** to enter them yourself.
+Presets do not change existing connectors, credentials, or permissions, and
+do not turn on SMTP by themselves.
+
+| Provider | IMAP | SMTP | Authentication |
+| --- | --- | --- | --- |
+| Gmail | `imap.gmail.com:993`, SSL/TLS | `smtp.gmail.com:465`, SSL/TLS | [Google app password](https://support.google.com/accounts/answer/185833), where available |
+| Outlook.com / Hotmail | `outlook.office365.com:993`, SSL/TLS | `smtp-mail.outlook.com:587`, STARTTLS | [OAuth2 required](https://support.microsoft.com/en-gb/outlook/pop-imap-and-smtp-settings-for-outlook-com); reference only, cannot save this preset yet |
+| Yandex Mail | `imap.yandex.com:993`, SSL/TLS | `smtp.yandex.com:465`, SSL/TLS | Enable IMAP and [use a Yandex app password](https://yandex.com/support/yandex-360/customers/mail/en/mail-clients/mail-clients-troubleshooting) |
+| Custom | Enter server, port and TLS mode | Enter server, port and TLS mode | What your mail server supports |
+
+For Gmail and Yandex, use the full mailbox address as the IMAP username.
+If you also need to send mail, you can select **Reuse IMAP credentials** for
+SMTP. Leave it **Disabled** for inbox monitoring. Selecting a different
+provider clears unsaved login fields so credentials are not reused across
+providers.
+
 Create a Mail credential profile with:
 
 - mailbox address and optional display name;
