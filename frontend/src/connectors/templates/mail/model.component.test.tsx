@@ -37,10 +37,10 @@ describe("Mail credential lifecycle model", () => {
         config: {
           connection_mode: "direct",
           transport_target_ref: "",
-          imap_host: "imap.example.com",
+          imap_host: "",
           imap_port: 993,
           imap_tls_mode: "implicit_tls",
-          smtp_host: "smtp.example.com",
+          smtp_host: "",
           smtp_port: 465,
           smtp_tls_mode: "implicit_tls",
           allowed_recipient_domains: ["example.test", "example.org"],
