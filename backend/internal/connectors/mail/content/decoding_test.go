@@ -81,6 +81,15 @@ func TestHTMLTextExcludesActiveContentAndUnsafeLinks(t *testing.T) {
 	}
 }
 
+func TestMalformedQuotedPrintableDoesNotExposeBodyInError(t *testing.T) {
+	// Control bytes are rejected by the quoted-printable decoder.
+	_, _, _, _, err := DecodeTextPart(strings.NewReader("sample\x01\r\n"),
+		&imap.BodyStructure{Encoding: "quoted-printable"}, 1024)
+	if err == nil || err.Error() != "decode message body failed" {
+		t.Fatalf("public decoding error = %v", err)
+	}
+}
+
 func TestBodyWhitespaceAndAttachmentMetadataStayBounded(t *testing.T) {
 	if got := NormalizeBodyWhitespace("\n\n first  \r\n\n\nsecond\t\n\n"); got != "first\n\nsecond" {
 		t.Fatalf("whitespace = %q", got)

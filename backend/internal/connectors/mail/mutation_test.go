@@ -144,12 +144,16 @@ func TestIMAPMutationTransportFailuresAreOutcomeUnknown(t *testing.T) {
 		client *fakeMutationClient
 	}{
 		{name: "store", action: connectors.PreparedAction{ActionName: ActionMarkRead}, client: &fakeMutationClient{status: &imap.MailboxStatus{UidValidity: 7}, storeErr: io.ErrUnexpectedEOF}},
-		{name: "move", action: connectors.PreparedAction{ActionName: ActionMoveMessage, Payload: map[string]any{"destination_folder": "Archive"}}, client: &fakeMutationClient{status: &imap.MailboxStatus{UidValidity: 7}, moveSupport: true, moveErr: errors.New("imap: connection closed during command execution")}},
+		{name: "move", action: connectors.PreparedAction{ActionName: ActionMoveMessage, Payload: map[string]any{"destination_folder": "Archive"}}, client: &fakeMutationClient{status: &imap.MailboxStatus{UidValidity: 7}, moveSupport: true, moveErr: errors.New("imap: connection closed: fixture-only-marker")}},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			_, err := mutateMessage(test.client, profile, test.action, ref)
 			if connectors.ErrorStatus(err) != connectors.ResultOutcomeUnknown || connectors.ErrorCode(err) != "outcome_unknown" {
 				t.Fatalf("transport failure = %v, want outcome_unknown", err)
+			}
+			if details := connectors.ErrorDetails(err); details["retry_safe"] != false || details["dispatch_stage"] != "imap_command" ||
+				strings.Contains(err.Error(), "fixture-only-marker") {
+				t.Fatalf("unsafe outcome: %v, details=%v", err, details)
 			}
 		})
 	}

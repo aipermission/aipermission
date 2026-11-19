@@ -141,14 +141,14 @@ func loadThreadingHeaders(ctx context.Context, runtime connectors.RuntimeContext
 func parseThreadingHeaders(reader io.Reader) (threadingHeaders, error) {
 	raw, err := io.ReadAll(io.LimitReader(reader, maxThreadingHeaderBytes+1))
 	if err != nil {
-		return threadingHeaders{}, fmt.Errorf("read reply source headers: %w", err)
+		return threadingHeaders{}, errors.New("read reply source headers failed")
 	}
 	if len(raw) > maxThreadingHeaderBytes {
 		return threadingHeaders{}, fmt.Errorf("reply source headers exceed %d bytes", maxThreadingHeaderBytes)
 	}
 	message, err := stdmail.ReadMessage(bytes.NewReader(raw))
 	if err != nil {
-		return threadingHeaders{}, fmt.Errorf("parse reply source headers: %w", err)
+		return threadingHeaders{}, errors.New("parse reply source headers failed")
 	}
 	messageID := normalizeMessageID(message.Header.Get("Message-ID"))
 	if messageID == "" {
