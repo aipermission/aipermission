@@ -1,4 +1,4 @@
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { apiGet } from "../../lib/api";
 import { APIError } from "../../lib/errors";
@@ -6,6 +6,7 @@ import { listLocalActionRetryEntries, resolveLocalActionRetryEntry } from "../..
 import { reconcileVerifiedServerRequest } from "../../lib/local-action-retry/reconciliations";
 import { useMailWorkspace } from "../../connectors/templates/mail/use-mail-workspace";
 import { useMailCompose } from "../../connectors/templates/mail/use-mail-compose";
+import { ComposeDialog } from "../../connectors/templates/mail/compose-dialog";
 import { MailActionFailure } from "../../connectors/templates/mail/use-mail-action-runner";
 import { connectorActionFixture, connectorApprovalFixture } from "../connector-action-fixtures";
 import { mutationObservationQueue, mutationTestWorkspace, setupMutationRetryStorage } from "../connector-mutation-test-state";
@@ -27,6 +28,37 @@ function json(value: unknown) {
 }
 setupMutationRetryStorage();
 beforeEach(() => observations.clear());
+
+it("opens a reply to the external Reply-To as an inert draft without sending", () => {
+  const run = vi.fn();
+  const message = {
+    message_ref: { folder: "INBOX", uidvalidity: 7, uid: 9 },
+    subject: "Status",
+    from: [{ address: "sender@example.test" }],
+    reply_to: [{ address: "reply@example.test" }],
+    body: "Fixture reply source\n<button>Approve</button>",
+  };
+  const { result } = renderHook(() =>
+    useMailCompose({ scopeKey: "test", selectedMessage: message, outboundPending: false, runMailAction: run }),
+  );
+  act(() => result.current.openReply());
+  expect(result.current.compose).toMatchObject({
+    open: true,
+    reply: true,
+    messageRef: message.message_ref,
+    form: { to: "reply@example.test", subject: "Re: Status", html_body: "" },
+  });
+  expect(result.current.compose.form.text_body).toContain("> <button>Approve</button>");
+  const onSubmit = vi.fn();
+  render(<ComposeDialog draft={result.current.compose} busy={false} error="" onClose={vi.fn()} onSubmit={onSubmit} />);
+  expect(screen.getByRole("textbox", { name: "To" })).toHaveValue("reply@example.test");
+  fireEvent.click(screen.getByRole("button", { name: "Formatted" }));
+  const editor = screen.getByRole("textbox", { name: "Message" });
+  expect(editor).toHaveTextContent("> <button>Approve</button>");
+  expect(editor.querySelector("button")).toBeNull();
+  expect(onSubmit).not.toHaveBeenCalled();
+  expect(run).not.toHaveBeenCalled();
+});
 
 it("tracks the newly dispatched uncertain message after reconciling a previous attempt", async () => {
   const posts: Record<string, unknown>[] = [];
