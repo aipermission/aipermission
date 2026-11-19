@@ -168,6 +168,12 @@ func walkBodyStructure(root *imap.BodyStructure, path []int, visit func(BodyPart
 	return limitReached
 }
 
+// Decoder diagnostics can contain fragments of the message.
+type bodyDecodeError struct{ cause error }
+
+func (err bodyDecodeError) Error() string { return "decode message body failed" }
+func (err bodyDecodeError) Unwrap() error { return err.cause }
+
 func DecodeTextPart(input io.Reader, structure *imap.BodyStructure, maxBytes int) (string, int, bool, bool, error) {
 	if structure == nil {
 		return "", 0, false, false, fmt.Errorf("message text part metadata is missing")
@@ -192,7 +198,7 @@ func DecodeTextPart(input io.Reader, structure *imap.BodyStructure, maxBytes int
 	}
 	data, err := io.ReadAll(io.LimitReader(reader, int64(maxBytes+1)))
 	if err != nil {
-		return "", 0, false, false, fmt.Errorf("decode message body: %w", err)
+		return "", 0, false, false, bodyDecodeError{cause: err}
 	}
 	decodedBytes := len(data)
 	decodedSizeComplete := decodedBytes <= maxBytes

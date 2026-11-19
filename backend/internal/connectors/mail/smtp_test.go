@@ -319,6 +319,13 @@ func TestParseThreadingHeadersRejectsTruncatedHeaderBlocks(t *testing.T) {
 	}
 }
 
+func TestParseThreadingHeadersDoesNotExposeMalformedSource(t *testing.T) {
+	raw := "Message-ID: <source@example.com>\r\nfixture-only-marker\r\n\r\n"
+	if _, err := parseThreadingHeaders(strings.NewReader(raw)); err == nil || err.Error() != "parse reply source headers failed" {
+		t.Fatalf("public reply error = %v", err)
+	}
+}
+
 func FuzzSanitizeOutboundHTML(f *testing.F) {
 	f.Add(`<p>Hello</p><img src=x onerror=alert(1)>`)
 	f.Fuzz(func(t *testing.T, source string) {

@@ -145,7 +145,7 @@ func classifyIMAPMutationError(operation string, err error) error {
 	return connectors.ClassifyOutcomeUnknown(
 		"imap_command",
 		nil,
-		fmt.Errorf("IMAP %s outcome is unknown after dispatch; inspect message state before retrying: %w", operation, err),
+		fmt.Errorf("IMAP %s outcome is unknown after dispatch; inspect message state before retrying", operation),
 	)
 }
 
