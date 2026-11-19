@@ -56,3 +56,34 @@ test("packaged MCP preserves a withheld connector replay and its polling handle"
   assert.equal(dispatches, 1);
   assert.deepEqual(posted, [args, args]);
 });
+
+test("packaged MCP rejects target metadata in withheld Mail results", { timeout: 10000 }, async (t) => {
+  const client = await withGateway(
+    t,
+    (_request, response) => {
+      response.writeHead(200, { "Content-Type": "application/json" });
+      response.end(
+        JSON.stringify({
+          status: "completed",
+          request_id: 71,
+          target_ref: "",
+          connector_kind: "",
+          action_name: "get_message",
+          output_withheld: true,
+          profile_label: "fixture-private-label",
+          retry_policy: { class: "read_only", guidance: "Read again if needed." },
+        }),
+      );
+    },
+    2000,
+  );
+  const call = await client.callTool({
+    name: "call_connector_action",
+    arguments: { target_ref: "mail:1:1", action_name: "get_message", idempotency_key: "withheld-invalid-fixture" },
+  });
+  const poll = await client.callTool({ name: "get_connector_action_request", arguments: { request_id: 71 } });
+  for (const reply of [call, poll]) {
+    assert.equal(reply.isError, true);
+    assert.doesNotMatch(reply.content[0].text, /fixture-private-label/);
+  }
+});

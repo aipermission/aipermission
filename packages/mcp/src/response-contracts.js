@@ -153,7 +153,16 @@ const connectorActionRequestSchema = z
   .strict()
   .superRefine((value, context) => {
     if (value.output_withheld) {
-      if (value.input !== undefined || value.output !== undefined || value.display_text !== undefined || value.error !== undefined) {
+      if (
+        value.input !== undefined ||
+        value.output !== undefined ||
+        value.display_text !== undefined ||
+        value.error !== undefined ||
+        value.target_ref !== "" ||
+        value.connector_kind !== "" ||
+        value.target_name !== undefined ||
+        value.profile_label !== undefined
+      ) {
         context.addIssue({ code: "custom", message: "withheld action output must not contain request or result content", continue: false });
       }
     } else if (!value.target_ref || !value.connector_kind || !value.action_name) {
