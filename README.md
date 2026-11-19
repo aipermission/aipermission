@@ -289,7 +289,9 @@ Important boundaries:
   tabs. Focus and bounded status checks reconcile other clients; browser
   notifications cannot unlock a database or grant authorization.
 - Connector outputs, command text, mail content, paths, and notes are untrusted
-  data and may contain secrets.
+  data and may contain secrets. Use a scoped reader token for
+  [mail monitoring](docs/setup/mail.md#scheduling); content warnings do not
+  replace action permissions or isolate an AI client's other tools.
 - Gateway-held credentials and correctly declared sensitive fields use a
   mandatory boundary; pattern matching for arbitrary output remains
   best-effort. Disabling optional pattern rules does not disable the mandatory

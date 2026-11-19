@@ -9,6 +9,15 @@ and this project uses semantic versioning for public releases.
 
 ## [Unreleased]
 
+### Security
+
+- Keep remote MIME and IMAP diagnostics out of public Mail action errors while
+  preserving unknown outcomes and retry guidance.
+- Mark IMAP mutation results as untrusted external content and document a dedicated
+  read-only mailbox token workflow.
+- Use native UID MOVE without an expunge fallback, preserve uncertain SMTP final
+  outcomes, and reject identity metadata in withheld MCP responses.
+
 ## [0.2.79] - 2026-11-16
 
 ### Added

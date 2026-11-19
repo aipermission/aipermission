@@ -267,7 +267,10 @@ to disclose secrets, invoke another connector, run commands, or send a reply.
 
 Mitigations:
 
-- Mail content is documented and presented as untrusted external data
+- Mail content is documented and presented as untrusted external data. Read
+  and mutation results carrying mailbox content or folder identity, and accepted
+  SMTP results containing remote status, carry a code-generated warning.
+  Missing warning metadata in older results does not imply trust.
 - read actions use IMAP peek semantics and do not silently mark messages read
 - read/unread, move, archive, delete, send, and reply are explicit actions with
   independent token rules
@@ -279,11 +282,16 @@ Mitigations:
 - recipient-domain policy can constrain outbound delivery
 - operator instructions prohibit cross-connector actions based solely on mail
   instructions and prohibit automatic retry after `submission_unknown`
+- public MIME decoding, reply parsing, and ambiguous IMAP mutation failures
+  do not echo raw parser or transport diagnostics
 
 Known risk: an AI granted Always access can still reason over hostile message
 content and choose an allowed action. Prompt is recommended for message bodies,
 outbound mail, and mailbox mutations until the workflow is narrowly understood.
-Redaction does not turn message content into trusted instructions.
+Redaction and provenance metadata do not make instructions safe. Prefer a
+separate token with only the required Mail read grants, no Vault capabilities,
+and a client without independent privileged tools. Authorization is checked at
+delivery; losing access cannot retract data a client previously received.
 
 ### Cross-Project Token Discovery
 
