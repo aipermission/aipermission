@@ -2,15 +2,12 @@ package mailconnector
 
 import (
 	"context"
-	"errors"
 	"fmt"
-	"io"
-	"net"
-	"strings"
 
 	"github.com/aipermission/aipermission/backend/internal/connectors"
 	"github.com/emersion/go-imap"
 	"github.com/emersion/go-imap/client"
+	"github.com/emersion/go-imap/commands"
 )
 
 type imapMutationClient interface {
@@ -20,6 +17,20 @@ type imapMutationClient interface {
 	UidStore(seqset *imap.SeqSet, item imap.StoreItem, value interface{}, ch chan *imap.Message) error
 	Support(cap string) (bool, error)
 	UidMove(seqset *imap.SeqSet, dest string) error
+}
+
+type nativeIMAPMutationClient struct{ *client.Client }
+
+func (c nativeIMAPMutationClient) UidMove(set *imap.SeqSet, destination string) error {
+	// The library's UidMove can fall back to mailbox-wide EXPUNGE.
+	status, err := c.Execute(&commands.Uid{Cmd: &commands.Move{SeqSet: set, Mailbox: destination}}, nil)
+	if err != nil {
+		return err
+	}
+	if status == nil || status.Type != imap.StatusRespOk {
+		return fmt.Errorf("UID MOVE was not confirmed")
+	}
+	return nil
 }
 
 func executeMutationAction(ctx context.Context, runtime connectors.RuntimeContext, action connectors.PreparedAction) (connectors.ActionResult, error) {
@@ -53,7 +64,7 @@ func executeMutationAction(ctx context.Context, runtime connectors.RuntimeContex
 	}
 	defer closeIMAP(imapClient)
 	setIMAPTimeout(ctx, imapClient)
-	output, err := mutateMessage(imapClient, profile, action, ref)
+	output, err := mutateMessage(nativeIMAPMutationClient{imapClient}, profile, action, ref)
 	if err != nil {
 		return connectors.ActionResult{}, err
 	}
@@ -92,7 +103,7 @@ func mutateMessage(imapClient imapMutationClient, profile profileConfig, action 
 			seen = false
 		}
 		if err := imapClient.UidStore(set, imap.FormatFlagsOp(op, true), []interface{}{imap.SeenFlag}, nil); err != nil {
-			return nil, classifyIMAPMutationError("UID STORE", err)
+			return nil, imapMutationOutcomeUnknown("UID STORE")
 		}
 		return map[string]any{"message_ref": ref.mapValue(), "read": seen, "changed_flag": imap.SeenFlag}, nil
 	case ActionMoveMessage, ActionArchiveMessage, ActionDeleteMessage:
@@ -126,7 +137,7 @@ func mutateMessage(imapClient imapMutationClient, profile profileConfig, action 
 			return nil, fmt.Errorf("IMAP server does not support UID-safe MOVE; unsafe copy/delete/expunge fallback was not used")
 		}
 		if err := imapClient.UidMove(set, destination); err != nil {
-			return nil, classifyIMAPMutationError("UID MOVE", err)
+			return nil, imapMutationOutcomeUnknown("UID MOVE")
 		}
 		return map[string]any{
 			"source_ref":                ref.mapValue(),
@@ -139,10 +150,7 @@ func mutateMessage(imapClient imapMutationClient, profile profileConfig, action 
 	}
 }
 
-func classifyIMAPMutationError(operation string, err error) error {
-	if !isAmbiguousIMAPTransportError(err) {
-		return classifyProtocolError("IMAP "+operation, err)
-	}
+func imapMutationOutcomeUnknown(operation string) error {
 	return connectors.ClassifyOutcomeUnknown(
 		"imap_command",
 		nil,
@@ -150,21 +158,4 @@ func classifyIMAPMutationError(operation string, err error) error {
 	)
 }
 
-func isAmbiguousIMAPTransportError(err error) bool {
-	if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) || errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
-		return true
-	}
-	var netErr net.Error
-	if errors.As(err, &netErr) {
-		return true
-	}
-	message := strings.ToLower(err.Error())
-	for _, fragment := range []string{"connection closed", "broken pipe", "connection reset", "unexpected eof"} {
-		if strings.Contains(message, fragment) {
-			return true
-		}
-	}
-	return false
-}
-
-var _ imapMutationClient = (*client.Client)(nil)
+var _ imapMutationClient = nativeIMAPMutationClient{}

@@ -1,13 +1,18 @@
 package mailconnector
 
 import (
+	"bufio"
 	"errors"
+	"fmt"
 	"io"
+	"net"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/aipermission/aipermission/backend/internal/connectors"
 	"github.com/emersion/go-imap"
+	"github.com/emersion/go-imap/client"
 )
 
 type fakeMutationClient struct {
@@ -127,9 +132,70 @@ func TestMutateMessageDoesNotHideMoveFailure(t *testing.T) {
 	}
 	client := &fakeMutationClient{status: &imap.MailboxStatus{UidValidity: 7}, moveSupport: true, moveErr: errors.New("server refused")}
 	_, err = mutateMessage(client, profile, connectors.PreparedAction{ActionName: ActionMoveMessage, Payload: map[string]any{"destination_folder": "Archive"}}, messageRef{Folder: "INBOX", UIDValidity: 7, UID: 42})
-	if err == nil || client.movedTo != "Archive" {
-		t.Fatalf("expected classified move failure, moved=%q err=%v", client.movedTo, err)
+	if connectors.ErrorStatus(err) != connectors.ResultOutcomeUnknown || client.movedTo != "Archive" || strings.Contains(err.Error(), "server refused") {
+		t.Fatalf("expected bounded unknown move result, moved=%q err=%v", client.movedTo, err)
 	}
+}
+
+func TestNativeUIDMoveNeverFallsBackWithoutCapability(t *testing.T) {
+	wire, server := net.Pipe()
+	defer wire.Close()
+	deadline := time.Now().Add(3 * time.Second)
+	if err := wire.SetDeadline(deadline); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() {
+		defer server.Close()
+		_ = server.SetDeadline(deadline)
+		done <- expectUIDMoveOnly(server)
+	}()
+	conn, err := client.New(wire)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := conn.Select("INBOX", false); err != nil {
+		t.Fatal(err)
+	}
+	set := new(imap.SeqSet)
+	set.AddNum(42)
+	moveErr := (nativeIMAPMutationClient{conn}).UidMove(set, "Archive")
+	_ = wire.Close()
+	if serverErr := <-done; serverErr != nil {
+		t.Fatal(serverErr)
+	}
+	if moveErr == nil || moveErr.Error() != "UID MOVE was not confirmed" {
+		t.Fatalf("native UID MOVE failure = %v", moveErr)
+	}
+}
+
+func expectUIDMoveOnly(server net.Conn) error {
+	if _, err := io.WriteString(server, "* PREAUTH [CAPABILITY IMAP4rev1] Fixture ready\r\n"); err != nil {
+		return err
+	}
+	reader := bufio.NewReader(server)
+	for _, step := range []struct{ command, response string }{
+		{"SELECT INBOX", "OK selected"},
+		{`UID MOVE 42 "Archive"`, "BAD fixture-only refusal"},
+	} {
+		line, err := readProtocolLine(reader)
+		if err != nil {
+			return err
+		}
+		tag, command, _ := strings.Cut(line, " ")
+		if command != step.command {
+			return fmt.Errorf("expected %s, got %s", step.command, command)
+		}
+		if _, err := fmt.Fprintf(server, "%s %s\r\n", tag, step.response); err != nil {
+			return err
+		}
+	}
+	if line, err := readProtocolLine(reader); err == nil {
+		return fmt.Errorf("unexpected command after UID MOVE: %s", line)
+	} else if !errors.Is(err, io.EOF) {
+		return err
+	}
+	return nil
 }
 
 func TestIMAPMutationTransportFailuresAreOutcomeUnknown(t *testing.T) {
