@@ -71,10 +71,20 @@ func independentMailbox(t *testing.T) *client.Client {
 func appendOwnedMessages(t *testing.T, mailbox *client.Client, marker string) {
 	t.Helper()
 	for index := 0; index < 3; index++ {
-		data := fmt.Sprintf("From: sender@fixture.test\r\nTo: recipient@fixture.test\r\nSubject: %s-%d\r\nMessage-ID: <%s-%d@protocols>\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nowned-body-%d", marker, index, marker, index, index)
-		if err := mailbox.Append("INBOX", nil, time.Now(), bytes.NewReader([]byte(data))); err != nil {
-			t.Fatal(err)
-		}
+		appendOwnedMail(t, mailbox, marker, index)
+	}
+}
+
+func appendOwnedMail(t *testing.T, mailbox *client.Client, marker string, index int) {
+	t.Helper()
+	subject := fmt.Sprintf("%s-%d", marker, index)
+	data := fmt.Sprintf("From: sender@fixture.test\r\nTo: recipient@fixture.test\r\nSubject: %s\r\nMessage-ID: <%s@protocols>\r\n"+
+		"MIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=fixture\r\n\r\n"+
+		"--fixture\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nowned-body-%d\r\n"+
+		"--fixture\r\nContent-Type: application/octet-stream\r\nContent-Disposition: attachment; filename=fixture.bin\r\n\r\n"+
+		"fixture-attachment-payload\r\n--fixture--\r\n", subject, subject, index)
+	if err := mailbox.Append("INBOX", nil, time.Now(), bytes.NewReader([]byte(data))); err != nil {
+		t.Fatal(err)
 	}
 }
 
@@ -109,9 +119,9 @@ func mailSearchPage(t *testing.T, runtime connectors.RuntimeContext, marker, cur
 	if cursor != "" {
 		input["cursor"] = cursor
 	}
-	output := executeAction(t, mailconnector.New(), runtime, mailconnector.ActionSearchMessages, input).Output.(map[string]any)
+	output := assertUntrustedMailOutput(t, executeAction(t, mailconnector.New(), runtime, mailconnector.ActionSearchMessages, input))
 	rows := output["messages"].([]map[string]any)
-	if len(rows) != 1 || output["trust"] != "untrusted_external_content" {
+	if len(rows) != 1 {
 		t.Fatalf("bounded Mail search contract: %#v", output)
 	}
 	return output

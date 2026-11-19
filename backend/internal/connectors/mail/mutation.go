@@ -57,6 +57,7 @@ func executeMutationAction(ctx context.Context, runtime connectors.RuntimeContex
 	if err != nil {
 		return connectors.ActionResult{}, err
 	}
+	addUntrustedContentMetadata(output)
 	if err := validateResultSize(output); err != nil {
 		return connectors.ActionResult{}, err
 	}
