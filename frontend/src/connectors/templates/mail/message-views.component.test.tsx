@@ -30,15 +30,15 @@ describe("Mail message presentation contracts", () => {
         {...props}
         message={{
           subject: "Status",
-          body: '<img src="https://example.test/private" onerror="alert(1)">',
+          body: '<img src="https://example.test/private"><a href="https://example.test">Open</a>',
           read: false,
           from: [{ address: "reader@example.test" }],
-          attachments: [{ filename: "report.txt", content_type: "text/plain", declared_size_bytes: 2 }],
+          attachments: [{ filename: "<b>report.txt</b>", content_type: "text/plain", declared_size_bytes: 2 }],
         }}
       />,
     );
-    expect(container.querySelector("img")).toBeNull();
-    expect(screen.getByText(/report.txt/)).toBeInTheDocument();
+    expect(container.querySelector("img, a, b")).toBeNull();
+    expect(screen.getByText("<b>report.txt</b>", { exact: false })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Mark read" }));
     expect(toggleRead).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("button", { name: /Reply unavailable/ })).toBeDisabled();
@@ -126,11 +126,12 @@ describe("Mail message presentation contracts", () => {
           open: true,
           actionName: "get_message",
           summary: "Message loaded.",
-          item: { status: "completed", output: { subject: "Status" } },
+          item: { status: "completed", output: { subject: "<iframe>fixture subject</iframe>" } },
         }}
       />,
     );
-    expect(screen.getByRole("dialog")).toHaveTextContent('"subject": "Status"');
-    expect(screen.getByRole("dialog")).toHaveTextContent('"action_name": "get_message"');
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toHaveTextContent(/"action_name": "get_message".*"subject": "<iframe>fixture subject<\/iframe>"/);
+    expect(dialog.querySelector("iframe")).toBeNull();
   });
 });
