@@ -9,6 +9,12 @@ and this project uses semantic versioning for public releases.
 
 ## [Unreleased]
 
+### Added
+
+- Prefill Gmail and Yandex IMAP/SMTP settings when adding a Mail connector, retain
+  manual Custom setup, and show Outlook.com settings without enabling unsupported
+  password-based setup.
+
 ### Security
 
 - Keep remote MIME and IMAP diagnostics out of public Mail action errors while
