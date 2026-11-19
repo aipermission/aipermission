@@ -283,7 +283,7 @@ func submitSMTPMessage(client smtpSubmissionClient, from string, outbound outbou
 	response, err := command.CloseWithResponse()
 	if err != nil {
 		var smtpErr *smtp.SMTPError
-		if errors.As(err, &smtpErr) {
+		if errors.As(err, &smtpErr) && smtpErr.Code >= 400 && smtpErr.Code < 600 {
 			return smtpFailed("submission_rejected", messageID, true, true, "SMTP rejected the complete message")
 		}
 		result := connectors.OutcomeUnknownResult("smtp_final_submission", map[string]any{

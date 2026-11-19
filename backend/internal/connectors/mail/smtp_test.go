@@ -256,6 +256,25 @@ func TestSubmitSMTPMessageClassifiesUnknownFinalResponseWithoutRetryHint(t *test
 	}
 }
 
+func TestSMTPFinalReplyRequiresExplicitNegativeCodeForRejection(t *testing.T) {
+	message := outboundMessage{To: []*stdmail.Address{{Address: "recipient@example.test"}}}
+	for _, reply := range []struct {
+		code int
+		want connectors.ResultStatus
+	}{
+		{451, connectors.ResultFailed}, {554, connectors.ResultFailed},
+		{221, connectors.ResultOutcomeUnknown}, {354, connectors.ResultOutcomeUnknown},
+	} {
+		client := &fakeSMTPClient{data: &fakeSMTPData{closeErr: &smtp.SMTPError{Code: reply.code, Message: "fixture-only response"}}}
+		result := submitSMTPMessage(client, "sender@example.test", message, []byte("Example"), "<id@example.test>")
+		output := result.Output.(map[string]any)
+		if result.Status != reply.want || output["retry_safe"] != (reply.want == connectors.ResultFailed) ||
+			strings.Contains(result.Error, "fixture-only") {
+			t.Fatalf("final reply %d: %#v", reply.code, result)
+		}
+	}
+}
+
 func TestSubmitSMTPMessageMarksOnlyUnambiguousPreDataFailuresRetrySafe(t *testing.T) {
 	message := outboundMessage{To: []*stdmail.Address{{Address: "one@example.com"}}}
 	for name, client := range map[string]*fakeSMTPClient{
