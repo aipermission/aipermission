@@ -39,8 +39,8 @@ do not turn on SMTP by themselves.
 
 | Provider | IMAP | SMTP | Authentication |
 | --- | --- | --- | --- |
-| Gmail | `imap.gmail.com:993`, SSL/TLS | `smtp.gmail.com:465`, SSL/TLS | [Google app password](https://support.google.com/accounts/answer/185833), where available |
-| Outlook.com / Hotmail | `outlook.office365.com:993`, SSL/TLS | `smtp-mail.outlook.com:587`, STARTTLS | [OAuth2 required](https://support.microsoft.com/en-gb/outlook/pop-imap-and-smtp-settings-for-outlook-com); reference only, cannot save this preset yet |
+| Gmail | `imap.gmail.com:993`, SSL/TLS | `smtp.gmail.com:465`, SSL/TLS | Google OAuth or [Google app password](https://support.google.com/accounts/answer/185833), where available |
+| Outlook.com / Hotmail | `outlook.office365.com:993`, SSL/TLS | `smtp-mail.outlook.com:587`, STARTTLS | Microsoft OAuth for personal accounts; enable IMAP in Outlook.com settings |
 | Yandex Mail | `imap.yandex.com:993`, SSL/TLS | `smtp.yandex.com:465`, SSL/TLS | Enable IMAP and [use a Yandex app password](https://yandex.com/support/yandex-360/customers/mail/en/mail-clients/mail-clients-troubleshooting) |
 | Custom | Enter server, port and TLS mode | Enter server, port and TLS mode | What your mail server supports |
 
@@ -62,9 +62,112 @@ Create a Mail credential profile with:
 - optional Sent, Archive, and Trash folders.
 
 Credentials stay inside the local encrypted gateway. AIPermission does not
-return mailbox passwords or app passwords through REST or MCP. The first Mail
-release supports password or app-password authentication; OAuth is not
-implemented.
+return mailbox passwords, provider client secrets, access tokens or refresh
+tokens through REST or MCP. Password/app-password and OAuth profiles use the
+same target, folder policy and action permission pipeline.
+
+## Microsoft And Google OAuth
+
+Choose the provider preset and its OAuth authentication method, enter the
+mailbox address and registered application Client ID, then save the connector.
+Reopen **Edit** and select **Connect with Microsoft** or **Connect with Google**.
+The system browser navigates to the provider's own sign-in page and returns to
+`http://localhost:<your-ui-port>/mail/oauth/callback`. Keep the same browser tab
+and database unlocked throughout sign-in. The sign-in attempt expires after
+five minutes. The gateway exchanges the code using PKCE; account passwords
+never pass through AIPermission. A successful provider login alone is not
+enough: the issued token must authenticate the saved mailbox over verified
+IMAP TLS before the gateway stores the connection.
+
+This release does not bundle an AIPermission-owned application registration.
+An operator or distributor must register the provider application first. Its
+Client ID identifies the application, not the mailbox password or an MCP token.
+
+### Personal Outlook.com / Hotmail
+
+Register a Microsoft Entra application supporting **Personal Microsoft accounts
+only**, with a **Mobile and desktop applications** native redirect URI such as
+`http://localhost/mail/oauth/callback`. Do not register it as a browser SPA:
+token redemption is performed by the local backend. Microsoft ignores the
+port when matching localhost redirect URIs, but the callback path must match.
+Use the application's Client ID; a Microsoft client secret is not required.
+Work/school tenants, application permissions and administrator impersonation
+are outside this release's supported account scope.
+
+The gateway uses the `consumers` authority and delegated
+`https://outlook.office.com/IMAP.AccessAsUser.All` plus `offline_access`.
+Explicitly enabling SMTP additionally requests
+`https://outlook.office.com/SMTP.Send`; it remains disabled by default.
+Enable IMAP under Outlook.com **Settings > Mail > Forwarding and IMAP**.
+
+See Microsoft's [IMAP/SMTP OAuth guide](https://learn.microsoft.com/en-us/exchange/client-developer/legacy-protocols/how-to-authenticate-an-imap-pop-smtp-application-by-using-oauth)
+and [localhost redirect rules](https://learn.microsoft.com/en-us/entra/identity-platform/reply-url#localhost-exceptions).
+
+### Gmail
+
+Register a Google OAuth application using the **Desktop app** client type and
+configure its consent screen. Enter the Client ID and, where required by the
+registered desktop client, its generated client secret. The application value
+is stored as an encrypted credential field, not in public target metadata.
+Desktop clients cannot keep an embedded application secret confidential; PKCE
+protects the authorization-code exchange.
+
+Gmail IMAP/SMTP uses `https://mail.google.com/`, a broad mailbox scope including
+write and send authority. Microsoft IMAP scope is not read-only either. A
+read-only AIPermission grant restricts what this gateway will execute; it does
+not narrow the provider-issued token. Prefer a dedicated mailbox and a
+dedicated reader MCP token. Google requires verification for public applications
+using restricted mail scopes; test-mode accounts and refresh-token lifetimes
+are not proof of production approval. Do not advertise an unverified Client ID
+as universally available. Existing account-supported app passwords remain an
+alternative.
+
+See Google's [desktop authorization flow](https://developers.google.com/identity/protocols/oauth2/native-app)
+and [IMAP OAuth scopes and verification](https://developers.google.com/workspace/gmail/imap/xoauth2-protocol#oauth_20_scopes).
+
+### Connection Lifecycle
+
+OAuth profiles require Direct transport, the selected provider's fixed TLS
+endpoints and IMAP access. OAuth SMTP uses the same mailbox; separate SMTP
+credentials and SMTP-only OAuth profiles are not supported. Custom servers and
+Over SSH remain available for password/app-password profiles.
+
+Tokens and pending PKCE material are encrypted in a Mail-scoped resource, bound
+to exact target/profile revisions, provider, mailbox, Client ID and SMTP choice.
+Only temporary callback state is kept in browser session storage; authorization
+codes are immediately removed from the address bar, never placed in browser
+storage, and callbacks are excluded from nginx access logs. Pending attempts
+are single-use and bound to the unlock instance, so locking/reopening the same
+database does not revive an old sign-in.
+
+Changing authentication removes incompatible password/application fields.
+Changing the OAuth provider or Client ID explicitly clears or replaces the
+previous application's client secret rather than silently reusing it.
+
+Starting sign-in or disconnecting advances credential authorization identity
+and durably invalidates old approvals and leases. Completing sign-in also
+retires requests prepared during browser consent, including claimed requests
+that have not yet dispatched. An edit to saved target or
+profile metadata requires reconnecting. Ordinary token refresh does not change
+approval identity: the gateway claims one refresh before external dispatch and
+persists any rotated refresh token before releasing the access token, even if
+the requesting client cancels immediately after a successful refresh response.
+Parallel protocol calls wait for that same bounded refresh. Explicit temporary
+provider rejections retain credentials for a later retry without automatically
+repeating the remote operation. A
+conflicting disconnect cannot be overwritten by an older refresh or callback.
+After a verified callback, grant persistence also finishes under a short bounded
+completion lifetime even if the browser disconnects. Inspect connection status
+before starting sign-in again; do not resubmit a consumed authorization code.
+If refresh cannot be confirmed, reconnect instead of repeatedly submitting the
+same remote token operation.
+
+**Disconnect** removes the local current authorization; it does not revoke the
+provider application's consent. Revoke it through Microsoft/Google account
+settings when required. Encrypted older backups may still contain previous
+tokens. **Refresh connection status** reads local authorization state;
+**Test connection** performs the actual bounded network/authentication check.
+OAuth setup and disconnect are local-operator operations, not MCP actions.
 
 Enable two-factor authentication on the provider account, then use a dedicated
 mailbox or provider app password with the least privilege the mail provider

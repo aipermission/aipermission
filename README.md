@@ -120,6 +120,11 @@ agent. AIPermission provides a third path:
 Connector credentials are used only inside the gateway. They are not returned
 through MCP or the normal REST API.
 
+The [Mail connector](docs/setup/mail.md) supports personal Outlook.com/Hotmail
+and Gmail browser-based OAuth, as well as account-supported app passwords and
+custom IMAP/SMTP servers. Provider application registration is required for
+OAuth; mailbox passwords and renewable tokens remain local to the encrypted gateway.
+
 ## Screenshots
 
 ![AIPermission demo: AI operates through approval-based connector access](docs/assets/demo/aipermission-demo.gif)

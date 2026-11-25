@@ -260,6 +260,33 @@ Mitigations:
 - `always_run` should be temporary and scoped to trusted maintenance windows
 - revoke tokens or remove permissions when work is done
 
+### Mail OAuth Authorization
+
+Risk: callback substitution, a provider account different from the saved
+mailbox, stale approvals crossing a new grant, or lost refresh-token rotation.
+
+Microsoft personal-account and Google native authorization use PKCE and a
+five-minute, single-use state bound to the unlocked runtime and saved mailbox
+identity. The callback is loopback-only; codes are scrubbed before normal UI
+routing and omitted from access logs. A successful exchange must authenticate
+the saved mailbox over verified IMAP TLS before persisting a grant. Tokens
+remain encrypted in connector-scoped resources, never in MCP or browser
+storage. Fixed provider endpoints prevent sending bearer credentials to a
+custom mail server.
+
+Authorization changes use the existing exclusive lifecycle admission and a
+durable invalidation barrier, including claimed-but-undispatched requests.
+Concurrent protocol calls share a persisted refresh claim. Rotated credentials
+are committed with a bounded completion lifetime before delivery; disconnect
+and snapshot conflicts cannot be overwritten. Only explicit temporary OAuth
+rejections retain credentials for a later retry. An ambiguous refresh outcome
+requires reconnecting rather than blindly resubmitting a rotating credential.
+
+Provider tokens can carry broader mailbox privileges than local action rules.
+Local disconnect does not revoke the provider-side application grant; revoke
+that separately when required. See [Mail setup](../setup/mail.md) for client
+registration, delegated scopes and account restrictions.
+
 ### Hostile Mail Content
 
 Risk: an email subject or body contains prompt injection that tells an AI agent

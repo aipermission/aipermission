@@ -11,9 +11,11 @@ and this project uses semantic versioning for public releases.
 
 ### Added
 
-- Prefill Gmail and Yandex IMAP/SMTP settings when adding a Mail connector, retain
-  manual Custom setup, and show Outlook.com settings without enabling unsupported
-  password-based setup.
+- Prefill Gmail, personal Outlook.com/Hotmail and Yandex IMAP/SMTP settings while
+  retaining manual Custom setup.
+- Connect personal Microsoft and Google mailboxes through a shared local browser
+  OAuth/PKCE flow, with encrypted token rotation, explicit reconnect/disconnect and
+  unchanged Mail action permissions. Provider application registration remains required.
 
 ### Security
 

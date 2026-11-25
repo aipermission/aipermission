@@ -548,6 +548,23 @@ and bounded Docker log reads through operations such as `docker-check` and
 `docker-logs`. These operations are local UI helpers, not generic connector
 actions and not MCP tools.
 
+Mail's `oauth-status`, `oauth-begin`, `oauth-finish` and `oauth-disconnect`
+operations use this local browser route with an exact saved profile:
+`{"profile_id":"2","input":{}}`. The profile ID is a canonical decimal string.
+`oauth-finish` instead accepts `input` containing only `state` and `code` from
+the same-tab provider callback. Existing authenticated cookie, CSRF, browser
+origin and workspace checks apply; these are not MCP or remote integration
+endpoints. Begin derives the loopback redirect from the validated browser
+origin, never from an arbitrary supplied callback URL.
+
+Status returns `{"status":"connected"}`, `disconnected` or `refreshing` without
+tokens. Begin returns only `authorization_url` and `expires_at` for a five-minute
+PKCE attempt. Finish verifies the exact saved mailbox before storing the grant;
+disconnect removes the local grant, not the provider's application consent.
+Tokens and verifier material never appear in responses. Codes are single-use:
+after an uncertain finish, inspect status rather than replaying the code. See
+[Mail setup](../setup/mail.md#connection-lifecycle) for lifecycle and scope rules.
+
 The Postgres adapter exposes read-only `role-lifecycle-status` on this same
 authenticated local UI route. Use `{}` for the first page or
 `{"after_resource_id":"64"}` for a continuation. Responses contain `target_id`,
