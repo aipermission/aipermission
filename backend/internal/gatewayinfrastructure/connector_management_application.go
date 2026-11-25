@@ -16,7 +16,7 @@ type ConnectorManagementPorts struct {
 	Approvals          connectormgmt.ConnectorApprovalScopeProvider
 	SessionEnvironment func(context.Context, *WorkspaceHandle, int64) bool
 	RedactDetails      func(context.Context, *WorkspaceHandle, map[string]any, connectormgmt.CredentialBoundary) (map[string]any, error)
-	RedactResult       func(context.Context, *WorkspaceHandle, connectors.ActionResult, connectormgmt.CredentialBoundary) (connectors.ActionResult, error)
+	RedactResult       func(context.Context, *WorkspaceHandle, connectors.ActionResult, connectormgmt.CredentialBoundary, ...connectors.OutputHint) (connectors.ActionResult, error)
 	Redact             func(context.Context, *WorkspaceHandle, string) string
 	InvalidateVault    func(context.Context, *WorkspaceHandle, int64, int64, string) error
 	Observe            func(context.Context, *WorkspaceHandle, string, any)
@@ -114,8 +114,8 @@ func (application *ConnectorManagementApplication) credentialRuntimeWithCapabili
 	return application.core.RuntimeCredentialPorts(
 		application.owner.connectorCredentialStorage(handle),
 		capabilities,
-		func(ctx context.Context, result connectors.ActionResult, boundary connectormgmt.CredentialBoundary) (connectors.ActionResult, error) {
-			return application.ports.RedactResult(ctx, handle, result, boundary)
+		func(ctx context.Context, result connectors.ActionResult, boundary connectormgmt.CredentialBoundary, hints ...connectors.OutputHint) (connectors.ActionResult, error) {
+			return application.ports.RedactResult(ctx, handle, result, boundary, hints...)
 		},
 		func(ctx context.Context, value string) string { return application.redact(ctx, handle, value) },
 	)

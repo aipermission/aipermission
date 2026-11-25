@@ -15,8 +15,9 @@ type CredentialCanonicalizer func(context.Context, string, string, map[string]an
 type CredentialCanonicalizerProvider func(string) CredentialCanonicalizer
 
 type CredentialStorage struct {
-	Vault       *vault.Vault
-	WorkspaceID string
+	Vault             *vault.Vault
+	WorkspaceID       string
+	RuntimeInstanceID string
 }
 
 func RuntimeCredentialPreparation(storage CredentialStorage, provider CredentialCanonicalizerProvider) profileinput.Ports {
@@ -36,7 +37,7 @@ func RuntimeCredentialPreparation(storage CredentialStorage, provider Credential
 }
 
 type RuntimeCapabilities func(string) connectors.RuntimeCapabilityResolver
-type ResultRedactor func(context.Context, connectors.ActionResult, CredentialBoundary) (connectors.ActionResult, error)
+type ResultRedactor func(context.Context, connectors.ActionResult, CredentialBoundary, ...connectors.OutputHint) (connectors.ActionResult, error)
 type TextRedactor func(context.Context, string) string
 
 func RuntimeCredentialPorts(storage CredentialStorage, capabilities RuntimeCapabilities, redactResult ResultRedactor, redactText TextRedactor) CredentialRuntimePorts {
@@ -48,7 +49,9 @@ func RuntimeCredentialPorts(storage CredentialStorage, capabilities RuntimeCapab
 			if capabilities != nil {
 				resolved = capabilities(target.ConnectorKind)
 			}
-			return connectorcredentials.Context(target, profile, secrets, boundary, resolved)
+			runtime := connectorcredentials.Context(target, profile, secrets, boundary, resolved)
+			runtime.Principal = connectors.Principal{Kind: connectors.PrincipalLocalOperator, WorkspaceID: storage.WorkspaceID, RuntimeInstanceID: storage.RuntimeInstanceID}
+			return runtime
 		},
 		RedactResult: redactResult,
 		RedactText:   redactText,

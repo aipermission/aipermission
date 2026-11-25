@@ -103,7 +103,7 @@ func TestTargetDraftHandlerNormalizesAndDispatches(t *testing.T) {
 
 func targetManagementRuntime() CredentialRuntimePorts {
 	return CredentialRuntimePorts{value: connectormanagement.CredentialRuntimePorts{
-		RedactResult: func(_ context.Context, result connectors.ActionResult, boundary connectormanagement.CredentialBoundary) (connectors.ActionResult, error) {
+		RedactResult: func(_ context.Context, result connectors.ActionResult, boundary connectormanagement.CredentialBoundary, _ ...connectors.OutputHint) (connectors.ActionResult, error) {
 			projected, err := boundary.RedactStructured(result.Output)
 			result.Output = projected
 			return result, err

@@ -52,7 +52,7 @@ func (component *ConnectorManagementOwner) connectorCredentialStorage(handle *Wo
 		return connectormgmt.CredentialStorage{}
 	}
 	return connectormgmt.CredentialStorage{
-		Vault: capability.Vault, WorkspaceID: handle.Identity().WorkspaceID,
+		Vault: capability.Vault, WorkspaceID: handle.Identity().WorkspaceID, RuntimeInstanceID: handle.Identity().RuntimeID,
 	}
 }
 

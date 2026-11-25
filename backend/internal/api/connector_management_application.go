@@ -37,8 +37,8 @@ func (s *Server) newConnectorManagementApplication() *gatewayinfra.ConnectorMana
 				}
 				return map[string]any{"value": redacted}, nil
 			},
-			RedactResult: func(ctx context.Context, runtime *gatewayinfra.WorkspaceHandle, result connectors.ActionResult, boundary connectormgmt.CredentialBoundary) (connectors.ActionResult, error) {
-				return s.redactConnectorActionResultWithCredentialBoundary(ctx, runtime, result, gatewayactions.AdoptCredentialBoundary(boundary))
+			RedactResult: func(ctx context.Context, runtime *gatewayinfra.WorkspaceHandle, result connectors.ActionResult, boundary connectormgmt.CredentialBoundary, hints ...connectors.OutputHint) (connectors.ActionResult, error) {
+				return s.redactConnectorActionResultWithCredentialBoundary(ctx, runtime, result, gatewayactions.AdoptCredentialBoundary(boundary), hints...)
 			},
 			Redact: func(ctx context.Context, runtime *gatewayinfra.WorkspaceHandle, value string) string {
 				return s.redactForPersistence(ctx, runtime, value)

@@ -212,5 +212,6 @@ type TestResult struct {
 type ManagementResponse struct {
 	StatusCode      int
 	Payload         any
-	SensitiveValues []string `json:"-"`
+	SensitiveValues []string   `json:"-"`
+	OutputHint      OutputHint `json:"-"`
 }

@@ -10,13 +10,13 @@ import (
 func (*Component) RuntimeCredentialPorts(
 	storage CredentialStorage,
 	capabilities connectormanagement.RuntimeCapabilities,
-	redactResult func(context.Context, connectors.ActionResult, CredentialBoundary) (connectors.ActionResult, error),
+	redactResult func(context.Context, connectors.ActionResult, CredentialBoundary, ...connectors.OutputHint) (connectors.ActionResult, error),
 	redactText connectormanagement.TextRedactor,
 ) CredentialRuntimePorts {
 	var redactor connectormanagement.ResultRedactor
 	if redactResult != nil {
-		redactor = func(ctx context.Context, result connectors.ActionResult, boundary connectormanagement.CredentialBoundary) (connectors.ActionResult, error) {
-			return redactResult(ctx, result, wrapCredentialBoundary(boundary))
+		redactor = func(ctx context.Context, result connectors.ActionResult, boundary connectormanagement.CredentialBoundary, hints ...connectors.OutputHint) (connectors.ActionResult, error) {
+			return redactResult(ctx, result, wrapCredentialBoundary(boundary), hints...)
 		}
 	}
 	return CredentialRuntimePorts{value: connectormanagement.RuntimeCredentialPorts(

@@ -56,7 +56,7 @@ func TestManagedCredentialCleanupUsesAdminIdentityAndRedactsResult(t *testing.T)
 		return map[string]any{"password": encrypted}, nil
 	}
 	redacted := 0
-	runtime.RedactResult = func(_ context.Context, result connectors.ActionResult, boundary CredentialBoundary) (connectors.ActionResult, error) {
+	runtime.RedactResult = func(_ context.Context, result connectors.ActionResult, boundary CredentialBoundary, _ ...connectors.OutputHint) (connectors.ActionResult, error) {
 		redacted++
 		result.Output = map[string]any{"summary": boundary.Redact("encrypted-admin-secret")}
 		return result, nil

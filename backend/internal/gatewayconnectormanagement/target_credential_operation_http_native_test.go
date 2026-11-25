@@ -99,7 +99,7 @@ func newCredentialOperationHTTPFixture(t *testing.T, adapter connectorapi.Adapte
 				t.Fatal("ordinary credential factory used")
 				return connectors.RuntimeContext{}
 			}
-			forbidden.RedactResult = func(context.Context, connectors.ActionResult, connectormanagement.CredentialBoundary) (connectors.ActionResult, error) {
+			forbidden.RedactResult = func(context.Context, connectors.ActionResult, connectormanagement.CredentialBoundary, ...connectors.OutputHint) (connectors.ActionResult, error) {
 				t.Fatal("ordinary credential projector used")
 				return connectors.ActionResult{}, nil
 			}
@@ -231,7 +231,7 @@ func TestTargetCredentialOperationNativeExclusiveFreshSnapshotAndBoundary(t *tes
 				return factory(target, profile, secrets, boundary)
 			}
 			project := runtime.RedactResult
-			runtime.RedactResult = func(ctx context.Context, result connectors.ActionResult, boundary connectormanagement.CredentialBoundary) (connectors.ActionResult, error) {
+			runtime.RedactResult = func(ctx context.Context, result connectors.ActionResult, boundary connectormanagement.CredentialBoundary, _ ...connectors.OutputHint) (connectors.ActionResult, error) {
 				checkHeld(ctx, "project")
 				return project(ctx, result, boundary)
 			}
