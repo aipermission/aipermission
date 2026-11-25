@@ -27,6 +27,8 @@ function selectProvider(value: string) {
 }
 
 function expectEndpoint(protocol: "IMAP" | "SMTP", host: string, port: number, tls: string) {
+  const summary = screen.queryByText("Advanced connection settings");
+  if (summary && !summary.closest("details")?.open) fireEvent.click(summary);
   const fields = within(screen.getByRole("group", { name: `${protocol} endpoint` }));
   expect(fields.getByRole("textbox", { name: `${protocol} host` })).toHaveValue(host);
   expect(fields.getByRole("spinbutton", { name: "Port" })).toHaveValue(port);

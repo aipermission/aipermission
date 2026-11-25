@@ -37,6 +37,12 @@ server names, ports and TLS modes. Choose **Custom** to enter them yourself.
 Presets do not change existing connectors, credentials, or permissions, and
 do not turn on SMTP by themselves.
 
+Provider connection settings start collapsed under **Advanced connection
+settings**, including when editing a saved connector whose endpoints match a
+preset. **Custom** shows the required connection fields directly. Opening the
+panel does not change the saved configuration. Password/app-password endpoint
+overrides are editable; OAuth endpoints remain fixed to the selected provider.
+
 | Provider | IMAP | SMTP | Authentication |
 | --- | --- | --- | --- |
 | Gmail | `imap.gmail.com:993`, SSL/TLS | `smtp.gmail.com:465`, SSL/TLS | Google OAuth or [Google app password](https://support.google.com/accounts/answer/185833), where available |

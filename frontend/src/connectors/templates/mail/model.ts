@@ -6,7 +6,7 @@ import {
   defaultTargetProfile,
 } from "../_shared/target-profile-lifecycle";
 import { mailProtocolsEnabled } from "./helpers";
-import { mailProvider, mailProviderPresets } from "./provider-presets";
+import { mailProvider, mailProviderPresets, mailProviderFromEndpoints } from "./provider-presets";
 import { mailOAuthSignature, mailOAuthProfileForm, mailSecretUpdates } from "./oauth/contracts";
 import type { MailCredentialForm, MailModelForm, MailProfile, MailProfileForm, MailTarget } from "./form-types";
 import type { ConnectorDeleteDialog } from "../../editor/connector-editor-dialog-types";
@@ -39,8 +39,8 @@ const lifecycle = createTargetProfileLifecycle<MailModelForm, MailCredentialForm
   connectorLabel: "Mail",
   targetPayload: (form) => ({ name: form.name, config: targetConfig(form) }),
   profilePayload: (form, { profile, operation }) => credentialPayload(form, operation.endsWith("create"), profile),
-  beforeSave: ({ form }) => {
-    if (mailProvider(form.provider_preset) === "outlook" && form.auth_provider !== "microsoft")
+  beforeSave: ({ form, mode }) => {
+    if (mode === "create" && mailProvider(form.provider_preset) === "outlook" && form.auth_provider !== "microsoft")
       throw new Error("Outlook.com requires Microsoft OAuth.");
     requireMailProtocol(form, "connector");
   },
@@ -72,6 +72,7 @@ export function formFromTarget({ target, profile }: { target: MailTarget; profil
   return {
     connector_kind: "mail",
     profile_id: selectedProfile.id ? String(selectedProfile.id) : "",
+    provider_preset: mailProviderFromEndpoints(target.config),
     name: target.name || "",
     connection_mode: target.config?.connection_mode || "direct",
     transport_target_ref: target.config?.transport_target_ref || "",
