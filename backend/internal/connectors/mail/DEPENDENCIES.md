@@ -19,6 +19,13 @@ distribution. Production protocol debug writers stay disabled. All reads,
 decodes, result serialization, and command lifetimes remain bounded by the
 connector rather than relying on library defaults.
 
+Microsoft/Google authorization uses `golang.org/x/oauth2` v0.38.0 for native
+authorization-code PKCE and token exchange/refresh. The Mail-owned wrapper fixes
+provider endpoints, forbids redirects, bounds token responses and network time,
+and durably fences rotation in the existing scoped encrypted resource store.
+SASL XOAUTH2 framing is a small `go-sasl` client consumed by the existing IMAP
+and SMTP libraries; it never falls back to password authentication.
+
 `go-imap` v1 is used deliberately for this release because it is the latest
 stable v1 API and the connector depends on its established client behavior.
 The actively developed v2 line remains pre-stable. Maintainers must review the
