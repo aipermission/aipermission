@@ -35,11 +35,11 @@
     },
     {
       "path": "backend/go.mod",
-      "sha256": "9f87b8e60c1b36ea5ac80d7992d8e4bbeb6b8fa0a39d3ec3e21ea2fe7fb85fa0"
+      "sha256": "2a255b523c85fd0311c233186c528d1ce03dc5e6b5a146235a16e3da0d029f6e"
     },
     {
       "path": "backend/go.sum",
-      "sha256": "ebf12d8fcf12b80f482b37443f2f7640eab6f1e0e5c65b4b775048ec91213ec5"
+      "sha256": "791000afc5a6df0bfd9d543492037d4969c133b7d794f7926f4f69ace03f386a"
     },
     {
       "path": "docs/security/native-dependencies.json",
@@ -6246,6 +6246,10 @@
         "Version": "v0.62.0"
       },
       {
+        "Path": "golang.org/x/oauth2",
+        "Version": "v0.38.0"
+      },
+      {
         "Path": "golang.org/x/sys",
         "Version": "v0.49.0"
       },
@@ -7755,6 +7759,25 @@
             "path": "golang.org/x/net@v0.62.0/PATENTS",
             "sha256": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc",
             "bytes": 1303
+          }
+        ]
+      }
+    },
+    {
+      "module": "golang.org/x/oauth2",
+      "version": "v0.38.0",
+      "checksums": {
+        "module": "h1:uW7XQbcu1eoiQS7uMJvLOjPMl04bTbmY1VeRPxvbspI=",
+        "go_mod": "h1:IxwZNxUULJmpBFf9K/9NTMSIfZZuvuTy1gGxhigP/58="
+      },
+      "requirement": "direct",
+      "evidence": {
+        "status": "files-recorded",
+        "files": [
+          {
+            "path": "golang.org/x/oauth2@v0.38.0/LICENSE",
+            "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad",
+            "bytes": 1453
           }
         ]
       }
