@@ -8,6 +8,7 @@ import (
 var (
 	ErrCredentialResourceNotFound   = errors.New("connector credential resource not found")
 	ErrCredentialResourceNameExists = errors.New("connector credential resource name already exists")
+	ErrCredentialResourceChanged    = errors.New("connector credential resource changed")
 )
 
 // IsNilDependency detects an absent optional interface port, including a typed
