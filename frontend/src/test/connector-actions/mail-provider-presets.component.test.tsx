@@ -33,6 +33,44 @@ function expectEndpoint(protocol: "IMAP" | "SMTP", host: string, port: number, t
   expect(fields.getByRole("combobox", { name: "TLS mode" })).toHaveValue(tls);
 }
 
+it.each(["gmail", "outlook"])("normalizes incompatible protocol settings for %s OAuth", (provider) => {
+  render(<PresetForm initial={{ ...emptyForm(), imap_enabled: false, smtp_auth_mode: "separate" }} />);
+  selectProvider(provider);
+  expect(screen.getByRole("checkbox", { name: "Enable IMAP mailbox access" })).toBeChecked();
+  expect(screen.getByRole("combobox", { name: "SMTP authentication" })).toHaveValue("disabled");
+});
+
+it("keeps the current provider's unsaved endpoint when selecting it again", () => {
+  render(<PresetForm initial={{ ...emptyForm(), imap_host: "unsaved.example.test" }} />);
+  selectProvider("custom");
+  expect(screen.getByRole("textbox", { name: "IMAP host" })).toHaveValue("unsaved.example.test");
+});
+
+it("edits Google application fields through the shared mailbox form", () => {
+  render(<PresetForm initial={emptyForm()} />);
+  fireEvent.change(screen.getByRole("combobox", { name: "Authentication" }), { target: { value: "google" } });
+  fireEvent.change(screen.getByLabelText("OAuth application client ID"), { target: { value: "fixture-client" } });
+  fireEvent.change(screen.getByLabelText("Google desktop application client secret"), { target: { value: "fixture-application-value" } });
+  expect(screen.getByLabelText("OAuth application client ID")).toHaveValue("fixture-client");
+  expect(screen.getByLabelText("Google desktop application client secret")).toHaveValue("fixture-application-value");
+  expect(screen.getByRole("button", { name: "Connect with Google" })).toBeDisabled();
+});
+
+it("keeps saved Google application secrets masked while editing", () => {
+  render(<PresetForm initial={{ ...emptyForm(), auth_provider: "google", oauth_client_id: "fixture-client" }} mode="edit" />);
+  expect(screen.getByLabelText("Google desktop application client secret")).toHaveAttribute(
+    "placeholder",
+    "Leave blank to keep the saved application value",
+  );
+  expect(screen.getByLabelText("Google desktop application client secret")).toHaveValue("");
+});
+
+it("retains legacy password authentication defaults without OAuth metadata", () => {
+  render(<PresetForm initial={{ ...emptyForm(), auth_provider: undefined, smtp_auth_mode: "" }} />);
+  expect(screen.getByRole("combobox", { name: "Authentication" })).toHaveValue("password");
+  expect(screen.getByRole("combobox", { name: "SMTP authentication" })).toHaveValue("disabled");
+});
+
 it.each([
   { provider: "gmail", imap: "imap.gmail.com", smtp: "smtp.gmail.com" },
   { provider: "yandex", imap: "imap.yandex.com", smtp: "smtp.yandex.com" },
@@ -41,6 +79,7 @@ it.each([
   selectProvider(provider);
   expectEndpoint("IMAP", imap, 993, "implicit_tls");
   expectEndpoint("SMTP", smtp, 465, "implicit_tls");
+  if (provider === "gmail") fireEvent.change(screen.getByRole("combobox", { name: "Authentication" }), { target: { value: "password" } });
   expect(screen.getByLabelText("IMAP username")).toHaveValue("");
   expect(screen.getByLabelText("IMAP password or app password")).toHaveValue("");
   expect(screen.getByRole("combobox", { name: "SMTP authentication" })).toHaveValue("disabled");
@@ -51,15 +90,16 @@ it.each([
   expect(host).toHaveValue("imap.custom.test");
 });
 
-it("shows Hotmail settings as OAuth-only and blocks its password-based save", async () => {
+it("shows Hotmail OAuth settings without accepting mailbox passwords", async () => {
   render(<PresetForm initial={emptyForm()} />);
   selectProvider("outlook");
   expectEndpoint("IMAP", "outlook.office365.com", 993, "implicit_tls");
   expectEndpoint("SMTP", "smtp-mail.outlook.com", 587, "starttls");
-  expect(screen.getByText(/Outlook.com requires OAuth2/)).toBeInTheDocument();
+  expect(screen.getByRole("combobox", { name: "Authentication" })).toHaveValue("microsoft");
+  expect(screen.getByLabelText("OAuth application client ID")).toBeRequired();
   expect(screen.queryByLabelText("IMAP password or app password")).not.toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Create connector" })).toBeDisabled();
-  await expect(save({ mode: "create", form: { ...emptyForm(), provider_preset: "outlook" } })).rejects.toThrow(/requires OAuth2/);
+  expect(screen.getByRole("button", { name: "Connect with Microsoft" })).toBeDisabled();
+  await expect(save({ mode: "create", form: { ...emptyForm(), provider_preset: "outlook" } })).rejects.toThrow(/requires Microsoft OAuth/);
   expect(post).not.toHaveBeenCalled();
 });
 

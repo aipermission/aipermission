@@ -44,12 +44,12 @@ beforeEach(() => {
     .mockResolvedValue({ id: 3, profiles: [{ id: 11 }] });
   vi.mocked(apiDelete).mockReset().mockResolvedValue({});
 });
-
 it("creates a Mail connector with native protocol policy and encrypted login fields", async () => {
   const user = userEvent.setup();
   const host = renderConnectorFamily(family);
   act(() => host.commands().openCreate());
   await user.selectOptions(screen.getByLabelText("Mail provider"), "gmail");
+  await user.selectOptions(screen.getByLabelText("Authentication"), "password");
   await user.type(screen.getByLabelText("Mailbox address"), "support@example.com");
   await user.type(screen.getByLabelText("IMAP username"), "support");
   await user.type(screen.getByLabelText("IMAP password or app password"), "test-password");

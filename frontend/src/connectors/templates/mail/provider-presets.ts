@@ -12,14 +12,14 @@ export const mailProviderPresets = {
     smtp: { host: "smtp.gmail.com", port: 465, tls: "implicit_tls" },
     requiresOAuth: false,
     notice:
-      "Use your full email address and a Google app password. An app password requires 2-Step Verification and may be unavailable for some accounts.",
+      "Google OAuth or an account-supported app password. Google IMAP authorization grants broad mailbox access; gateway action permissions still apply.",
   },
   outlook: {
     label: "Outlook.com / Hotmail",
     imap: { host: "outlook.office365.com", port: 993, tls: "implicit_tls" },
     smtp: { host: "smtp-mail.outlook.com", port: 587, tls: "starttls" },
     requiresOAuth: true,
-    notice: "Outlook.com requires OAuth2. This Mail connector does not support Microsoft OAuth yet.",
+    notice: "Personal Outlook.com / Hotmail accounts require Microsoft OAuth. Enable IMAP in Outlook.com settings.",
   },
   yandex: {
     label: "Yandex Mail",

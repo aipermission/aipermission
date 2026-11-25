@@ -1,4 +1,5 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
+import { captureConnectorBrowserCallback } from "./connectors/templates/browser-callback-registry";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 import { useUnlockStatus } from "./lib/use-unlock-status.ts";
 import { useTheme } from "./lib/theme";
@@ -20,8 +21,18 @@ const MCPSetupPage = lazy(() => import("./pages/mcp-setup").then((module) => ({ 
 const VaultPage = lazy(() => import("./pages/vault").then((module) => ({ default: module.VaultPage })));
 
 export default function App() {
+  const [BrowserCallback] = useState(captureConnectorBrowserCallback);
   const { theme, setTheme } = useTheme();
   const { unlock, loadUnlockStatus } = useUnlockStatus();
+  if (BrowserCallback)
+    return (
+      <Suspense fallback={<UnlockShell title="Completing mailbox authorization..." />}>
+        <BrowserCallback
+          ready={unlock.state === "ready" && unlock.data?.state === "unlocked"}
+          unavailable={unlock.state === "error" || (unlock.state === "ready" && unlock.data?.state !== "unlocked")}
+        />
+      </Suspense>
+    );
   if (unlock.state === "loading") {
     return <UnlockShell title="Checking encrypted database..." />;
   }

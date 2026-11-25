@@ -90,6 +90,18 @@ beforeEach(() => {
   window.history.replaceState(null, "", "/");
 });
 
+it("scrubs a connector authorization callback before unlock discovery", async () => {
+  window.history.replaceState(null, "", "/mail/oauth/callback?code=private-code&state=" + "s".repeat(43));
+  get.mockImplementationOnce(async () => {
+    expect(window.location.search).toBe("");
+    return { state: "session_required", databases: [] };
+  });
+  render(<App />);
+  expect(await screen.findByText(/original database session/)).toBeInTheDocument();
+  expect(document.body).not.toHaveTextContent("private-code");
+  expect(screen.queryByText("Unlocked workspace")).not.toBeInTheDocument();
+});
+
 it("loads MCP setup only when navigating to its route", async () => {
   const user = userEvent.setup();
   expect(mcpModule.loaded).toBe(false);

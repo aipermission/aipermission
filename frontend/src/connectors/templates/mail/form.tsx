@@ -4,6 +4,7 @@ import { HostPingButton } from "../host-ping-button";
 import { ConnectionModeFields } from "../_shared/network-transport-fields";
 import { MailCredentialFields } from "./profile-fields";
 import { mailProvider, mailProviderPresets } from "./provider-presets";
+import { setMailAuthentication } from "./oauth/contracts";
 import type { ConnectorFormProps } from "../_shared/connector-form-types";
 import type { MailConnectionForm } from "./form-types";
 import { useId } from "react";
@@ -16,6 +17,8 @@ export function MailConnectorFormTemplate({ form, mode = "create", targets = [],
     if (next === provider) return;
     const settings = mailProviderPresets[next];
     onChange("provider_preset", next);
+    setMailAuthentication(next === "outlook" ? "microsoft" : next === "gmail" ? "google" : "password", form.smtp_auth_mode, onChange);
+    onChange("oauth_client_id", "");
     for (const protocol of ["imap", "smtp"] as const) {
       onChange(`${protocol}_host`, settings[protocol].host);
       onChange(`${protocol}_port`, settings[protocol].port);
@@ -65,7 +68,7 @@ export function MailConnectorFormTemplate({ form, mode = "create", targets = [],
           Optional exact domains, one per line. Their subdomains are also accepted.
         </span>
       </Field>
-      {preset.requiresOAuth ? null : <MailCredentialFields form={form} editing={mode === "edit"} onChange={onChange} />}
+      <MailCredentialFields form={form} editing={mode === "edit"} onChange={onChange} />
     </>
   );
 }

@@ -2,6 +2,8 @@ import { Checkbox, Field, Input, Select, Textarea } from "../../../components/ui
 import { Notice } from "../../../components/ui/notice";
 import type { MailProfileForm } from "./form-types";
 import type { ConnectorFieldChange } from "../_shared/connector-form-types";
+import { MailOAuthPanel } from "./oauth/panel";
+import { setMailAuthentication } from "./oauth/contracts";
 type ProfileFieldsProps = {
   form: MailProfileForm;
   editing: boolean;
@@ -11,6 +13,8 @@ type ProfileFieldsProps = {
 export function MailCredentialFields({ form, editing, onChange }: ProfileFieldsProps) {
   const imapEnabled = form.imap_enabled !== false;
   const smtpMode = form.smtp_auth_mode || "disabled";
+  const authProvider = form.auth_provider || "password";
+  const oauth = authProvider !== "password";
   return (
     <fieldset className="grid gap-4 rounded-lg border border-stone-200 p-3">
       <legend className="px-1 text-sm font-semibold text-stone-700">Mailbox profile</legend>
@@ -41,12 +45,47 @@ export function MailCredentialFields({ form, editing, onChange }: ProfileFieldsP
         </Field>
       </div>
       <Field>
+        Authentication
+        <Select value={authProvider} onChange={(event) => setMailAuthentication(event.target.value, smtpMode, onChange)}>
+          <option value="password">Password / app password</option>
+          <option value="google">Google OAuth</option>
+          <option value="microsoft">Microsoft OAuth (personal accounts)</option>
+        </Select>
+      </Field>
+      {oauth ? (
+        <>
+          <Field>
+            OAuth application client ID
+            <Input
+              value={form.oauth_client_id || ""}
+              onChange={(event) => onChange("oauth_client_id", event.target.value)}
+              autoComplete="off"
+              required
+            />
+          </Field>
+          {authProvider === "google" ? (
+            <Field>
+              Google desktop application client secret
+              <Input
+                type="password"
+                value={form.oauth_client_secret || ""}
+                onChange={(event) => onChange("oauth_client_secret", event.target.value)}
+                autoComplete="new-password"
+                placeholder={editing ? "Leave blank to keep the saved application value" : "From the registered desktop OAuth application"}
+              />
+            </Field>
+          ) : null}
+          <MailOAuthPanel form={form} />
+        </>
+      ) : null}
+      <Field>
         Reply-to
         <Input type="email" value={form.reply_to} onChange={(event) => onChange("reply_to", event.target.value)} autoComplete="off" />
       </Field>
       <label className="flex items-center gap-2 text-sm font-medium text-stone-800">
         <Checkbox
           checked={imapEnabled}
+          disabled={oauth}
           onChange={(event) => {
             const enabled = event.target.checked;
             onChange("imap_enabled", enabled);
@@ -55,7 +94,7 @@ export function MailCredentialFields({ form, editing, onChange }: ProfileFieldsP
         />
         Enable IMAP mailbox access
       </label>
-      {imapEnabled ? (
+      {imapEnabled && !oauth ? (
         <div className="grid gap-3 sm:grid-cols-2">
           <Field>
             IMAP username
@@ -85,9 +124,11 @@ export function MailCredentialFields({ form, editing, onChange }: ProfileFieldsP
         <Select value={smtpMode} onChange={(event) => onChange("smtp_auth_mode", event.target.value)}>
           <option value="disabled">Disabled</option>
           <option value="reuse_imap" disabled={!imapEnabled}>
-            Reuse IMAP credentials
+            {oauth ? "Use connected OAuth mailbox" : "Reuse IMAP credentials"}
           </option>
-          <option value="separate">Separate credentials</option>
+          <option value="separate" disabled={oauth}>
+            Separate credentials
+          </option>
         </Select>
       </Field>
       {smtpMode === "separate" ? (
