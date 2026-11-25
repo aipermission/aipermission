@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
-	"time"
 
 	resourcecontract "github.com/aipermission/aipermission/backend/internal/gatewayconnectorapi/credentialresource"
 	"github.com/aipermission/aipermission/backend/internal/recordcrypto"
@@ -101,7 +100,7 @@ func (s *scopedStore) Create(ctx context.Context, input resourcecontract.CreateC
 	if err := s.validate(); err != nil {
 		return resourcecontract.CredentialResource{}, err
 	}
-	now := time.Now().UTC().Format(time.RFC3339)
+	now := nextResourceRevision("")
 	var id int64
 	err := transactionstate.Run(ctx, s.store.db, func(tx *sql.Tx) error {
 		result, err := tx.ExecContext(ctx, `INSERT INTO connector_credential_resources (connector_kind, resource_kind, name, resource_type, public_data, encrypted_secret, fingerprint, created_at, updated_at) VALUES (?, ?, ?, ?, ?, '', ?, ?, ?)`, s.connectorKind, s.resourceKind, input.Name, input.ResourceType, input.PublicData, input.Fingerprint, now, now)
@@ -132,7 +131,12 @@ func (s *scopedStore) Update(ctx context.Context, id int64, input resourcecontra
 	if err := s.validate(); err != nil {
 		return resourcecontract.CredentialResource{}, err
 	}
-	result, err := s.store.db.ExecContext(ctx, `UPDATE connector_credential_resources SET name = ?, public_data = ?, updated_at = ? WHERE id = ? AND connector_kind = ? AND resource_kind = ?`, input.Name, input.PublicData, time.Now().UTC().Format(time.RFC3339), id, s.connectorKind, s.resourceKind)
+	previous, err := s.Get(ctx, id)
+	if err != nil {
+		return resourcecontract.CredentialResource{}, err
+	}
+	updatedAt := nextResourceRevision(previous.UpdatedAt)
+	result, err := s.store.db.ExecContext(ctx, `UPDATE connector_credential_resources SET name = ?, public_data = ?, updated_at = ? WHERE id = ? AND connector_kind = ? AND resource_kind = ? AND updated_at = ?`, input.Name, input.PublicData, updatedAt, id, s.connectorKind, s.resourceKind, previous.UpdatedAt)
 	if err != nil {
 		if isUniqueConstraintError(err) {
 			return resourcecontract.CredentialResource{}, resourcecontract.ErrCredentialResourceNameExists
@@ -144,9 +148,10 @@ func (s *scopedStore) Update(ctx context.Context, id int64, input resourcecontra
 		return resourcecontract.CredentialResource{}, err
 	}
 	if affected == 0 {
-		return resourcecontract.CredentialResource{}, resourcecontract.ErrCredentialResourceNotFound
+		return resourcecontract.CredentialResource{}, resourcecontract.ErrCredentialResourceChanged
 	}
-	return s.Get(ctx, id)
+	previous.Name, previous.PublicData, previous.UpdatedAt = input.Name, input.PublicData, updatedAt
+	return previous, nil
 }
 
 func (s *scopedStore) Delete(ctx context.Context, id int64) error {

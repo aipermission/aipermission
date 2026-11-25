@@ -14,3 +14,10 @@ HTTP, database or Vault owners. Adapter capability providers consume the same
 contracts through `gatewayconnectorapi`. The architecture guard keeps this owner
 standard-library-only, while existing store, evidence and adapter tests preserve
 scoping and the read-only capability boundary.
+
+Renewable credentials may require the optional `RotatingSecretStore` extension.
+`GetByName` uses the scoped unique name rather than enumerating unrelated rows.
+`ReplaceSecret` encrypts the replacement under the same resource identity and
+matches the complete public snapshot before committing it. Stale refreshes,
+deleted resources and foreign connector/resource scopes cannot be overwritten.
+Neither method is available through public evidence readers or transfer readers.

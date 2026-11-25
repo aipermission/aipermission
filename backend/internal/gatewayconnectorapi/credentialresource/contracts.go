@@ -42,6 +42,15 @@ type CredentialResourceStore interface {
 	CountProfileReferences(ctx context.Context, publicField string, numericValue int64) (int, error)
 }
 
+// RotatingSecretStore is an optional extension for connector-owned renewable
+// credentials. A replacement must match the complete public snapshot; an old
+// refresh or disconnect must never overwrite a newer authorization.
+type RotatingSecretStore interface {
+	CredentialResourceStore
+	GetByName(context.Context, string) (CredentialResource, error)
+	ReplaceSecret(context.Context, CredentialResource, any) (CredentialResource, error)
+}
+
 // CredentialResourceReader exposes only public evidence. Unlike the mutable
 // store it cannot decrypt, create, update, delete or enumerate credentials.
 type CredentialResourceReader interface {
