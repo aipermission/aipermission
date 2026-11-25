@@ -1197,6 +1197,12 @@
       "functions": 90,
       "lines": 84.74
     },
+    "src/connectors/templates/browser-callback-registry.ts": {
+      "statements": 87.5,
+      "branches": 85.71,
+      "functions": 100,
+      "lines": 85.71
+    },
     "src/connectors/templates/catalog.ts": {
       "statements": 93.75,
       "branches": 75,
@@ -1623,6 +1629,12 @@
       "functions": 100,
       "lines": 100
     },
+    "src/connectors/templates/mail/browser-callback.tsx": {
+      "statements": 100,
+      "branches": 100,
+      "functions": 100,
+      "lines": 100
+    },
     "src/connectors/templates/mail/compose-dialog.tsx": {
       "statements": 82.25,
       "branches": 79.01,
@@ -1708,16 +1720,46 @@
       "lines": 100
     },
     "src/connectors/templates/mail/model.ts": {
-      "statements": 88.73,
-      "branches": 82.75,
+      "statements": 92.53,
+      "branches": 86.27,
       "functions": 93.93,
       "lines": 98.21
+    },
+    "src/connectors/templates/mail/oauth/callback-state.ts": {
+      "statements": 100,
+      "branches": 90.24,
+      "functions": 100,
+      "lines": 100
+    },
+    "src/connectors/templates/mail/oauth/callback.tsx": {
+      "statements": 91.66,
+      "branches": 87.5,
+      "functions": 85.71,
+      "lines": 95
+    },
+    "src/connectors/templates/mail/oauth/contracts.ts": {
+      "statements": 100,
+      "branches": 92.53,
+      "functions": 100,
+      "lines": 100
+    },
+    "src/connectors/templates/mail/oauth/panel.tsx": {
+      "statements": 88.23,
+      "branches": 90,
+      "functions": 88.88,
+      "lines": 89.28
     },
     "src/connectors/templates/mail/profile-fields.tsx": {
       "statements": 92.3,
       "branches": 95.83,
       "functions": 90.47,
       "lines": 92
+    },
+    "src/connectors/templates/mail/provider-presets.ts": {
+      "statements": 100,
+      "branches": 100,
+      "functions": 100,
+      "lines": 100
     },
     "src/connectors/templates/mail/rich-text.ts": {
       "statements": 91.78,

@@ -5,6 +5,12 @@ import type { LifecycleTarget } from "../../profile-lifecycle/types";
 import type { MailProvider } from "./provider-presets";
 
 export type MailProfileForm = Omit<CredentialProfileForm, "target_id"> & {
+  auth_provider?: string;
+  oauth_client_id?: string;
+  oauth_client_secret?: string;
+  oauth_target_id?: number;
+  oauth_profile_id?: number;
+  oauth_saved_signature?: string;
   mailbox_address: string;
   display_name: string;
   reply_to: string;
@@ -37,8 +43,8 @@ export type MailConnectionForm = MailProfileForm &
 
 export type MailModelForm = MailConnectionForm & { connector_kind: string; profile_id?: string };
 type MailFolderPolicy = "allowed_read_folders" | "allowed_mutation_source_folders" | "allowed_mutation_destination_folders";
-type MailSecretField = "imap_username" | "imap_password" | "smtp_username" | "smtp_password";
-export type MailLoginSecrets = Partial<Pick<MailCredentialForm, MailSecretField>>;
+type MailSecretField = "imap_username" | "imap_password" | "smtp_username" | "smtp_password" | "oauth_client_secret";
+export type MailLoginSecrets = Partial<{ [_Field in MailSecretField]: string | null }>;
 export interface MailProfile {
   id: number;
   label: string;

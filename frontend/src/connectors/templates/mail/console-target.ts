@@ -29,6 +29,8 @@ export function mailConsoleTarget(target: ConsolePresentationTarget): MailConsol
 
 export function mailPublicProfile(profile: Record<string, unknown>) {
   return {
+    auth_provider: optionalConsoleText(profile.auth_provider, "Mail", "auth_provider"),
+    oauth_client_id: optionalConsoleText(profile.oauth_client_id, "Mail", "oauth_client_id"),
     mailbox_address: optionalConsoleText(profile.mailbox_address, "Mail", "mailbox_address"),
     display_name: optionalConsoleText(profile.display_name, "Mail", "display_name"),
     reply_to: optionalConsoleText(profile.reply_to, "Mail", "reply_to"),

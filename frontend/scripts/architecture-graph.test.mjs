@@ -199,7 +199,13 @@ test("expands glob edges and rejects template imports into registry and page lay
 });
 
 test("native family registrations may not import their captured registry", (context) => {
-  for (const registry of ["credential-registry", "connector-family-registry", "console-model-registry", "console-recovery-registry"]) {
+  for (const registry of [
+    "credential-registry",
+    "connector-family-registry",
+    "console-model-registry",
+    "console-recovery-registry",
+    "browser-callback-registry",
+  ]) {
     const { result } = createSourceFixture(context, "registry", { registry });
     assert.ok(result.failures.some((failure) => failure.includes(`fixture/index.ts imports connectors/templates/${registry}.ts`)));
     assert.ok(!result.failures.some((failure) => failure.includes(`${registry}.ts imports connectors/templates/fixture/index.ts across`)));

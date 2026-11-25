@@ -357,6 +357,7 @@ function moduleLayer(sourceRoot, file, connectorKinds) {
       "connectors/templates/connector-family-registry.ts",
       "connectors/templates/console-model-registry.ts",
       "connectors/templates/console-recovery-registry.ts",
+      "connectors/templates/browser-callback-registry.ts",
     ].includes(path)
   )
     return "connector-registry";

@@ -1,4 +1,5 @@
 export const asyncStateOwnerTests = {
+  "src/connectors/templates/mail/oauth/panel.tsx": ["src/test/mail-oauth/panel.component.test.tsx"],
   "src/components/settings/console-cleanup-panel.tsx": ["src/components/settings/console-cleanup-panel.component.test.tsx"],
   "src/components/capacity/use-console-capacity.ts": ["src/components/capacity/use-console-capacity.component.test.tsx"],
   "src/lib/use-approval-decision-owner.ts": [

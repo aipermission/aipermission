@@ -7,10 +7,14 @@ import {
 } from "../_shared/target-profile-lifecycle";
 import { mailProtocolsEnabled } from "./helpers";
 import { mailProvider, mailProviderPresets } from "./provider-presets";
-import type { MailCredentialForm, MailLoginSecrets, MailModelForm, MailProfile, MailProfileForm, MailTarget } from "./form-types";
+import { mailOAuthSignature, mailOAuthProfileForm, mailSecretUpdates } from "./oauth/contracts";
+import type { MailCredentialForm, MailModelForm, MailProfile, MailProfileForm, MailTarget } from "./form-types";
 import type { ConnectorDeleteDialog } from "../../editor/connector-editor-dialog-types";
 
-const emptyMailCredentialForm = {
+const emptyMailCredentialForm: MailCredentialForm = {
+  auth_provider: "password",
+  oauth_client_id: "",
+  oauth_client_secret: "",
   target_id: "",
   profile_label: "mailbox",
   mailbox_address: "",
@@ -36,8 +40,8 @@ const lifecycle = createTargetProfileLifecycle<MailModelForm, MailCredentialForm
   targetPayload: (form) => ({ name: form.name, config: targetConfig(form) }),
   profilePayload: (form, { profile, operation }) => credentialPayload(form, operation.endsWith("create"), profile),
   beforeSave: ({ form }) => {
-    const preset = mailProviderPresets[mailProvider(form.provider_preset)];
-    if (preset.requiresOAuth) throw new Error(preset.notice);
+    if (mailProvider(form.provider_preset) === "outlook" && form.auth_provider !== "microsoft")
+      throw new Error("Outlook.com requires Microsoft OAuth.");
     requireMailProtocol(form, "connector");
   },
   beforeSaveCredential: ({ form }) => requireMailProtocol(form, "credential"),
@@ -79,6 +83,7 @@ export function formFromTarget({ target, profile }: { target: MailTarget; profil
     smtp_tls_mode: target.config?.smtp_tls_mode || "implicit_tls",
     allowed_recipient_domains: listText(target.config?.allowed_recipient_domains),
     ...credentialFormFromProfile(selectedProfile),
+    oauth_target_id: Number(target.id) || undefined,
   };
 }
 
@@ -98,7 +103,7 @@ export function syncForm({ form }: { form: MailModelForm }) {
 }
 
 export function submitDisabled({ state, form }: { state: { state: string }; form: MailModelForm }) {
-  return state.state === "saving" || mailProviderPresets[mailProvider(form.provider_preset)].requiresOAuth || !mailProtocolsEnabled(form);
+  return state.state === "saving" || !mailProtocolsEnabled(form);
 }
 
 export function submitLabel({ state, mode }: { state: { state: string }; mode: string }) {
@@ -110,7 +115,7 @@ export function emptyCredentialState({ targets = [] }: { targets?: MailTarget[] 
 }
 
 export function credentialStateFromRow({ row }: { row: { target_id: number; profile?: MailProfile } }) {
-  return { form: { target_id: String(row.target_id || ""), ...credentialFormFromProfile(row.profile) } };
+  return { form: { target_id: String(row.target_id || ""), ...credentialFormFromProfile(row.profile), oauth_target_id: row.target_id } };
 }
 
 export function credentialRows<Profile extends MailProfile, Target extends MailTarget & { profiles?: Profile[] }>({
@@ -204,10 +209,13 @@ function requireMailProtocol(form: Pick<MailProfileForm, "imap_enabled" | "smtp_
 
 function credentialPayload(form: MailProfileForm, creating: boolean, existing: MailProfile | null = null) {
   const payload = {
-    kind: existing?.kind || "password",
+    kind: form.auth_provider && form.auth_provider !== "password" ? "oauth2" : "password",
     label: form.profile_label,
     public: {
       mailbox_address: form.mailbox_address,
+      ...(form.auth_provider && form.auth_provider !== "password"
+        ? { auth_provider: form.auth_provider, oauth_client_id: form.oauth_client_id || "" }
+        : {}),
       display_name: form.display_name || "",
       reply_to: form.reply_to || "",
       imap_enabled: Boolean(form.imap_enabled),
@@ -221,16 +229,13 @@ function credentialPayload(form: MailProfileForm, creating: boolean, existing: M
     },
     risk_label: form.risk_label || "mailbox access",
   };
-  const secret: MailLoginSecrets = {};
-  if (form.imap_username) secret.imap_username = form.imap_username;
-  if (form.imap_password) secret.imap_password = form.imap_password;
-  if (form.smtp_username) secret.smtp_username = form.smtp_username;
-  if (form.smtp_password) secret.smtp_password = form.smtp_password;
-  return creating || Object.keys(secret).length > 0 ? { ...payload, secret } : payload;
+  const secret = mailSecretUpdates(form, existing, payload.kind);
+  return creating || Object.keys(secret).length > 0 || (existing && existing.kind !== payload.kind) ? { ...payload, secret } : payload;
 }
 
 function credentialFormFromProfile(profile: Partial<MailProfile> = {}): MailProfileForm {
-  return {
+  const result: MailProfileForm = {
+    ...mailOAuthProfileForm(profile),
     profile_label: profile.label || "mailbox",
     mailbox_address: profile.public?.mailbox_address || "",
     display_name: profile.public?.display_name || "",
@@ -249,6 +254,7 @@ function credentialFormFromProfile(profile: Partial<MailProfile> = {}): MailProf
     trash_folder: profile.public?.trash_folder || "",
     risk_label: profile.risk_label || "mailbox access",
   };
+  return { ...result, oauth_saved_signature: mailOAuthSignature(result) };
 }
 
 function lineList(value: unknown) {

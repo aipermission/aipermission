@@ -1,6 +1,8 @@
 {
   "version": 1,
   "owners": {
+    "src/connectors/templates/mail/oauth/callback.tsx": ["src/test/mail-oauth/callback.component.test.tsx"],
+    "src/connectors/templates/mail/oauth/callback-state.ts": ["src/test/mail-oauth/contracts.component.test.tsx"],
     "src/pages/tokens.tsx": ["src/pages/tokens.component.test.tsx"],
     "src/components/tokens/use-token-page-controller.ts": ["src/pages/tokens.component.test.tsx"],
     "src/components/app-shell.tsx": ["src/components/app-shell.component.test.tsx"],
