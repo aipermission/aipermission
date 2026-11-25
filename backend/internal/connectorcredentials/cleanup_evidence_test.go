@@ -85,7 +85,7 @@ func newCleanupFixture(t *testing.T) *cleanupFixture {
 			t.Fatal("cleanup evidence/projection must not construct authenticated runtime")
 			return connectors.RuntimeContext{}
 		},
-		RedactResult: func(ctx context.Context, result connectors.ActionResult, boundary actionresult.CredentialBoundary) (connectors.ActionResult, error) {
+		RedactResult: func(ctx context.Context, result connectors.ActionResult, boundary actionresult.CredentialBoundary, _ ...connectors.OutputHint) (connectors.ActionResult, error) {
 			f.calls[2]++
 			if ctx != f.ctx || ctx == nil || ctx.Err() != nil || !boundary.Valid() {
 				t.Fatal("projector received unavailable context/boundary")

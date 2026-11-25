@@ -150,7 +150,7 @@ func TestProfileTestingHandlerHonorsSpecialTestAndFailsClosedOnDetailRedaction(t
 
 	special := NewProfileTestingHTTPHandler(func(http.ResponseWriter) (ProfileTestingScope, bool) {
 		runtime := managementCredentialRuntimePorts()
-		runtime.RedactResult = func(_ context.Context, result connectors.ActionResult, boundary CredentialBoundary) (connectors.ActionResult, error) {
+		runtime.RedactResult = func(_ context.Context, result connectors.ActionResult, boundary CredentialBoundary, _ ...connectors.OutputHint) (connectors.ActionResult, error) {
 			projected, err := boundary.RedactStructured(result.Output)
 			result.Output = projected
 			return result, err
@@ -249,7 +249,7 @@ func managementCredentialRuntimePorts() CredentialRuntimePorts {
 				Profile: connectortargets.CredentialProfileView(profile),
 			}
 		},
-		RedactResult: func(_ context.Context, result connectors.ActionResult, _ CredentialBoundary) (connectors.ActionResult, error) {
+		RedactResult: func(_ context.Context, result connectors.ActionResult, _ CredentialBoundary, _ ...connectors.OutputHint) (connectors.ActionResult, error) {
 			return result, nil
 		},
 		RedactText: func(_ context.Context, value string) string { return value },

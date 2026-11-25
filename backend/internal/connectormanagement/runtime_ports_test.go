@@ -87,7 +87,7 @@ func TestRuntimeCredentialPortsWireCryptoCanonicalizationAndRedaction(t *testing
 			}
 			return nil
 		},
-		func(_ context.Context, result connectors.ActionResult, _ CredentialBoundary) (connectors.ActionResult, error) {
+		func(_ context.Context, result connectors.ActionResult, _ CredentialBoundary, _ ...connectors.OutputHint) (connectors.ActionResult, error) {
 			redactCalls++
 			return result, nil
 		},

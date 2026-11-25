@@ -31,7 +31,7 @@ func TestProjectManagementResponseAppliesEveryRedactionBoundary(t *testing.T) {
 		t.Fatal(err)
 	}
 	runtime := CredentialRuntimePorts{
-		RedactResult: func(ctx context.Context, result connectors.ActionResult, boundary CredentialBoundary) (connectors.ActionResult, error) {
+		RedactResult: func(ctx context.Context, result connectors.ActionResult, boundary CredentialBoundary, _ ...connectors.OutputHint) (connectors.ActionResult, error) {
 			return redactor.ResultWithCredentialBoundary(ctx, result, boundary)
 		},
 	}
@@ -58,7 +58,7 @@ func TestProjectManagementResponseAppliesEveryRedactionBoundary(t *testing.T) {
 }
 
 func TestProjectManagementResponseFailsClosed(t *testing.T) {
-	runtime := CredentialRuntimePorts{RedactResult: func(context.Context, connectors.ActionResult, CredentialBoundary) (connectors.ActionResult, error) {
+	runtime := CredentialRuntimePorts{RedactResult: func(context.Context, connectors.ActionResult, CredentialBoundary, ...connectors.OutputHint) (connectors.ActionResult, error) {
 		return connectors.ActionResult{}, errors.New("projection failed")
 	}}
 	for _, response := range []connectors.ManagementResponse{

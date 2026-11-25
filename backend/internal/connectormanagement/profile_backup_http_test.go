@@ -114,7 +114,7 @@ func TestProfileBackupHTTPHandlerOwnsDownloadAndConfirmedRestore(t *testing.T) {
 						Profile: connectortargets.CredentialProfileView(profile),
 					}
 				},
-				RedactResult: func(_ context.Context, result connectors.ActionResult, _ CredentialBoundary) (connectors.ActionResult, error) {
+				RedactResult: func(_ context.Context, result connectors.ActionResult, _ CredentialBoundary, _ ...connectors.OutputHint) (connectors.ActionResult, error) {
 					return result, redactErr
 				},
 				RedactText: func(_ context.Context, value string) string { return value },

@@ -27,7 +27,7 @@ func ProjectManagementResponse(
 		boundary = actionresult.NewCredentialBoundary(nil)
 	}
 	boundary.Add(response.SensitiveValues...)
-	projected, err := runtime.RedactResult(ctx, connectors.ActionResult{Output: response.Payload}, boundary)
+	projected, err := runtime.RedactResult(ctx, connectors.ActionResult{Output: response.Payload}, boundary, response.OutputHint)
 	if err != nil {
 		return 0, nil, fmt.Errorf("project connector management response: %w", err)
 	}

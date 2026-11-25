@@ -52,7 +52,7 @@ func TestRecoveryDrillPostgresSQLCipherTerminalCleanupRetiresWithoutOriginalAdmi
 					t.Fatal("terminal/unavailable-admin cleanup acquired execution authority")
 					return connectors.RuntimeContext{}
 				},
-				RedactResult: func(_ context.Context, result connectors.ActionResult, _ connectormanagement.CredentialBoundary) (connectors.ActionResult, error) {
+				RedactResult: func(_ context.Context, result connectors.ActionResult, _ connectormanagement.CredentialBoundary, _ ...connectors.OutputHint) (connectors.ActionResult, error) {
 					return result, nil
 				},
 				RedactText: func(_ context.Context, value string) string { return value },

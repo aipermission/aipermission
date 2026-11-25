@@ -25,7 +25,7 @@ func TestCompletedCredentialCleanupEvidencePrecedesAdminLookupAndDecryption(t *t
 		got.Public["managed_marker"] = "must-not-mutate-core"
 		return &connectors.ActionResult{Status: connectors.ResultCompleted, Output: "unprojected"}, nil
 	}}
-	scope.Runtime.RedactResult = func(ctx context.Context, result connectors.ActionResult, boundary CredentialBoundary) (connectors.ActionResult, error) {
+	scope.Runtime.RedactResult = func(ctx context.Context, result connectors.ActionResult, boundary CredentialBoundary, _ ...connectors.OutputHint) (connectors.ActionResult, error) {
 		projections++
 		if ctx != t.Context() || result.Output != "unprojected" || !boundary.Valid() {
 			t.Fatal("local confirmation skipped the result boundary")
@@ -111,7 +111,7 @@ func TestCompletedCredentialCleanupEvidenceRedactsErrorsAndFailsClosedOnProjecti
 			if where == "capability" {
 				scope.EvidenceCapabilities = func(string) (connectors.RuntimeCapabilityResolver, error) { return nil, failure }
 			} else if where == "projection" {
-				scope.Runtime.RedactResult = func(context.Context, connectors.ActionResult, CredentialBoundary) (connectors.ActionResult, error) {
+				scope.Runtime.RedactResult = func(context.Context, connectors.ActionResult, CredentialBoundary, ...connectors.OutputHint) (connectors.ActionResult, error) {
 					return connectors.ActionResult{}, failure
 				}
 			}

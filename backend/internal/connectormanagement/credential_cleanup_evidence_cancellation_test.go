@@ -30,7 +30,7 @@ func TestCompletedCredentialCleanupEvidenceCancellationStopsEveryBoundary(t *tes
 				}
 				return &connectors.ActionResult{Status: connectors.ResultCompleted}, nil
 			}}
-			scope.Runtime.RedactResult = func(context.Context, connectors.ActionResult, CredentialBoundary) (connectors.ActionResult, error) {
+			scope.Runtime.RedactResult = func(context.Context, connectors.ActionResult, CredentialBoundary, ...connectors.OutputHint) (connectors.ActionResult, error) {
 				projections++
 				cancel()
 				return connectors.ActionResult{Status: connectors.ResultCompleted}, nil
@@ -87,7 +87,7 @@ func TestCompletedCredentialCleanupEvidenceUnavailableBindingFailsClosed(t *test
 
 func TestCompletedCredentialCleanupEvidenceProjectionCannotChangeFinality(t *testing.T) {
 	scope, target, profile := cleanupEvidenceFixture(t)
-	scope.Runtime.RedactResult = func(context.Context, connectors.ActionResult, CredentialBoundary) (connectors.ActionResult, error) {
+	scope.Runtime.RedactResult = func(context.Context, connectors.ActionResult, CredentialBoundary, ...connectors.OutputHint) (connectors.ActionResult, error) {
 		return connectors.ActionResult{Status: connectors.ResultRunning}, nil
 	}
 	connector := cleanupEvidenceConnector{read: func(context.Context, connectors.CleanupEvidenceContext, connectors.CredentialProfileView) (*connectors.ActionResult, error) {

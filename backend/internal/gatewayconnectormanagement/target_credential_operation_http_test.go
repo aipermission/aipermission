@@ -97,7 +97,7 @@ func credentialOperationTestRuntime(t *testing.T) connectormanagement.Credential
 		t.Fatal(err)
 	}
 	return connectormanagement.RuntimeCredentialPorts(connectormanagement.CredentialStorage{}, nil,
-		func(ctx context.Context, result connectors.ActionResult, boundary connectormanagement.CredentialBoundary) (connectors.ActionResult, error) {
+		func(ctx context.Context, result connectors.ActionResult, boundary connectormanagement.CredentialBoundary, _ ...connectors.OutputHint) (connectors.ActionResult, error) {
 			return redactor.ResultWithCredentialBoundary(ctx, result, boundary)
 		}, identity)
 }
@@ -147,7 +147,7 @@ func TestCredentialOperationGatewayProjectsBeforeAuditDelegation(t *testing.T) {
 			}
 			runtime := credentialOperationTestRuntime(t)
 			project := runtime.RedactResult
-			runtime.RedactResult = func(gotCtx context.Context, result connectors.ActionResult, gotBoundary connectormanagement.CredentialBoundary) (connectors.ActionResult, error) {
+			runtime.RedactResult = func(gotCtx context.Context, result connectors.ActionResult, gotBoundary connectormanagement.CredentialBoundary, _ ...connectors.OutputHint) (connectors.ActionResult, error) {
 				if gotCtx != ctx || !reflect.DeepEqual(result.Output, payload) || !gotBoundary.Valid() {
 					t.Fatal("audit projection lost payload, context or boundary")
 				}
@@ -179,7 +179,7 @@ func TestCredentialOperationGatewayProjectionFailureNeverAudits(t *testing.T) {
 			var payload any = map[string]any{"summary": "private-projection-secret"}
 			projectCalls := 0
 			project := runtime.RedactResult
-			runtime.RedactResult = func(ctx context.Context, result connectors.ActionResult, boundary connectormanagement.CredentialBoundary) (connectors.ActionResult, error) {
+			runtime.RedactResult = func(ctx context.Context, result connectors.ActionResult, boundary connectormanagement.CredentialBoundary, _ ...connectors.OutputHint) (connectors.ActionResult, error) {
 				projectCalls++
 				if scenario == "projector error" {
 					return connectors.ActionResult{Output: payload}, errors.New("private-projection-secret")

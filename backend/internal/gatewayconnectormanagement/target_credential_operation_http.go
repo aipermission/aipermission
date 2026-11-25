@@ -39,13 +39,42 @@ func runCredentialTargetOperation(w http.ResponseWriter, r *http.Request, worksp
 		httptransport.WriteError(w, http.StatusBadRequest, "unsupported credential kind")
 		return
 	}
+	finalizeAuthorization := false
+	if policy, ok := runner.(connectorapi.CredentialAuthorizationPolicy); ok && (policy.ChangesCredentialAuthorization(operation) || policy.FinalizesCredentialAuthorization(operation)) {
+		finalizeAuthorization = policy.FinalizesCredentialAuthorization(operation)
+		profile, err = prepareOperationAuthorization(r.Context(), workspace, target, profile, !finalizeAuthorization)
+		if err != nil {
+			if errors.Is(err, connectortargets.ErrLifecycleFinalizationPending) {
+				connectormanagement.WriteCommittedLifecycleError(w, err)
+			} else {
+				httptransport.WriteError(w, http.StatusConflict, "credential authorization changed; reload before reconnecting")
+			}
+			return
+		}
+	}
 	runtime, boundary, err := connectormanagement.PrepareCredentialOperationRuntime(r.Context(), workspace.Credentials.OperationRuntime.domain(), target.domain(), profile)
 	if err != nil {
+		if finalizeAuthorization {
+			if finalizeErr := finishOperationAuthorization(r.Context(), workspace, target.ID, profile.ID); finalizeErr != nil {
+				connectormanagement.WriteCommittedLifecycleError(w, finalizeErr)
+				return
+			}
+		}
 		httptransport.WriteInternalError(w)
 		return
 	}
 	boundGateway := credentialOperationGateway{TargetOperationGateway: gateway, runtime: workspace.Credentials.OperationRuntime.domain(), boundary: boundary}
-	response, err := runner.RunCredentialTargetOperation(r.Context(), boundGateway, runtime, operation, input)
+	operationContext := r.Context()
+	if origin := r.Header.Get("Origin"); origin != "" {
+		operationContext = connectorapi.WithCredentialBrowserOrigin(operationContext, origin)
+	}
+	response, err := runner.RunCredentialTargetOperation(operationContext, boundGateway, runtime, operation, input)
+	if finalizeAuthorization {
+		if finalizeErr := finishOperationAuthorization(r.Context(), workspace, target.ID, profile.ID); finalizeErr != nil {
+			connectormanagement.WriteCommittedLifecycleError(w, finalizeErr)
+			return
+		}
+	}
 	writeManagementResponseWithBoundary(w, r, workspace.Credentials.OperationRuntime, response, boundary, err)
 }
 
