@@ -112,6 +112,11 @@ not retry automatically because the server may already have accepted the
 message. AIPermission does not schedule mailbox checks; the caller owns hourly
 or periodic polling with bounded criteria.
 
+Mail OAuth sign-in, reconnect and disconnect are local-operator operations, not
+MCP actions. If the saved Google or personal Microsoft mailbox needs reconnecting,
+ask the operator to use its local Edit screen. Never request account passwords,
+provider tokens or authorization codes, and do not broaden action permissions.
+
 Avoid vague reasons:
 
 ```text

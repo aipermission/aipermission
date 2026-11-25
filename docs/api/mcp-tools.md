@@ -468,6 +468,13 @@ If SMTP returns `submission_unknown`, never retry automatically because the
 server may already have accepted the message. Attachment content download is
 not exposed by the initial connector.
 
+Personal Outlook.com and Gmail OAuth credentials use the same Mail action
+catalog and permissions. Browser sign-in, reconnect and disconnect are local
+operator operations, not MCP tools. On an unavailable OAuth connection, ask the
+operator to reconnect the saved mailbox; never request passwords, refresh tokens
+or authorization codes in action input. Do not broaden action or Vault grants to
+work around provider authentication. See [Mail OAuth setup](../setup/mail.md#microsoft-and-google-oauth).
+
 Use a dedicated reader token with only the required read grants, and no
 unrelated connector or Vault capabilities. Begin with a bounded mailbox check,
 then fetch only selected bodies. AIPermission cannot enforce these constraints
