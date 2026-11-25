@@ -20,6 +20,7 @@ func TestNewCatalogRegistersRuntimeAdaptersExplicitly(t *testing.T) {
 		t.Fatalf("new catalog: %v", err)
 	}
 	expectedAdapterKinds := []string{
+		"mail",
 		dockerconnector.Kind,
 		kubernetesconnector.Kind,
 		postgresconnector.Kind,

@@ -1,6 +1,8 @@
 package adapterresources
 
 import (
+	mailconnector "github.com/aipermission/aipermission/backend/internal/connectors/mail"
+	mailapiadapter "github.com/aipermission/aipermission/backend/internal/connectors/mail/apiadapter"
 	postgresconnector "github.com/aipermission/aipermission/backend/internal/connectors/postgres"
 	postgresapiadapter "github.com/aipermission/aipermission/backend/internal/connectors/postgres/apiadapter"
 	s3connector "github.com/aipermission/aipermission/backend/internal/connectors/s3"
@@ -11,6 +13,9 @@ import (
 )
 
 func Register(registry *connectorapi.Registry) error {
+	if err := registry.Register(mailconnector.Kind, mailapiadapter.New()); err != nil {
+		return err
+	}
 	if err := registry.Register(postgresconnector.Kind, postgresapiadapter.New()); err != nil {
 		return err
 	}

@@ -19,6 +19,7 @@ import (
 	postgresconnector "github.com/aipermission/aipermission/backend/internal/connectors/postgres"
 	"github.com/aipermission/aipermission/backend/internal/databasecatalog"
 	appdb "github.com/aipermission/aipermission/backend/internal/db"
+	connectorapi "github.com/aipermission/aipermission/backend/internal/gatewayconnectorapi"
 	"github.com/aipermission/aipermission/backend/internal/uisession"
 )
 
@@ -29,6 +30,11 @@ type managedMetadataHTTPFixture struct {
 
 func newManagedMetadataHTTPFixture(t *testing.T, additional ...connectors.Connector) managedMetadataHTTPFixture {
 	t.Helper()
+	return newManagedMetadataHTTPFixtureWithAdapters(t, nil, additional...)
+}
+
+func newManagedMetadataHTTPFixtureWithAdapters(t *testing.T, adapters connectorapi.Catalog, additional ...connectors.Connector) managedMetadataHTTPFixture {
+	t.Helper()
 	const password = "MetadataFixturePassword123"
 	dataPath := filepath.Join(t.TempDir(), "aipermission.db")
 	registry := connectors.NewRegistry()
@@ -37,10 +43,14 @@ func newManagedMetadataHTTPFixture(t *testing.T, additional ...connectors.Connec
 			t.Fatal(err)
 		}
 	}
+	options := []api.ServerOption{api.WithConnectorRegistry(registry)}
+	if adapters != nil {
+		options = append(options, api.WithConnectorAdapterRegistry(adapters))
+	}
 	server := api.NewLockedServer(config.Config{
 		Host: "127.0.0.1", Port: "8080", DataPath: dataPath, GatewaySecret: "metadata-test-only",
 		AllowedOrigins: []string{"http://localhost:3001"},
-	}, api.WithConnectorRegistry(registry))
+	}, options...)
 	t.Cleanup(func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()

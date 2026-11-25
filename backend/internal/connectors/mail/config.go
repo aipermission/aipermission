@@ -28,6 +28,8 @@ type targetConfig struct {
 }
 
 type profileConfig struct {
+	AuthProvider                string
+	OAuthClientID               string
 	MailboxAddress              string
 	DisplayName                 string
 	ReplyTo                     string
@@ -114,6 +116,7 @@ func (Connector) ValidateTargetConfig(config map[string]any) error {
 
 func profileConfigFrom(profile connectors.CredentialProfileView) (profileConfig, error) {
 	config := profileConfig{
+		AuthProvider:   "password",
 		MailboxAddress: strings.TrimSpace(stringValue(profile.Public, "mailbox_address")),
 		DisplayName:    strings.TrimSpace(stringValue(profile.Public, "display_name")),
 		ReplyTo:        strings.TrimSpace(stringValue(profile.Public, "reply_to")),
@@ -122,6 +125,13 @@ func profileConfigFrom(profile connectors.CredentialProfileView) (profileConfig,
 		SentFolder:     strings.TrimSpace(stringValue(profile.Public, "sent_folder")),
 		ArchiveFolder:  strings.TrimSpace(stringValue(profile.Public, "archive_folder")),
 		TrashFolder:    strings.TrimSpace(stringValue(profile.Public, "trash_folder")),
+	}
+	if profile.Kind == "oauth2" {
+		config.AuthProvider = stringValue(profile.Public, "auth_provider")
+		config.OAuthClientID = stringValue(profile.Public, "oauth_client_id")
+		if err := validateOAuthProfile(config); err != nil {
+			return profileConfig{}, err
+		}
 	}
 	for field, destination := range map[string]*[]string{
 		"allowed_read_folders":                 &config.AllowedReadFolders,
@@ -205,6 +215,16 @@ func validateDisplayName(value string) error {
 }
 
 func (Connector) ValidateCredentialProfile(kind string, public, secret map[string]any, _ *connectors.CredentialProfileView) error {
+	if kind == "oauth2" {
+		config, err := profileConfigFrom(connectors.CredentialProfileView{Kind: kind, Public: public})
+		if err != nil {
+			return err
+		}
+		if !config.IMAPEnabled || config.SMTPAuthMode == "separate" {
+			return fmt.Errorf("OAuth requires IMAP and the same mailbox for optional SMTP")
+		}
+		return nil
+	}
 	if kind != "password" {
 		return fmt.Errorf("unsupported mail credential kind %q", kind)
 	}
