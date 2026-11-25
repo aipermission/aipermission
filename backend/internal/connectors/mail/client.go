@@ -27,6 +27,7 @@ const (
 )
 
 type protocolSecrets struct {
+	OAuthToken   string
 	IMAPUsername string
 	IMAPPassword string
 	SMTPUsername string
@@ -100,6 +101,9 @@ func (conn *boundedReadConn) Read(buffer []byte) (int, error) {
 }
 
 func loadIMAPSecrets(ctx context.Context, runtime connectors.RuntimeContext) (protocolSecrets, error) {
+	if runtime.Profile.Kind == "oauth2" {
+		return loadOAuthSecrets(ctx, runtime)
+	}
 	if runtime.Secrets == nil {
 		return protocolSecrets{}, ErrMissingSecret
 	}
@@ -117,6 +121,12 @@ func loadIMAPSecrets(ctx context.Context, runtime connectors.RuntimeContext) (pr
 }
 
 func loadSMTPSecrets(ctx context.Context, runtime connectors.RuntimeContext, profile profileConfig) (protocolSecrets, error) {
+	if runtime.Profile.Kind == "oauth2" {
+		if profile.SMTPAuthMode != "reuse_imap" {
+			return protocolSecrets{}, fmt.Errorf("SMTP is disabled for this OAuth mailbox")
+		}
+		return loadOAuthSecrets(ctx, runtime)
+	}
 	if runtime.Secrets == nil {
 		return protocolSecrets{}, ErrMissingSecret
 	}
@@ -246,7 +256,7 @@ func openIMAPWithTLSConfig(ctx context.Context, runtime connectors.RuntimeContex
 		_ = imapClient.Terminate()
 		return nil, fmt.Errorf("IMAP authentication refused because verified TLS is not active")
 	}
-	if err := imapClient.Login(secrets.IMAPUsername, secrets.IMAPPassword); err != nil {
+	if err := authenticateIMAP(imapClient, secrets, runtime.Secrets); err != nil {
 		_ = imapClient.Terminate()
 		return nil, classifyProtocolError("IMAP authentication", err)
 	}
@@ -322,7 +332,7 @@ func openSMTPWithTLSConfig(ctx context.Context, runtime connectors.RuntimeContex
 		_ = smtpClient.Close()
 		return nil, fmt.Errorf("SMTP authentication refused because verified TLS is not active")
 	}
-	auth, err := smtpPasswordAuth(smtpClient, secrets.SMTPUsername, secrets.SMTPPassword, runtime.Secrets)
+	auth, err := smtpProtocolAuth(smtpClient, secrets, runtime.Secrets)
 	if err != nil {
 		_ = smtpClient.Close()
 		return nil, err
