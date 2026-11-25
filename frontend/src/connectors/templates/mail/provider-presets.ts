@@ -35,3 +35,22 @@ export type MailProvider = keyof typeof mailProviderPresets;
 export function mailProvider(value?: string): MailProvider {
   return value && Object.hasOwn(mailProviderPresets, value) ? (value as MailProvider) : "custom";
 }
+
+export function mailProviderFromEndpoints(
+  config: Partial<Record<`${"imap" | "smtp"}_${"host" | "port" | "tls_mode"}`, string | number>> = {},
+): MailProvider {
+  for (const provider of Object.keys(mailProviderPresets) as MailProvider[]) {
+    if (provider === "custom") continue;
+    const preset = mailProviderPresets[provider];
+    if (
+      (["imap", "smtp"] as const).every(
+        (protocol) =>
+          config[`${protocol}_host`] === preset[protocol].host &&
+          Number(config[`${protocol}_port`] ?? (protocol === "imap" ? 993 : 465)) === preset[protocol].port &&
+          (config[`${protocol}_tls_mode`] || "implicit_tls") === preset[protocol].tls,
+      )
+    )
+      return provider;
+  }
+  return "custom";
+}
