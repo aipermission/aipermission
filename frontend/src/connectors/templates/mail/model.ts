@@ -8,6 +8,7 @@ import {
 import { mailProtocolsEnabled } from "./helpers";
 import { mailProvider, mailProviderPresets, mailProviderFromEndpoints } from "./provider-presets";
 import { mailOAuthSignature, mailOAuthProfileForm, mailSecretUpdates } from "./oauth/contracts";
+import { folderNames, folderTargetSignature } from "./folders/contracts";
 import type { MailCredentialForm, MailModelForm, MailProfile, MailProfileForm, MailTarget } from "./form-types";
 import type { ConnectorDeleteDialog } from "../../editor/connector-editor-dialog-types";
 
@@ -69,7 +70,7 @@ export function emptyForm(): MailModelForm {
 
 export function formFromTarget({ target, profile }: { target: MailTarget; profile?: MailProfile | null }): MailModelForm {
   const selectedProfile = defaultTargetProfile(target, profile);
-  return {
+  const result: MailModelForm = {
     connector_kind: "mail",
     profile_id: selectedProfile.id ? String(selectedProfile.id) : "",
     provider_preset: mailProviderFromEndpoints(target.config),
@@ -86,6 +87,7 @@ export function formFromTarget({ target, profile }: { target: MailTarget; profil
     ...credentialFormFromProfile(selectedProfile),
     oauth_target_id: Number(target.id) || undefined,
   };
+  return { ...result, folder_saved_target_signature: folderTargetSignature(result) };
 }
 
 export function activeCredential() {
@@ -221,9 +223,9 @@ function credentialPayload(form: MailProfileForm, creating: boolean, existing: M
       reply_to: form.reply_to || "",
       imap_enabled: Boolean(form.imap_enabled),
       smtp_auth_mode: form.smtp_auth_mode || "disabled",
-      allowed_read_folders: lineList(form.allowed_read_folders),
-      allowed_mutation_source_folders: lineList(form.allowed_mutation_source_folders),
-      allowed_mutation_destination_folders: lineList(form.allowed_mutation_destination_folders),
+      allowed_read_folders: folderNames(form.allowed_read_folders),
+      allowed_mutation_source_folders: folderNames(form.allowed_mutation_source_folders),
+      allowed_mutation_destination_folders: folderNames(form.allowed_mutation_destination_folders),
       sent_folder: form.sent_folder || "",
       archive_folder: form.archive_folder || "",
       trash_folder: form.trash_folder || "",
@@ -247,9 +249,9 @@ function credentialFormFromProfile(profile: Partial<MailProfile> = {}): MailProf
     smtp_auth_mode: profile.public?.smtp_auth_mode || "disabled",
     smtp_username: "",
     smtp_password: "",
-    allowed_read_folders: listText(profile.public?.allowed_read_folders || ["INBOX"]),
-    allowed_mutation_source_folders: listText(profile.public?.allowed_mutation_source_folders || ["INBOX"]),
-    allowed_mutation_destination_folders: listText(profile.public?.allowed_mutation_destination_folders || []),
+    allowed_read_folders: listText(lineList(profile.public?.allowed_read_folders || ["INBOX"])),
+    allowed_mutation_source_folders: listText(lineList(profile.public?.allowed_mutation_source_folders || ["INBOX"])),
+    allowed_mutation_destination_folders: listText(lineList(profile.public?.allowed_mutation_destination_folders || [])),
     sent_folder: profile.public?.sent_folder || "",
     archive_folder: profile.public?.archive_folder || "",
     trash_folder: profile.public?.trash_folder || "",

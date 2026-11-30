@@ -1,9 +1,10 @@
-import { Checkbox, Field, Input, Select, Textarea } from "../../../components/ui/form";
+import { Checkbox, Field, Input, Select } from "../../../components/ui/form";
 import { Notice } from "../../../components/ui/notice";
 import type { MailProfileForm } from "./form-types";
 import type { ConnectorFieldChange } from "../_shared/connector-form-types";
 import { MailOAuthPanel } from "./oauth/panel";
 import { setMailAuthentication } from "./oauth/contracts";
+import { MailFolderPanel } from "./folders/panel";
 type ProfileFieldsProps = {
   form: MailProfileForm;
   editing: boolean;
@@ -157,63 +158,11 @@ export function MailCredentialFields({ form, editing, onChange }: ProfileFieldsP
         </div>
       ) : null}
       {!imapEnabled && smtpMode === "disabled" ? <Notice tone="bad">Enable IMAP or SMTP before saving this mailbox profile.</Notice> : null}
-      {imapEnabled ? <FolderPolicyFields form={form} onChange={onChange} /> : null}
+      {imapEnabled ? <MailFolderPanel form={form} onChange={onChange} /> : null}
       <Notice tone="warn">
         Mailbox bodies and outbound drafts may be stored in encrypted local history and included in encrypted backups until retention
         cleanup.
       </Notice>
     </fieldset>
-  );
-}
-
-function FolderPolicyFields({ form, onChange }: Pick<ProfileFieldsProps, "form" | "onChange">) {
-  return (
-    <>
-      <div className="grid gap-3 lg:grid-cols-3">
-        <FolderListField
-          label="Readable folders"
-          value={form.allowed_read_folders}
-          onChange={(value) => onChange("allowed_read_folders", value)}
-        />
-        <FolderListField
-          label="Writable source folders"
-          value={form.allowed_mutation_source_folders}
-          onChange={(value) => onChange("allowed_mutation_source_folders", value)}
-        />
-        <FolderListField
-          label="Move destinations"
-          value={form.allowed_mutation_destination_folders}
-          onChange={(value) => onChange("allowed_mutation_destination_folders", value)}
-        />
-      </div>
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Field>
-          Sent folder
-          <Input value={form.sent_folder} onChange={(event) => onChange("sent_folder", event.target.value)} />
-        </Field>
-        <Field>
-          Archive folder
-          <Input value={form.archive_folder} onChange={(event) => onChange("archive_folder", event.target.value)} />
-        </Field>
-        <Field>
-          Trash folder
-          <Input value={form.trash_folder} onChange={(event) => onChange("trash_folder", event.target.value)} />
-        </Field>
-      </div>
-    </>
-  );
-}
-
-function FolderListField({ label, value, onChange }: { label: string; value: string; onChange: (_value: string) => void }) {
-  return (
-    <Field>
-      {label}
-      <Textarea
-        className="min-h-24 font-mono text-xs"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        placeholder="One folder per line"
-      />
-    </Field>
   );
 }
