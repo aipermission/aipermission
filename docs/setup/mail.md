@@ -233,6 +233,36 @@ Folder policy is enforced during both preparation and execution. Read access
 does not imply mutation access, and a permitted source folder does not imply
 that every destination is allowed.
 
+### Discover And Select Folders
+
+After saving and connecting the mailbox, reopen **Edit** and select **Load
+folders** under **Folder access**. This local-operator setup operation returns
+bounded IMAP folder metadata, including the exact server names, special-use
+roles and whether a folder is selectable. A webmail display name is not
+necessarily its IMAP name; do not guess names such as `Deleted Items`.
+
+Loading folders does not read messages, change Seen flags, create folders or
+grant access. Select **Read**, **Change** and **Move to** separately. Selecting
+an Archive or Trash role also selects its required move destination, but does
+not add read or mutation-source access. Clearing that move permission clears
+the dependent role. Existing missing or nonselectable folders remain visible
+so the operator can explicitly remove them; they cannot receive new grants in
+the picker. Incomplete inventories retain manual role configuration as well.
+Names changed by response redaction remain masked and cannot be selected as
+new policy identities. Never bypass masking to recover such a name.
+
+**Manual folder settings** remains available before a profile is saved or
+when discovery fails. Enter one exact IMAP name per line; commas inside an
+editor line are part of that folder's name. Saved legacy comma-separated
+policies are normalized on edit; structured array values preserve literal
+commas. Save the selected policy explicitly. Saved OAuth identity revisions
+still require reconnecting; discovery does not relax lifecycle checks.
+
+Discovery uses the existing authenticated local UI, CSRF, Origin, workspace,
+credential-boundary and audit pipeline. It is not exposed as an MCP action.
+MCP `list_folders` continues to return only policy-permitted readable folders;
+action permissions remain independent, including Prompt for mailbox writes.
+
 Recipient-domain and folder policies accept string arrays or comma/newline
 separated strings. Entries must be nonblank strings; objects, booleans, numbers,
 and mixed arrays are rejected before persistence and revalidated at runtime.
