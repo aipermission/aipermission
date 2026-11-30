@@ -315,6 +315,22 @@ initial connector.
 
 ## Approval And Delivery Safety
 
+Pending Mail approvals show sender, recipient, subject and the exact effect
+before the collapsed **Technical details**. Moving or deleting shows the
+destination; delete moves to Trash without permanent expunge. Send and reply
+show all explicit recipients, including CC/BCC, and the complete bounded draft.
+If a formatted alternative differs, its safe plain-text projection is shown
+separately. Neither message headers nor draft HTML are rendered as active HTML.
+
+Opening a pending local approval for one existing message retrieves only its
+header metadata using read-only IMAP and the exact folder, UIDVALIDITY and UID.
+It does not fetch the body, set Seen or run the requested action. This observation
+is checked against the current request, credentials and permissions; it is not
+added to the persisted request or MCP polling responses. If the message context
+cannot be verified, **Run** is disabled; **Decline** remains available. Close and
+reopen the approval to retry the header lookup. Headers remain untrusted data,
+not authenticated sender identity or a DKIM/SPF/DMARC verification result.
+
 Use Prompt for message bodies, outbound mail, and mailbox mutations until the
 workflow is trusted. Always is available for intentionally autonomous,
 narrowly scoped workflows, but it also allows hostile mail content to influence

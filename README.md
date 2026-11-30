@@ -124,6 +124,8 @@ The [Mail connector](docs/setup/mail.md) supports personal Outlook.com/Hotmail
 and Gmail browser-based OAuth, as well as account-supported app passwords and
 custom IMAP/SMTP servers. Provider application registration is required for
 OAuth; mailbox passwords and renewable tokens remain local to the encrypted gateway.
+Mail approvals show sender, recipients, subject and the requested effect before
+technical details, with read-only header verification for existing messages.
 
 ## Screenshots
 

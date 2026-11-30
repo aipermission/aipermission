@@ -17,6 +17,9 @@ and this project uses semantic versioning for public releases.
 - Connect personal Microsoft and Google mailboxes through a shared local browser
   OAuth/PKCE flow, with encrypted token rotation, explicit reconnect/disconnect and
   unchanged Mail action permissions. Provider application registration remains required.
+- Show readable Mail approvals with sender, recipients, subject, destination and full
+  bounded drafts, backed by local-only read-only header context; retain collapsed
+  technical details and block Run when the message context cannot be verified.
 
 ### Security
 
