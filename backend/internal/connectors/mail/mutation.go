@@ -105,7 +105,7 @@ func mutateMessage(imapClient imapMutationClient, profile profileConfig, action 
 		if err := imapClient.UidStore(set, imap.FormatFlagsOp(op, true), []interface{}{imap.SeenFlag}, nil); err != nil {
 			return nil, imapMutationOutcomeUnknown("UID STORE")
 		}
-		return map[string]any{"message_ref": ref.mapValue(), "read": seen, "changed_flag": imap.SeenFlag}, nil
+		return map[string]any{"message_ref": ref.Map(), "read": seen, "changed_flag": imap.SeenFlag}, nil
 	case ActionMoveMessage, ActionArchiveMessage, ActionDeleteMessage:
 		destination := stringValue(action.Payload, "destination_folder")
 		if action.ActionName == ActionArchiveMessage && destination == "" {
@@ -140,7 +140,7 @@ func mutateMessage(imapClient imapMutationClient, profile profileConfig, action 
 			return nil, imapMutationOutcomeUnknown("UID MOVE")
 		}
 		return map[string]any{
-			"source_ref":                ref.mapValue(),
+			"source_ref":                ref.Map(),
 			"destination_folder":        destination,
 			"destination_ref_available": false,
 			"permanent_expunge":         false,

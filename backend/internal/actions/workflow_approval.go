@@ -112,6 +112,7 @@ func (r *Runtime) ApprovalPreview(ctx context.Context, item connectortargets.Act
 		return nil, err
 	}
 	defer release()
+	ctx = connectors.WithDeliveryAdmission(ctx, r.admission)
 	envelope, err := r.sealedRecords.OpenActionRequest(item.ID, item.EncryptedPayloadJSON)
 	if err != nil {
 		return nil, fmt.Errorf("decrypt connector approval preview: %w", err)
@@ -131,7 +132,7 @@ func (r *Runtime) ApprovalPreview(ctx context.Context, item connectortargets.Act
 	if !ok {
 		return nil, errors.New("redact connector approval preview")
 	}
-	return redacted, nil
+	return r.withOperatorApprovalContext(ctx, item, envelope, redacted)
 }
 
 func (r *Runtime) preparePending(ctx context.Context, id int64, userNote string) (pendingExecution, error) {

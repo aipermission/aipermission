@@ -45,6 +45,9 @@ func TestNativeInfrastructureActionCompositionRetainsOwnerAndRejectsStaleHandle(
 		firstWorkspace.Identity.RuntimeInstanceID != first.Identity().RuntimeID || secondWorkspace.Identity.RuntimeInstanceID != second.Identity().RuntimeID {
 		t.Fatal("action composition lost exact workspace/runtime identity")
 	}
+	if firstWorkspace.Workflow.Admission == nil || secondWorkspace.Workflow.Admission == nil || firstWorkspace.Workflow.Admission == secondWorkspace.Workflow.Admission {
+		t.Fatal("action composition lost workspace-scoped delivery admission")
+	}
 	if !component.AccessOwner().SetMCPStarted(first, true) || !component.AccessOwner().SetMCPStarted(second, false) ||
 		!firstWorkspace.Identity.MCPStarted() || secondWorkspace.Identity.MCPStarted() {
 		t.Fatal("captured action control callback crossed workspace")

@@ -206,6 +206,7 @@ func (component *Component) workflow(runtime Workspace) (*workflowHandle, error)
 			Database: runtime.Storage.Database, Tokens: tokenReader{runtime: runtime}, Registry: runtime.Storage.Registry,
 			Targets: targetResolver{store: connectortargets.NewStore(runtime.Storage.Database)}, IdentityTag: runtime.Identity.Tag,
 			Delivery: component.Delivery(runtime.Workflow.AcquireSecret), MCPStarted: runtime.Identity.MCPStarted,
+			Admission: runtime.Workflow.Admission,
 			Identity: func() (string, string, error) {
 				if runtime.Identity.Ensure == nil {
 					return "", "", actions.ErrWorkflowUnavailable

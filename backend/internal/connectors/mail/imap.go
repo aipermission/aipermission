@@ -14,6 +14,7 @@ import (
 
 	"github.com/aipermission/aipermission/backend/internal/connectors"
 	mailcontent "github.com/aipermission/aipermission/backend/internal/connectors/mail/content"
+	"github.com/aipermission/aipermission/backend/internal/connectors/mail/imapread"
 	"github.com/emersion/go-imap"
 	"github.com/emersion/go-imap/client"
 )
@@ -381,19 +382,9 @@ func textBodySection(part mailcontent.BodyPart) *imap.BodySectionName {
 }
 
 func fetchOneMessage(ctx context.Context, imapClient *client.Client, uid uint32, items []imap.FetchItem, section *imap.BodySectionName) (*imap.Message, error) {
-	set := new(imap.SeqSet)
-	set.AddNum(uid)
-	messages := make(chan *imap.Message)
-	errCh := make(chan error, 1)
 	setIMAPTimeout(ctx, imapClient)
-	go func() { errCh <- imapClient.UidFetch(set, items, messages) }()
-	var found *imap.Message
-	for message := range messages {
-		if message != nil && message.Uid == uid {
-			found = message
-		}
-	}
-	if err := <-errCh; err != nil {
+	found, err := imapread.FetchOne(imapClient, uid, items)
+	if err != nil {
 		return nil, classifyProtocolError("IMAP UID FETCH", err)
 	}
 	return found, nil
@@ -478,7 +469,7 @@ func imapCriteria(search normalizedSearch) (*imap.SearchCriteria, error) {
 func envelopeRow(folder string, uidValidity uint32, message *imap.Message) map[string]any {
 	envelope := message.Envelope
 	return map[string]any{
-		"message_ref": messageRef{Folder: folder, UIDValidity: uidValidity, UID: message.Uid}.mapValue(),
+		"message_ref": messageRef{Folder: folder, UIDValidity: uidValidity, UID: message.Uid}.Map(),
 		"uid":         message.Uid,
 		"subject":     mailcontent.BoundedText(envelope.Subject, maxSubjectBytes),
 		"message_id":  mailcontent.BoundedText(envelope.MessageId, 1000),

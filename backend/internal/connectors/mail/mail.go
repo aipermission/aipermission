@@ -15,7 +15,7 @@ import (
 const (
 	Kind    = "mail"
 	Label   = "Mail"
-	Version = "0.2"
+	Version = "0.3"
 
 	ActionListFolders     = "list_folders"
 	ActionCheckMailbox    = "check_mailbox"

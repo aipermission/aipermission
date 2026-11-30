@@ -33,7 +33,26 @@ type nativeWorkflowConnector struct {
 	prepareConnector
 	dispatches atomic.Int64
 	risk       connectors.RiskLevel
+	version    string
 	execute    func(context.Context, connectors.RuntimeContext, connectors.PreparedAction) (connectors.ActionResult, error)
+	preview    func(context.Context, connectors.RuntimeContext, connectors.PreparedAction) (map[string]any, error)
+	previews   atomic.Int64
+}
+
+func (connector *nativeWorkflowConnector) Version() string {
+	if connector.version != "" {
+		return connector.version
+	}
+	return connector.prepareConnector.Version()
+}
+
+func (connector *nativeWorkflowConnector) SupportsOperatorApprovalContext(string) bool {
+	return connector.preview != nil
+}
+
+func (connector *nativeWorkflowConnector) ReadOperatorApprovalContext(ctx context.Context, runtime connectors.RuntimeContext, prepared connectors.PreparedAction) (map[string]any, error) {
+	connector.previews.Add(1)
+	return connector.preview(ctx, runtime, prepared)
 }
 
 func (connector *nativeWorkflowConnector) PrepareAction(ctx context.Context, request connectors.ActionRequest) (connectors.PreparedAction, error) {
