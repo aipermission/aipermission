@@ -7,7 +7,7 @@ import { renderCredentialFamily } from "../../../test/render-credential-family";
 import { captureCredentialFamily } from "../../editor/capture-credential-family";
 import { mailCredentialFamily, mailCredentialTargets } from "./credential-family";
 
-vi.mock("../../../lib/api", () => ({ apiPost: vi.fn(), apiPut: vi.fn(), apiDelete: vi.fn() }));
+vi.mock("../../../lib/api", () => ({ apiPost: vi.fn(), apiPut: vi.fn(), apiDelete: vi.fn(), currentWorkspaceBinding: () => "workspace" }));
 const familyTemplate = mailCredentialFamily.create(captureCredentialFamily);
 const target = inventoryTargetFixture({
   connector_kind: "mail",

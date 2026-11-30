@@ -7,7 +7,13 @@ import { useGateway } from "../lib/gateway-context";
 import { inventoryProfileFixture, inventoryTargetFixture } from "../test/connector-inventory-fixtures";
 import { ConnectorsPage } from "./connectors";
 
-vi.mock("../lib/api", () => ({ apiGet: vi.fn(), apiPost: vi.fn(), apiPut: vi.fn(), apiDelete: vi.fn() }));
+vi.mock("../lib/api", () => ({
+  apiGet: vi.fn(),
+  apiPost: vi.fn(),
+  apiPut: vi.fn(),
+  apiDelete: vi.fn(),
+  currentWorkspaceBinding: () => "workspace",
+}));
 vi.mock("../lib/gateway-context", () => ({ useGateway: vi.fn() }));
 const catalog = [
   { kind: "redis", label: "Redis", version: "0.2" },

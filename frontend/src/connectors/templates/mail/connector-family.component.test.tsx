@@ -7,7 +7,13 @@ import { renderConnectorFamily } from "../../../test/connector-family-host";
 import { captureConnectorFamily } from "../../editor/capture-connector-family";
 import { mailConnectorFamily } from "./connector-family";
 
-vi.mock("../../../lib/api", () => ({ apiPost: vi.fn(), apiPut: vi.fn(), apiDelete: vi.fn(), apiGet: vi.fn() }));
+vi.mock("../../../lib/api", () => ({
+  apiPost: vi.fn(),
+  apiPut: vi.fn(),
+  apiDelete: vi.fn(),
+  apiGet: vi.fn(),
+  currentWorkspaceBinding: () => "workspace",
+}));
 const family = mailConnectorFamily.create(captureConnectorFamily);
 const publicProfile = {
   mailbox_address: "support@example.com",

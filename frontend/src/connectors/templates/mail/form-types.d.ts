@@ -11,6 +11,7 @@ export type MailProfileForm = Omit<CredentialProfileForm, "target_id"> & {
   oauth_target_id?: number;
   oauth_profile_id?: number;
   oauth_saved_signature?: string;
+  folder_saved_target_signature?: string;
   mailbox_address: string;
   display_name: string;
   reply_to: string;

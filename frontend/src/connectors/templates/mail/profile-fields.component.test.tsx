@@ -28,3 +28,22 @@ it("routes folder policies and SMTP mode through their named form fields", async
   fireEvent.change(screen.getByLabelText("Sent folder"), { target: { value: "Sent" } });
   expect(onChange).toHaveBeenLastCalledWith("sent_folder", "Sent");
 });
+
+it("preserves every mailbox identity and protocol credential edit beside folder selection", () => {
+  const onChange = vi.fn();
+  render(<MailCredentialFields form={{ ...emptyForm(), smtp_auth_mode: "separate" }} editing onChange={onChange} />);
+  for (const [label, field] of [
+    ["Profile label", "profile_label"],
+    ["Risk label", "risk_label"],
+    ["Mailbox address", "mailbox_address"],
+    ["Display name", "display_name"],
+    ["Reply-to", "reply_to"],
+    ["IMAP username", "imap_username"],
+    ["IMAP password or app password", "imap_password"],
+    ["SMTP username", "smtp_username"],
+    ["SMTP password or app password", "smtp_password"],
+  ] as const) {
+    fireEvent.change(screen.getByLabelText(label), { target: { value: "fixture-value" } });
+    expect(onChange).toHaveBeenLastCalledWith(field, "fixture-value");
+  }
+});

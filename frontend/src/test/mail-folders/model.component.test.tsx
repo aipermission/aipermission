@@ -1,9 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { credentialRows, credentialStateFromRow, emptyForm, formFromTarget, save, saveCredential, syncForm } from "./model";
-import type { MailTarget } from "./form-types";
+import {
+  credentialRows,
+  credentialStateFromRow,
+  emptyForm,
+  formFromTarget,
+  save,
+  saveCredential,
+  syncForm,
+} from "../../connectors/templates/mail/model";
+import type { MailTarget } from "../../connectors/templates/mail/form-types";
 
 const api = vi.hoisted(() => ({ post: vi.fn(), put: vi.fn() }));
-vi.mock("../../../lib/api.ts", () => ({ apiPost: api.post, apiPut: api.put, apiDelete: vi.fn() }));
+vi.mock("../../lib/api.ts", () => ({ apiPost: api.post, apiPut: api.put, apiDelete: vi.fn() }));
 
 describe("Mail credential lifecycle model", () => {
   beforeEach(() => {
@@ -23,7 +31,7 @@ describe("Mail credential lifecycle model", () => {
       smtp_auth_mode: "separate",
       smtp_username: "sender",
       smtp_password: "test-smtp-password",
-      allowed_read_folders: "INBOX,Sent\n Archive ",
+      allowed_read_folders: "INBOX\nSent\n Archive ",
       allowed_recipient_domains: "example.test, example.org",
     };
     await save({ mode: "create", form });

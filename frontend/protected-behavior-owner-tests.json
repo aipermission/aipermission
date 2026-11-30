@@ -1,6 +1,13 @@
 {
   "version": 1,
   "owners": {
+    "src/connectors/templates/mail/model.ts": [
+      "src/test/mail-folders/model.component.test.tsx",
+      "src/test/mail-folders/contracts.component.test.ts"
+    ],
+    "src/connectors/templates/mail/folders/contracts.ts": ["src/test/mail-folders/contracts.component.test.ts"],
+    "src/connectors/templates/mail/folders/panel.tsx": ["src/test/mail-folders/panel.component.test.tsx"],
+    "src/connectors/templates/mail/folders/manual-fields.tsx": ["src/test/mail-folders/panel.component.test.tsx"],
     "src/connectors/templates/mail/oauth/callback.tsx": ["src/test/mail-oauth/callback.component.test.tsx"],
     "src/connectors/templates/mail/oauth/callback-state.ts": ["src/test/mail-oauth/contracts.component.test.tsx"],
     "src/pages/tokens.tsx": ["src/pages/tokens.component.test.tsx"],
