@@ -3,6 +3,7 @@ package apiadapter
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"path/filepath"
 	"strings"
@@ -117,5 +118,35 @@ func TestOAuthUsesParsedMailboxIdentity(t *testing.T) {
 	_, binding, _, err := mailconnector.OAuthRuntime(t.Context(), runtime)
 	if err != nil || binding.Mailbox != "user@xn--bcher-kva.example" {
 		t.Fatalf("OAuth identity was not canonical: %q %v", binding.Mailbox, err)
+	}
+}
+
+func TestFolderDiscoveryIsAuditedLocalSetupNotOAuthMutation(t *testing.T) {
+	a := adapter{}
+	if !a.SupportsCredentialTargetOperation("discover-folders") || a.ChangesCredentialAuthorization("discover-folders") || a.FinalizesCredentialAuthorization("discover-folders") {
+		t.Fatal("folder discovery has incorrect operation lifecycle")
+	}
+	runtime := connectors.RuntimeContext{
+		Target:  connectors.TargetView{Config: map[string]any{"imap_host": "imap.example.test", "smtp_host": "smtp.example.test"}},
+		Profile: connectors.CredentialProfileView{ID: 3, Kind: "password", Public: map[string]any{"mailbox_address": "mailbox@example.test"}},
+	}
+	for _, input := range []map[string]any{{"folder": "forbidden-input"}, {}} {
+		probe := &auditProbe{}
+		response, err := a.RunCredentialTargetOperation(t.Context(), probe, runtime, "discover-folders", input)
+		if err != nil || response.StatusCode != http.StatusConflict || probe.calls != 1 {
+			t.Fatalf("local discovery did not validate and audit: %#v %v", response, err)
+		}
+		if strings.Contains(fmt.Sprint(response.Payload), "OAuth") {
+			t.Fatal("password discovery incorrectly requires OAuth capability")
+		}
+	}
+	for _, probe := range []*auditProbe{nil, {fail: true}} {
+		var gateway connectorapi.TargetOperationGateway
+		if probe != nil {
+			gateway = probe
+		}
+		if _, err := a.RunCredentialTargetOperation(t.Context(), gateway, runtime, "discover-folders", map[string]any{}); err == nil {
+			t.Fatal("discovery proceeded without a durable audit")
+		}
 	}
 }
