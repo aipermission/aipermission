@@ -3,6 +3,7 @@ import type { CredentialResource, GatewayTarget } from "../../lib/gateway-contra
 import type { ConnectorConnectionResult } from "../../connectors/editor/use-connector-connection-tests";
 import type { ConsoleRuntimeTarget } from "../use-gateway-resources";
 import type { ConsoleToolbarSlotProps, ConsoleWorkspaceSlotProps } from "./console-workspace-types";
+import type { ConnectorApprovalPresentation } from "../../connectors/templates/_shared/console-template";
 
 export type ConsoleOperation = {
   open: boolean;
@@ -32,9 +33,11 @@ export type ConsoleTemplateSlots = {
   Console?: ComponentType<ConsoleWorkspaceSlotProps> | null;
   ToolbarActions?: ComponentType<ConsoleToolbarSlotProps> | null;
   Operations?: ComponentType<ConsoleOperationSlotProps> | null;
+  ApprovalPresentation?: ConnectorApprovalPresentation | null;
 };
 export type ConsoleTemplateResolver = (_kind: string) => ConsoleTemplateSlots | null;
 export type ConsoleConnectorViewOptions = {
   resolveTemplate?: ConsoleTemplateResolver;
   selectedTarget: Pick<GatewayTarget, "connector_kind"> | null;
+  approvalKind?: string;
 };

@@ -65,7 +65,7 @@ export function ConsolePage() {
     targets,
   });
   const { selectedRuntimeID, selectedTarget, targetItems, unreadMessages } = targetSelection;
-  const connectorView = useConsoleConnectorView({ selectedTarget });
+  const connectorView = useConsoleConnectorView({ selectedTarget, approvalKind: approvalDialog.activeApproval?.connector_kind });
   const selectedTargetUsesLiveConsole = targetUsesLiveConsole(selectedTarget);
   const {
     selectedRuntimeTarget,
@@ -259,7 +259,7 @@ export function ConsolePage() {
             open: connectorView.activityOpen,
             refresh: loadConnectorActionApprovals,
           }}
-          approvalDialog={approvalDialog}
+          approvalDialog={{ ...approvalDialog, presentation: connectorView.ApprovalPresentation }}
           messageDialog={{ ...messageDialog, target: selectedRuntimeTarget, tokens: selectedTokenOptions }}
           operationDialog={{
             onChange: connectorView.setOperation,

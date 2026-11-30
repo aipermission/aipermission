@@ -4,6 +4,7 @@ import { dirname, extname, join, relative } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import sourceKind from "../maintenance-source-kind.js";
+import { isTestSupport } from "../../frontend/scripts/architecture-graph.mjs";
 
 const sourceRoot = join(
   dirname(fileURLToPath(import.meta.url)),
@@ -40,7 +41,7 @@ test("shared frontend runtime contains no Mail-specific connector branches", () 
   for (const path of sourceFiles(sourceRoot)) {
     if (
       path.startsWith(`${mailRoot}/`) ||
-      isTestSource("markers", path, frontendArchitecture.testModuleMarkers)
+      isTestSupport(sourceRoot, path)
     )
       continue;
     const source = readFileSync(path, "utf8");
@@ -60,6 +61,8 @@ test("shared frontend runtime contains no Mail-specific connector branches", () 
 
 test("Mail isolation distinguishes migrated tests from runtime modules", () => {
   for (const extension of frontendArchitecture.sourceExtensions) {
+    assert.equal(isTestSupport(sourceRoot, join(sourceRoot, "test", "mail-approval", `fixtures${extension}`)), true);
+    assert.equal(isTestSupport(sourceRoot, join(sourceRoot, "components", "test-fixtures", `fixture${extension}`)), false);
     assert.equal(
       isTestSource(
         "markers",

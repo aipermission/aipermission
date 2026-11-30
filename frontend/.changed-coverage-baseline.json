@@ -215,7 +215,7 @@
     },
     "src/components/console/use-console-connector-view.ts": {
       "statements": 100,
-      "branches": 96.15,
+      "branches": 96.42,
       "functions": 100,
       "lines": 100
     },
@@ -1629,6 +1629,18 @@
       "functions": 100,
       "lines": 100
     },
+    "src/connectors/templates/mail/approval/model.ts": {
+      "statements": 100,
+      "branches": 99,
+      "functions": 100,
+      "lines": 100
+    },
+    "src/connectors/templates/mail/approval/presentation.tsx": {
+      "statements": 100,
+      "branches": 100,
+      "functions": 100,
+      "lines": 100
+    },
     "src/connectors/templates/mail/browser-callback.tsx": {
       "statements": 100,
       "branches": 100,
@@ -1780,10 +1792,10 @@
       "lines": 89.28
     },
     "src/connectors/templates/mail/profile-fields.tsx": {
-      "statements": 92.3,
+      "statements": 100,
       "branches": 100,
-      "functions": 90.47,
-      "lines": 92
+      "functions": 100,
+      "lines": 100
     },
     "src/connectors/templates/mail/provider-presets.ts": {
       "statements": 100,

@@ -23,6 +23,7 @@ export type ConsolePageDialogsProps<Value, Completion extends unknown[], Credent
   };
   approvalDialog: {
     activeApproval: Approval["approval"];
+    presentation?: Approval["presentation"];
     note: Approval["note"];
     action: Approval["action"];
     setNote: Approval["onNoteChange"];
@@ -64,6 +65,7 @@ export function ConsolePageDialogs<Value, Completion extends unknown[], Credenti
     <>
       <ConnectorActionApprovalDialog
         approval={approvalDialog.activeApproval}
+        presentation={approvalDialog.presentation}
         note={approvalDialog.note}
         action={approvalDialog.action}
         onNoteChange={approvalDialog.setNote}
