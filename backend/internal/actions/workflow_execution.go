@@ -276,15 +276,7 @@ func (r *Runtime) Snapshot(ctx context.Context, prepared PreparedRequest) (Execu
 }
 
 func (r *Runtime) ExecutePrepared(ctx context.Context, principal executionprincipal.Principal, prepared PreparedRequest, snapshot ExecutionSnapshot) (connectors.ActionResult, error) {
-	result, err := r.service.Execute(ctx, ExecutionRequest{Prepared: prepared, Runtime: connectors.RuntimeContext{
-		Target: prepared.Target, Profile: prepared.Profile,
-		Secrets: connectorcredentials.Secrets(snapshot.Secrets, snapshot.CredentialBoundary),
-		Events:  connectorcredentials.EventSink{}, Principal: connectors.Principal{
-			Kind: connectors.PrincipalKind(principal.Kind), TokenID: principal.TokenID,
-			WorkspaceID: principal.WorkspaceID, RuntimeInstanceID: principal.RuntimeInstanceID,
-		},
-		Capabilities: r.capabilities(prepared.Target.ConnectorKind, prepared.Dependencies),
-	}})
+	result, err := r.service.Execute(ctx, ExecutionRequest{Prepared: prepared, Runtime: r.connectorRuntime(principal, prepared, snapshot)})
 	if err != nil {
 		return connectors.ActionResult{}, err
 	}
@@ -293,6 +285,18 @@ func (r *Runtime) ExecutePrepared(ctx context.Context, principal executionprinci
 		return connectors.ActionResult{}, fmt.Errorf("process connector action result: %w", err)
 	}
 	return redacted, nil
+}
+
+func (r *Runtime) connectorRuntime(principal executionprincipal.Principal, prepared PreparedRequest, snapshot ExecutionSnapshot) connectors.RuntimeContext {
+	return connectors.RuntimeContext{
+		Target: prepared.Target, Profile: prepared.Profile,
+		Secrets: connectorcredentials.Secrets(snapshot.Secrets, snapshot.CredentialBoundary),
+		Events:  connectorcredentials.EventSink{}, Principal: connectors.Principal{
+			Kind: connectors.PrincipalKind(principal.Kind), TokenID: principal.TokenID,
+			WorkspaceID: principal.WorkspaceID, RuntimeInstanceID: principal.RuntimeInstanceID,
+		},
+		Capabilities: r.capabilities(prepared.Target.ConnectorKind, prepared.Dependencies),
+	}
 }
 
 func (r *Runtime) tokenPrincipal(tokenID int64) (executionprincipal.Principal, error) {

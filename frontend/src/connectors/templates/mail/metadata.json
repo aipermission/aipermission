@@ -2,7 +2,7 @@
   "kind": "mail",
   "label": "Mail",
   "summary": "Bounded IMAP browsing, explicit read state changes, guarded mailbox moves, and SMTP send/reply actions.",
-  "version": "0.2",
+  "version": "0.3",
   "icon": "mail",
   "badge_tone": "warn",
   "profile_lifecycle": "standard"

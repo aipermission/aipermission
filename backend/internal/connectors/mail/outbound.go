@@ -65,7 +65,7 @@ func prepareOutboundAction(req connectors.ActionRequest, target targetConfig, pr
 	if req.ActionName == ActionReplyMessage {
 		title = "Reply to mail message"
 		summary = fmt.Sprintf("Reply from %s to %d explicit recipient(s).", profile.MailboxAddress, len(outbound.To)+len(outbound.CC)+len(outbound.BCC))
-		preview["source_message_ref"] = outbound.SourceRef.mapValue()
+		preview["source_message_ref"] = outbound.SourceRef.Map()
 	}
 	return connectors.PreparedAction{
 		ConnectorKind:   Kind,
@@ -155,7 +155,7 @@ func normalizeOutbound(actionName string, input map[string]any, target targetCon
 			return outboundMessage{}, nil, err
 		}
 		message.SourceRef = &ref
-		payload["message_ref"] = ref.mapValue()
+		payload["message_ref"] = ref.Map()
 	}
 	return message, payload, nil
 }

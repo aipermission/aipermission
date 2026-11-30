@@ -57,6 +57,7 @@ func (component *ConnectorActionApplication) workspace(handle *WorkspaceHandle) 
 	identity := handle.Identity()
 	workflow := gatewayactions.WorkflowPorts{
 		AcquireSecret: capability.Delivery.AcquireDelivery,
+		Admission:     capability.Delivery.AdmissionIdentity(),
 		RedactBasic: func(ctx context.Context, value string) string {
 			return capability.Policy.Redact(ctx, value)
 		},

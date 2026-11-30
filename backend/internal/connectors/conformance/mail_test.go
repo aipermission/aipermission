@@ -35,6 +35,7 @@ func TestMailRealService(t *testing.T) {
 			row := page["messages"].([]map[string]any)[0]
 			assertMailEnvelopeOnly(t, row)
 			ref := row["message_ref"].(map[string]any)
+			assertMailOperatorApprovalContext(t, runtime, mailbox, row)
 			input := map[string]any{"message_ref": ref}
 			metadata := assertUntrustedMailOutput(t, executeAction(t, connector, runtime, mailconnector.ActionListAttachments, input))
 			assertMailEnvelopeOnly(t, metadata)

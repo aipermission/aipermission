@@ -65,6 +65,7 @@ type RuntimeDependencies struct {
 	Targets        TargetResolver
 	IdentityTag    IdentityTagger
 	Delivery       DeliveryGate
+	Admission      *connectors.DeliveryAdmissionIdentity
 	MCPStarted     func() bool
 	Identity       RuntimeIdentity
 	Redactor       *actionresult.Redactor
@@ -85,6 +86,7 @@ type Runtime struct {
 	service        *Service
 	identityTag    IdentityTagger
 	delivery       DeliveryGate
+	admission      *connectors.DeliveryAdmissionIdentity
 	mcpStarted     func() bool
 	identity       RuntimeIdentity
 	redactor       *actionresult.Redactor
@@ -131,7 +133,8 @@ func NewRuntime(dependencies RuntimeDependencies) (*Runtime, error) {
 		database: dependencies.Database, tokens: dependencies.Tokens,
 		service: NewService(dependencies.Registry, dependencies.Targets), identityTag: dependencies.IdentityTag,
 		delivery: dependencies.Delivery, mcpStarted: dependencies.MCPStarted, identity: dependencies.Identity,
-		redactor: dependencies.Redactor, sealedRecords: dependencies.SealedRecords, mutations: dependencies.Mutations,
+		admission: dependencies.Admission,
+		redactor:  dependencies.Redactor, sealedRecords: dependencies.SealedRecords, mutations: dependencies.Mutations,
 		capabilities: dependencies.Capabilities, runningActions: dependencies.RunningActions, now: now, logf: logf,
 		uploadReady:  dependencies.UploadReady,
 		boundaries:   make(map[int64]actionresult.CredentialBoundary),

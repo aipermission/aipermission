@@ -6,8 +6,41 @@ import (
 	"time"
 
 	"github.com/aipermission/aipermission/backend/internal/connectors"
+	mailconnector "github.com/aipermission/aipermission/backend/internal/connectors/mail"
 	"github.com/aipermission/aipermission/backend/internal/connectortargets"
 )
+
+func TestNativeWorkflowMailContractUpgradeRejectsLegacyApproval(t *testing.T) {
+	for _, approvedVersion := range []string{"0.2", mailconnector.Version} {
+		t.Run(approvedVersion, func(t *testing.T) {
+			fixture := newNativeWorkflowFixture(t, connectortargets.ActionPermissionApprovalRequired, connectors.RiskWrite)
+			fixture.connector.version = approvedVersion
+			pending, err := fixture.runtime.Call(t.Context(), fixture.call)
+			if err != nil || pending.Result.Status != connectors.ResultApprovalPending {
+				t.Fatalf("queue approval: %#v %v", pending, err)
+			}
+			fixture.connector.version = mailconnector.Version
+			_, runErr := fixture.runtime.RunPending(t.Context(), pending.Request.ID, pending.Request.ApprovalContextHash)
+			stored, err := fixture.store.GetActionRequest(t.Context(), pending.Request.ID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := connectors.ResultCompleted
+			if approvedVersion == "0.2" {
+				want = connectors.ResultStale
+				if runErr == nil || stored.ApprovalContextDrift != "connector" || stored.DispatchStartedAt != "" || fixture.connector.dispatches.Load() != 0 {
+					t.Fatalf("legacy approval was not fenced before dispatch: %#v %v", stored, runErr)
+				}
+			} else if runErr != nil || fixture.connector.dispatches.Load() != 1 {
+				t.Fatalf("current approval did not dispatch exactly once: %#v %v", stored, runErr)
+			}
+			if stored.Status != want {
+				t.Fatalf("request status=%s want=%s", stored.Status, want)
+			}
+			fixture.historyStatus(t, stored.ID, want)
+		})
+	}
+}
 
 func TestNativeWorkflowApprovalDriftCannotDispatch(t *testing.T) {
 	for _, field := range []string{"target_config", "profile_public", "permission", "token", "sealed_request"} {

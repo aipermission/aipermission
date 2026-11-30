@@ -2,25 +2,14 @@ package mailconnector
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
-	"math"
-	"strconv"
-	"strings"
 	"time"
 
 	"github.com/aipermission/aipermission/backend/internal/connectors"
+	"github.com/aipermission/aipermission/backend/internal/connectors/mail/reference"
 )
 
-type messageRef struct {
-	Folder      string `json:"folder"`
-	UIDValidity uint32 `json:"uidvalidity"`
-	UID         uint32 `json:"uid"`
-}
-
-func (ref messageRef) mapValue() map[string]any {
-	return map[string]any{"folder": ref.Folder, "uidvalidity": ref.UIDValidity, "uid": ref.UID}
-}
+type messageRef = reference.Ref
 
 func (Connector) PrepareAction(_ context.Context, req connectors.ActionRequest) (connectors.PreparedAction, error) {
 	targetConfig, err := targetConfigFrom(req.Target)
@@ -83,14 +72,14 @@ func (Connector) PrepareAction(_ context.Context, req connectors.ActionRequest) 
 		if _, err := requireFolder(ref.Folder, profile.AllowedReadFolders); err != nil {
 			return connectors.PreparedAction{}, err
 		}
-		payload["message_ref"] = ref.mapValue()
+		payload["message_ref"] = ref.Map()
 		title = "Read mail message"
 		summary = fmt.Sprintf("Read bounded message content from %s at UID %d without changing Seen state.", ref.Folder, ref.UID)
 		if req.ActionName == ActionListAttachments {
 			title = "List mail attachments"
 			summary = fmt.Sprintf("List attachment metadata for %s UID %d without downloading content.", ref.Folder, ref.UID)
 		}
-		preview = map[string]any{"message_ref": ref.mapValue()}
+		preview = map[string]any{"message_ref": ref.Map()}
 	case ActionMarkRead, ActionMarkUnread:
 		risk = connectors.RiskWrite
 		ref, err := prepareMutationRef(profile, payload)
@@ -102,7 +91,7 @@ func (Connector) PrepareAction(_ context.Context, req connectors.ActionRequest) 
 			title = "Mark mail message unread"
 		}
 		summary = fmt.Sprintf("Change only the Seen flag for %s UID %d.", ref.Folder, ref.UID)
-		preview = map[string]any{"message_ref": ref.mapValue(), "seen": req.ActionName == ActionMarkRead}
+		preview = map[string]any{"message_ref": ref.Map(), "seen": req.ActionName == ActionMarkRead}
 	case ActionMoveMessage, ActionArchiveMessage:
 		risk = connectors.RiskWrite
 		ref, err := prepareMutationRef(profile, payload)
@@ -129,7 +118,7 @@ func (Connector) PrepareAction(_ context.Context, req connectors.ActionRequest) 
 			title = "Archive mail message"
 		}
 		summary = fmt.Sprintf("Move %s UID %d to %s.", ref.Folder, ref.UID, destination)
-		preview = map[string]any{"message_ref": ref.mapValue(), "destination_folder": destination}
+		preview = map[string]any{"message_ref": ref.Map(), "destination_folder": destination}
 	case ActionDeleteMessage:
 		risk = connectors.RiskDestructive
 		ref, err := prepareMutationRef(profile, payload)
@@ -149,7 +138,7 @@ func (Connector) PrepareAction(_ context.Context, req connectors.ActionRequest) 
 		payload["destination_folder"] = trash
 		title = "Move mail message to Trash"
 		summary = fmt.Sprintf("Move %s UID %d to %s without permanent expunge.", ref.Folder, ref.UID, trash)
-		preview = map[string]any{"message_ref": ref.mapValue(), "destination_folder": trash, "permanent_expunge": false}
+		preview = map[string]any{"message_ref": ref.Map(), "destination_folder": trash, "permanent_expunge": false}
 	case ActionSendMessage, ActionReplyMessage:
 		prepared, err := prepareOutboundAction(req, targetConfig, profile)
 		prepared.Dependencies = connectors.NetworkTransportDependencies(req.Target)
@@ -239,42 +228,12 @@ func prepareMutationRef(profile profileConfig, payload map[string]any) (messageR
 	if _, err := requireFolder(ref.Folder, profile.AllowedMutationSources); err != nil {
 		return messageRef{}, err
 	}
-	payload["message_ref"] = ref.mapValue()
+	payload["message_ref"] = ref.Map()
 	return ref, nil
 }
 
 func parseMessageRef(value any) (messageRef, error) {
-	var raw map[string]any
-	switch typed := value.(type) {
-	case map[string]any:
-		raw = typed
-	case string:
-		if err := json.Unmarshal([]byte(typed), &raw); err != nil {
-			return messageRef{}, fmt.Errorf("message_ref must be a structured object")
-		}
-	default:
-		return messageRef{}, fmt.Errorf("message_ref must be a structured object")
-	}
-	ref := messageRef{
-		Folder:      strings.TrimSpace(fmt.Sprint(raw["folder"])),
-		UIDValidity: uint32Value(raw["uidvalidity"]),
-		UID:         uint32Value(raw["uid"]),
-	}
-	if ref.Folder == "" || ref.UIDValidity == 0 || ref.UID == 0 {
-		return messageRef{}, fmt.Errorf("message_ref requires folder, uidvalidity, and uid")
-	}
-	return ref, nil
-}
-
-func uint32Value(value any) uint32 {
-	parsed, err := strconv.ParseUint(strings.TrimSpace(fmt.Sprint(value)), 10, 32)
-	if err != nil {
-		if number, ok := value.(float64); ok && number > 0 && number <= float64(^uint32(0)) && math.Trunc(number) == number {
-			return uint32(number)
-		}
-		return 0
-	}
-	return uint32(parsed)
+	return reference.Parse(value)
 }
 
 func boundedExactInt(values map[string]any, key string, fallback, minimum, maximum int) (int, error) {

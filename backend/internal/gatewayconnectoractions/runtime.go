@@ -37,6 +37,7 @@ type ActionIdentity struct {
 
 type WorkflowPorts struct {
 	AcquireSecret func(context.Context) (func(), error)
+	Admission     *connectors.DeliveryAdmissionIdentity
 	RedactBasic   func(context.Context, string) string
 	RedactCustom  func(context.Context, string) string
 	Mutate        func(context.Context, string, *int64, int64, string, func() any, func(*sql.Tx) error) error

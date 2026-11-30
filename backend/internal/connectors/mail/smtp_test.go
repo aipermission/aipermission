@@ -123,6 +123,11 @@ func TestPrepareOutboundDoesNotDuplicateMatchingFormattedFallback(t *testing.T) 
 	if _, duplicated := prepared.Preview["formatted_text_body"]; duplicated {
 		t.Fatalf("matching formatted projection was duplicated: %#v", prepared.Preview)
 	}
+	request.Input["html_body"] = "<br>"
+	prepared, err = (Connector{}).PrepareAction(t.Context(), request)
+	if err != nil || prepared.Preview["formatted_text_body"] != "" || prepared.Preview["formatted_text_matches_fallback"] != false {
+		t.Fatalf("valid empty formatted projection lost its review identity: %#v / %v", prepared.Preview, err)
+	}
 }
 
 func TestPreparedOutboundPreviewRemainsInsideGenericEnvelope(t *testing.T) {
