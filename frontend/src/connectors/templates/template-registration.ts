@@ -51,6 +51,17 @@ export function assertConnectorTemplate(kind: string, template: unknown): void {
     throw new Error(`Connector template ${kind} metadata profile_lifecycle must be standard or custom`);
   }
   assertNetworkTransportMetadata(kind, metadata.network_transport);
+  if (template.ApprovalPresentation !== undefined) {
+    const presentation = template.ApprovalPresentation;
+    if (
+      !isRecord(presentation) ||
+      presentation.kind !== kind ||
+      typeof presentation.Preview !== "function" ||
+      typeof presentation.canApprove !== "function"
+    ) {
+      throw new Error(`Connector template ${kind} has an invalid approval presentation`);
+    }
+  }
   for (const slot of ["Console", "CredentialForm", "Form", "RowActions"]) {
     if (typeof template[slot] !== "function") {
       throw new Error(`Connector template ${kind} is missing ${slot} slot`);

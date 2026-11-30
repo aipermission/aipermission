@@ -75,4 +75,20 @@ describe("connector template registration validation", () => {
       expect(() => connectorKindFromPath(path)).toThrow("Invalid connector template path");
     }
   });
+
+  it("validates optional approval presentation identity and callable slots", () => {
+    const template = registeredTemplate();
+    const presentation = { kind: "redis", Preview: () => null, canApprove: () => true };
+    expect(() => assertConnectorTemplate("redis", { ...template, ApprovalPresentation: presentation })).not.toThrow();
+    for (const value of [
+      [],
+      "bad",
+      {},
+      { ...presentation, kind: "mail" },
+      { ...presentation, Preview: null },
+      { ...presentation, canApprove: true },
+    ]) {
+      expect(() => assertConnectorTemplate("redis", { ...template, ApprovalPresentation: value })).toThrow();
+    }
+  });
 });

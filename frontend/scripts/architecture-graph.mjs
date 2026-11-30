@@ -443,7 +443,7 @@ function isTestModule(filename) {
   return isTestSource("markers", filename, testModuleMarkers);
 }
 
-function isTestSupport(sourceRoot, file) {
+export function isTestSupport(sourceRoot, file) {
   const path = displayPath(sourceRoot, file);
   return path.startsWith("test/") || isTestModule(path);
 }

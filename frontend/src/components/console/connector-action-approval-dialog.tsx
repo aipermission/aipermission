@@ -8,10 +8,12 @@ import { TerminalBlock } from "../ui/terminal-block";
 import { formatLocalTimestamp, formatRelativeAge } from "../../lib/date-time";
 import type { ConnectorApproval } from "../../lib/gateway-contracts/security-contracts.ts";
 import type { useConnectorApprovalDialog } from "./use-connector-approval-dialog.ts";
+import type { ConnectorApprovalPresentation } from "../../connectors/templates/_shared/console-template";
 
 type ApprovalDialog = ReturnType<typeof useConnectorApprovalDialog>;
 type Props = {
   approval: ConnectorApproval | null;
+  presentation?: ConnectorApprovalPresentation | null;
   note: string;
   action: ApprovalDialog["action"];
   onNoteChange: ApprovalDialog["setNote"];
@@ -22,7 +24,7 @@ type Props = {
 type DecisionProps = Omit<Props, "approval">;
 type ContentProps = DecisionProps & { approval: ConnectorApproval; requestAge: string };
 
-export function ConnectorActionApprovalDialog({ approval, note, action, onNoteChange, onRun, onDecline, onClose }: Props) {
+export function ConnectorActionApprovalDialog({ approval, presentation, note, action, onNoteChange, onRun, onDecline, onClose }: Props) {
   const requestAge = approval ? formatRelativeAge(approval.created_at) : "";
   return (
     <Dialog
@@ -38,6 +40,7 @@ export function ConnectorActionApprovalDialog({ approval, note, action, onNoteCh
       {approval ? (
         <ConnectorApprovalContent
           approval={approval}
+          presentation={presentation}
           requestAge={requestAge}
           note={note}
           action={action}
@@ -51,16 +54,50 @@ export function ConnectorActionApprovalDialog({ approval, note, action, onNoteCh
   );
 }
 
-function ConnectorApprovalContent({ approval, requestAge, note, action, onNoteChange, onRun, onDecline, onClose }: ContentProps) {
+function ConnectorApprovalContent({
+  approval,
+  presentation,
+  requestAge,
+  note,
+  action,
+  onNoteChange,
+  onRun,
+  onDecline,
+  onClose,
+}: ContentProps) {
+  const native = presentation?.kind === approval.connector_kind ? presentation : null;
+  const NativePreview = native?.Preview;
+  const canRun = !presentation || Boolean(native?.canApprove(approval));
   return (
     <div className="grid h-[calc(100vh-196px)] min-h-0 grid-rows-[minmax(0,1fr)_auto]">
-      <div className="grid min-h-0 grid-rows-[auto_auto_auto_minmax(0,1fr)] gap-3 p-5">
-        <ApprovalContext approval={approval} requestAge={requestAge} />
+      <div
+        className={
+          NativePreview ? "min-h-0 space-y-3 overflow-y-auto p-5" : "grid min-h-0 grid-rows-[auto_auto_auto_minmax(0,1fr)] gap-3 p-5"
+        }
+      >
+        <ApprovalContext approval={approval} requestAge={requestAge} compact={Boolean(NativePreview)} />
         <Notice tone="warn" className="py-2 text-xs">
           Review this as a structured connector action. Input, output, notes, and audit records may be persisted in the encrypted local
           database; redaction is best-effort.
         </Notice>
-        <ApprovalPayloads approval={approval} loading={action.state === "loading"} />
+        {NativePreview ? (
+          <>
+            {action.state === "loading" ? <Notice>Loading approval details...</Notice> : <NativePreview approval={approval} />}
+            <details>
+              <summary className="cursor-pointer text-sm text-stone-600">Technical details</summary>
+              <div className="mt-3 grid h-80 min-h-0 gap-3">
+                <div className="min-w-0 break-words text-xs text-stone-500">
+                  <p>{approval.target_ref}</p>
+                  <p>{approval.summary}</p>
+                  <p>{approval.reason}</p>
+                </div>
+                <ApprovalPayloads approval={approval} loading={action.state === "loading"} />
+              </div>
+            </details>
+          </>
+        ) : (
+          <ApprovalPayloads approval={approval} loading={action.state === "loading"} />
+        )}
       </div>
       <ApprovalDecisionFooter
         action={action}
@@ -69,27 +106,32 @@ function ConnectorApprovalContent({ approval, requestAge, note, action, onNoteCh
         onRun={onRun}
         onDecline={onDecline}
         onClose={onClose}
+        canRun={canRun}
       />
     </div>
   );
 }
 
-function ApprovalContext({ approval, requestAge }: Pick<ContentProps, "approval" | "requestAge">) {
+function ApprovalContext({ approval, requestAge, compact }: Pick<ContentProps, "approval" | "requestAge"> & { compact?: boolean }) {
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
         <Badge tone="warn">pending</Badge>
         {approval.token_name ? <Badge>{approval.token_name}</Badge> : null}
-        <Badge>{approval.action_name}</Badge>
+        {!compact ? <Badge>{approval.action_name}</Badge> : null}
         {requestAge ? <Badge title={formatLocalTimestamp(approval.created_at)}>sent {requestAge}</Badge> : null}
       </div>
       <div className="rounded-md border border-stone-200 bg-stone-50 p-3">
         <p className="text-xs font-semibold uppercase text-stone-500">Target</p>
         <p className="mt-1 text-sm font-semibold text-stone-900">{`${approval.target_name} · ${approval.profile_label}`}</p>
-        <p className="mt-1 font-mono text-xs text-stone-500">{approval.target_ref}</p>
-        {approval.title ? <p className="mt-3 text-sm font-semibold text-stone-900">{approval.title}</p> : null}
-        {approval.summary ? <p className="mt-1 text-sm text-stone-700">{approval.summary}</p> : null}
-        {approval.reason ? <p className="mt-2 text-sm text-stone-700">{approval.reason}</p> : null}
+        {!compact ? (
+          <>
+            <p className="mt-1 font-mono text-xs text-stone-500">{approval.target_ref}</p>
+            {approval.title ? <p className="mt-3 text-sm font-semibold text-stone-900">{approval.title}</p> : null}
+            {approval.summary ? <p className="mt-1 text-sm text-stone-700">{approval.summary}</p> : null}
+            {approval.reason ? <p className="mt-2 text-sm text-stone-700">{approval.reason}</p> : null}
+          </>
+        ) : null}
       </div>
     </>
   );
@@ -142,7 +184,7 @@ function ApprovalPayload({
   );
 }
 
-function ApprovalDecisionFooter({ action, note, onNoteChange, onRun, onDecline, onClose }: DecisionProps) {
+function ApprovalDecisionFooter({ action, note, onNoteChange, onRun, onDecline, onClose, canRun }: DecisionProps & { canRun: boolean }) {
   const terminal = action.state === "stale" || action.state === "failed" || action.state === "load_error";
   const decisionDisabled = action.state !== "idle" && action.state !== "error";
   return (
@@ -168,7 +210,7 @@ function ApprovalDecisionFooter({ action, note, onNoteChange, onRun, onDecline, 
           <Button type="button" variant="outline" onClick={onDecline} disabled={decisionDisabled}>
             {action.state === "declining" ? "Declining..." : "Decline"}
           </Button>
-          <Button type="button" onClick={onRun} disabled={decisionDisabled}>
+          <Button type="button" onClick={canRun ? onRun : undefined} disabled={decisionDisabled || !canRun}>
             {action.state === "running" ? "Running..." : "Run"}
           </Button>
         </div>

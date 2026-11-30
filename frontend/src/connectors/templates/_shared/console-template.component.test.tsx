@@ -22,3 +22,15 @@ it("does not accept copies or structural lookalikes as captured slots", () => {
   expect(capturedConsoleSlots(native)).not.toHaveProperty("ToolbarActions");
   for (const value of [null, undefined, {}, [], () => {}, { ...native }]) expect(capturedConsoleSlots(value)).toBeNull();
 });
+
+it("captures approval presentation callbacks independently of mutable native exports", () => {
+  const Preview = () => null;
+  const canApprove = () => false;
+  const presentation = { kind: "example", Preview, canApprove };
+  const template = defineConsoleTemplate({ Console: () => null, ApprovalPresentation: presentation });
+  presentation.kind = "other";
+  presentation.canApprove = () => true;
+  const captured = capturedConsoleSlots(template)?.ApprovalPresentation;
+  expect(captured).toEqual({ kind: "example", Preview, canApprove });
+  expect(Object.isFrozen(captured)).toBe(true);
+});

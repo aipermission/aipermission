@@ -10,7 +10,11 @@ const closedOperation: Readonly<ConsoleOperation> = Object.freeze({
   error: null,
 });
 
-export function useConsoleConnectorView({ resolveTemplate = getConnectorTemplate, selectedTarget }: ConsoleConnectorViewOptions) {
+export function useConsoleConnectorView({
+  resolveTemplate = getConnectorTemplate,
+  selectedTarget,
+  approvalKind,
+}: ConsoleConnectorViewOptions) {
   const [activityOpen, setActivityOpen] = useState(false);
   const [operation, setOperation] = useState<ConsoleOperation>(closedOperation);
   const selectedTemplate = useMemo(
@@ -20,6 +24,10 @@ export function useConsoleConnectorView({ resolveTemplate = getConnectorTemplate
   const OperationTemplate = useMemo(
     () => (operation.connector_kind ? resolveTemplate(operation.connector_kind)?.Operations || null : null),
     [operation.connector_kind, resolveTemplate],
+  );
+  const ApprovalPresentation = useMemo(
+    () => (approvalKind ? resolveTemplate(approvalKind)?.ApprovalPresentation || null : null),
+    [approvalKind, resolveTemplate],
   );
   const openOperation = useCallback((nextOperation: unknown) => {
     if (!nextOperation || typeof nextOperation !== "object" || Array.isArray(nextOperation)) return false;
@@ -44,6 +52,7 @@ export function useConsoleConnectorView({ resolveTemplate = getConnectorTemplate
   }, []);
 
   return {
+    ApprovalPresentation,
     activityOpen,
     closeActivity: () => setActivityOpen(false),
     Console: selectedTemplate?.Console || null,

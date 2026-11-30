@@ -1,6 +1,12 @@
 {
   "version": 1,
   "owners": {
+    "src/connectors/templates/mail/approval/model.ts": ["src/test/mail-approval/model.component.test.ts"],
+    "src/connectors/templates/mail/approval/presentation.tsx": ["src/test/mail-approval/presentation.component.test.tsx"],
+    "src/components/console/connector-action-approval-dialog.tsx": [
+      "src/test/console-permissions/connector-action-approval-dialog.component.test.tsx",
+      "src/test/mail-approval/presentation.component.test.tsx"
+    ],
     "src/connectors/templates/mail/model.ts": [
       "src/test/mail-folders/model.component.test.tsx",
       "src/test/mail-folders/contracts.component.test.ts"
