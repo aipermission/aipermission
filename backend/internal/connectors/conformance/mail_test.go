@@ -19,6 +19,7 @@ func TestMailRealService(t *testing.T) {
 			runtime := mailFixtureRuntime(mode)
 			connector := mailconnector.New()
 			assertConnection(t, connector, runtime)
+			assertMailFolderDiscovery(t, runtime)
 			folders := assertUntrustedMailOutput(t, executeAction(t, connector, runtime, mailconnector.ActionListFolders, nil))["folders"].([]map[string]any)
 			if len(folders) != 4 || folders[0]["name"] != "INBOX" || folders[1]["name"] != "Archive" || folders[2]["name"] != "Trash" || folders[3]["name"] != "Sent" {
 				t.Fatalf("Dovecot folder policy order: %#v", folders)

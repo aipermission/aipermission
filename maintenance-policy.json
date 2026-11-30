@@ -402,6 +402,7 @@
     "internal/connectors/mail": 53,
     "internal/connectors/mail/apiadapter": 80,
     "internal/connectors/mail/content": 96,
+    "internal/connectors/mail/foldermetadata": 100,
     "internal/connectors/mail/oauth": 82,
     "internal/connectors/mail/schema": 100,
     "internal/connectors/postgres": 50,

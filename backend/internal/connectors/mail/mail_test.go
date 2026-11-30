@@ -16,6 +16,7 @@ import (
 	"github.com/aipermission/aipermission/backend/internal/connectors"
 	"github.com/aipermission/aipermission/backend/internal/connectors/connectortest"
 	mailcontent "github.com/aipermission/aipermission/backend/internal/connectors/mail/content"
+	"github.com/aipermission/aipermission/backend/internal/connectors/mail/foldermetadata"
 	"github.com/emersion/go-imap"
 )
 
@@ -400,7 +401,7 @@ func TestFolderNamesRejectControlCharactersBeforeRendering(t *testing.T) {
 
 func TestConfiguredSentFolderSuppliesMissingSpecialUseRole(t *testing.T) {
 	mailbox := &imap.MailboxInfo{Name: "Sent Items"}
-	if got := folderRole(mailbox, profileConfig{SentFolder: "Sent Items"}); got != "sent" {
+	if got := foldermetadata.Role(mailbox.Name, mailbox.Attributes, foldermetadata.Aliases{Sent: "Sent Items"}); got != "sent" {
 		t.Fatalf("folder role = %q, want sent", got)
 	}
 }

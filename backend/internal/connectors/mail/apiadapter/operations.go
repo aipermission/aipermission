@@ -9,6 +9,16 @@ import (
 	mailoauth "github.com/aipermission/aipermission/backend/internal/connectors/mail/oauth"
 )
 
+func runCredentialOperation(ctx context.Context, runtime connectors.RuntimeContext, operation string, input map[string]any, origin string) (any, error) {
+	if operation == "discover-folders" {
+		if len(input) != 0 {
+			return nil, errors.New("folder discovery accepts no input")
+		}
+		return mailconnector.DiscoverFolders(ctx, runtime)
+	}
+	return runOAuthOperation(ctx, runtime, operation, input, origin)
+}
+
 func runOAuthOperation(ctx context.Context, runtime connectors.RuntimeContext, operation string, input map[string]any, origin string) (any, error) {
 	manager, binding, secret, err := mailconnector.OAuthRuntime(ctx, runtime)
 	if err != nil {

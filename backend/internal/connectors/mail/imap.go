@@ -59,22 +59,7 @@ type mailboxStatusClient interface {
 func executeReadAction(ctx context.Context, runtime connectors.RuntimeContext, action connectors.PreparedAction) (connectors.ActionResult, error) {
 	ctx, cancel := context.WithTimeout(ctx, readActionTimeout)
 	defer cancel()
-	target, err := targetConfigFrom(runtime.Target)
-	if err != nil {
-		return connectors.ActionResult{}, err
-	}
-	profile, err := profileConfigFrom(runtime.Profile)
-	if err != nil {
-		return connectors.ActionResult{}, err
-	}
-	if err := requireIMAP(profile); err != nil {
-		return connectors.ActionResult{}, err
-	}
-	secrets, err := loadIMAPSecrets(ctx, runtime)
-	if err != nil {
-		return connectors.ActionResult{}, err
-	}
-	imapClient, err := openIMAP(ctx, runtime, target, profile, secrets)
+	imapClient, profile, err := openReadIMAP(ctx, runtime)
 	if err != nil {
 		return connectors.ActionResult{}, err
 	}
@@ -100,55 +85,6 @@ func executeReadAction(ctx context.Context, runtime connectors.RuntimeContext, a
 		return connectors.ActionResult{}, err
 	}
 	return connectors.ActionResult{Status: connectors.ResultCompleted, Output: output, DisplayText: readDisplayText(action.ActionName, output)}, nil
-}
-
-func listFolders(ctx context.Context, imapClient *client.Client, profile profileConfig) (map[string]any, error) {
-	setIMAPTimeout(ctx, imapClient)
-	mailboxes := make(chan *imap.MailboxInfo)
-	errCh := make(chan error, 1)
-	go func() { errCh <- imapClient.List("", "*", mailboxes) }()
-	folders := make([]map[string]any, 0, len(profile.AllowedReadFolders))
-	truncated := false
-	for mailbox := range mailboxes {
-		if mailbox == nil || !folderAllowed(mailbox.Name, profile.AllowedReadFolders) {
-			continue
-		}
-		if len(folders) >= maxFolderRows {
-			truncated = true
-			continue
-		}
-		if err := validateFolderName(mailbox.Name); err != nil {
-			truncated = true
-			continue
-		}
-		name := mailbox.Name
-		folders = append(folders, map[string]any{
-			"name":         name,
-			"display_name": name,
-			"delimiter":    mailcontent.BoundedText(mailbox.Delimiter, maxFolderDelimiterBytes),
-			"attributes":   boundedServerStrings(mailbox.Attributes),
-			"selectable":   !containsFold(mailbox.Attributes, "\\Noselect"),
-			"role":         folderRole(mailbox, profile),
-		})
-	}
-	if err := <-errCh; err != nil {
-		return nil, classifyProtocolError("IMAP LIST", err)
-	}
-	sort.SliceStable(folders, func(i, j int) bool {
-		return folderPolicyIndex(fmt.Sprint(folders[i]["name"]), profile.AllowedReadFolders) < folderPolicyIndex(fmt.Sprint(folders[j]["name"]), profile.AllowedReadFolders)
-	})
-	result := map[string]any{"folders": folders, "count": len(folders), "bounded": true, "truncated": truncated, "has_more": truncated}
-	addUntrustedContentMetadata(result)
-	return result, nil
-}
-
-func folderPolicyIndex(folder string, allowed []string) int {
-	for index, candidate := range allowed {
-		if folderEqual(candidate, folder) {
-			return index
-		}
-	}
-	return len(allowed)
 }
 
 func searchMessages(ctx context.Context, imapClient *client.Client, profile profileConfig, action connectors.PreparedAction) (map[string]any, error) {
@@ -660,43 +596,6 @@ func containsFold(items []string, value string) bool {
 		}
 	}
 	return false
-}
-
-func specialUseRole(mailbox *imap.MailboxInfo) string {
-	for _, attribute := range mailbox.Attributes {
-		switch strings.ToLower(attribute) {
-		case "\\inbox":
-			return "inbox"
-		case "\\sent":
-			return "sent"
-		case "\\archive", "\\all":
-			return "archive"
-		case "\\trash":
-			return "trash"
-		case "\\junk":
-			return "junk"
-		case "\\drafts":
-			return "drafts"
-		}
-	}
-	if strings.EqualFold(mailbox.Name, defaultFolder) {
-		return "inbox"
-	}
-	return ""
-}
-
-func folderRole(mailbox *imap.MailboxInfo, profile profileConfig) string {
-	role := specialUseRole(mailbox)
-	if role == "" && mailbox != nil && profile.SentFolder != "" && folderEqual(mailbox.Name, profile.SentFolder) {
-		return "sent"
-	}
-	if role == "" && mailbox != nil && profile.ArchiveFolder != "" && folderEqual(mailbox.Name, profile.ArchiveFolder) {
-		return "archive"
-	}
-	if role == "" && mailbox != nil && profile.TrashFolder != "" && folderEqual(mailbox.Name, profile.TrashFolder) {
-		return "trash"
-	}
-	return role
 }
 
 func mailboxUnreadCount(ctx context.Context, imapClient mailboxStatusClient, folder string) (uint32, error) {
