@@ -112,6 +112,7 @@ func (Connector) GetHelp(_ context.Context, target connectors.TargetView) (conne
 		ConnectorID: Kind,
 		Usage: []string{
 			"Use check_mailbox for bounded periodic Inbox checks; scheduling remains caller-owned.",
+			"Folder discovery is local setup: ask the operator to use Edit > Load folders for exact IMAP names. MCP list_folders remains policy-filtered; never guess destinations or bypass masking.",
 			"Use get_message with the exact folder, UIDVALIDITY, and UID returned by a read action.",
 			"Use mark_read or mark_unread explicitly; listing and reading never change Seen state.",
 			"Use Prompt for send, reply, move, archive, and delete until the mailbox workflow is trusted.",

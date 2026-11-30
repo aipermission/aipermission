@@ -112,6 +112,12 @@ not retry automatically because the server may already have accepted the
 message. AIPermission does not schedule mailbox checks; the caller owns hourly
 or periodic polling with bounded criteria.
 
+Mail folder discovery is local-operator setup, not an MCP action. `list_folders`
+returns only permitted readable folders. If a configured destination is missing,
+ask the operator to reopen Edit and use Load folders to select the exact IMAP
+name and explicit folder permissions. Do not guess localized/webmail display
+names, broaden grants, or bypass masking to reconstruct a redacted folder name.
+
 Mail OAuth sign-in, reconnect and disconnect are local-operator operations, not
 MCP actions. If the saved Google or personal Microsoft mailbox needs reconnecting,
 ask the operator to use its local Edit screen. Never request account passwords,
