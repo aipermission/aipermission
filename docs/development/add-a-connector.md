@@ -707,6 +707,22 @@ Run `npm run connector-catalog` after changing connector metadata. It generates
 both the detailed catalog and the compact built-in connector list near the top
 of the root README. CI rejects stale output; do not maintain a separate list.
 
+An optional `OperatorApprovalContextProvider` may supply bounded read-only
+context when the authenticated local operator opens a pending approval. It is
+not called by MCP submission or polling. Keep `PrepareAction` network-free;
+use this hook only for exact reference metadata, never bodies or mutations.
+The shared runtime revalidates authorization before and after the lookup and
+redacts stored and newly registered credentials. The observation is not
+persisted or substituted into the sealed execution payload. Mail uses this
+for exact-UID header review without changing Seen state.
+
+An optional connector-owned `ApprovalPresentation` slot supplies `kind`,
+`Preview` and `canApprove`. Register it through `defineConsoleTemplate`; the
+shared dialog resolves it from the approval's kind, not the selected target.
+Keep connector interpretation inside that slot, render remote content as inert
+text and fail closed on missing or mismatched context. Connectors without the
+slot retain the structured generic approval view.
+
 Connector versions are part of approval-context drift checks. Bump the backend
 connector `Version()` and the frontend `metadata.json` version whenever you add
 or rename actions, change action input/output schemas, change target/profile
