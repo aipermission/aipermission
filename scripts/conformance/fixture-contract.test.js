@@ -9,6 +9,16 @@ const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const prose = (value) => value.replace(/\s+/g, " ");
 const parseYAML = (file) => parseYAMLMapping(read(file), file);
 
+test("native conformance builds are prepared before bounded offline execution", () => {
+  const build = read("backend/testdata/connector-conformance/Dockerfile");
+  const { runner } = parseYAML("backend/testdata/connector-conformance/compose.yml").services;
+  assert.match(build, /GOFLAGS="-mod=readonly -p=1"/);
+  assert.match(build, /RUN go test -c -o \/tmp\/conformance\.test \.\/internal\/connectors\/conformance \\\n    && rm \/tmp\/conformance\.test/);
+  assert.equal(runner.mem_limit, "2g");
+  assert.equal(runner.cpus, 2);
+  assert.deepEqual(runner.command, ["timeout", "--signal=TERM", "--kill-after=10s", "12m", "go", "run", "./cmd/verification-runner", "conformance"]);
+});
+
 test("connector conformance documentation matches the required workflow", () => {
   const workflow = parseYAML(".github/workflows/connector-conformance.yml");
   const compose = parseYAML(
