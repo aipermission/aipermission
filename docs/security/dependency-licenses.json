@@ -15,7 +15,7 @@
     },
     {
       "path": "frontend/package-lock.json",
-      "sha256": "52d9e9bd488215bb4f8a20c69c26df59e82712ba5f155f5b6e9d13ce55346385"
+      "sha256": "a65e315f4b77ba5ae31947e44625776cb262a23024b9c97321fa4fa68023ebee"
     },
     {
       "path": "packages/mcp/package.json",
@@ -4345,11 +4345,11 @@
       "source": "frontend/package-lock.json",
       "location": "node_modules/ws",
       "name": "ws",
-      "version": "8.21.3",
+      "version": "8.23.1",
       "declared_license": "MIT",
-      "resolved": "https://registry.npmjs.org/ws/-/ws-8.21.3.tgz",
-      "integrity": "sha512-201TZ/kPWxoPr/OKWjquZR1SWKXcvxdH+e1xrx89b3YbmzLMFCLfnaG1HFIgWzJOEWZ7MvpK++odZufgYR50Rw==",
-      "metadata_sha256": "a36cf05ad9ff8aff3890645a1756a925fb86b610f94d759c15515b320396fc3c"
+      "resolved": "https://registry.npmjs.org/ws/-/ws-8.23.1.tgz",
+      "integrity": "sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==",
+      "metadata_sha256": "75c93a545e263fd674f9e041004095df3d3d293f9af8c7943d20400cfd189fca"
     },
     {
       "source": "frontend/package-lock.json",
