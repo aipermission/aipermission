@@ -40,7 +40,9 @@
         "libpam-runtime",
         "libpam0g",
         "libpcre2-8-0",
-        "libssl3"
+        "libssl3",
+        "libzstd1",
+        "zlib1g"
       ],
       "runtime_minimum_versions": {
         "apt": "2.6.2",
@@ -49,7 +51,9 @@
         "libpam-modules-bin": "1.5.2-6+deb12u3",
         "libpam-runtime": "1.5.2-6+deb12u3",
         "libpam0g": "1.5.2-6+deb12u3",
-        "libpcre2-8-0": "10.42-1+deb12u2"
+        "libpcre2-8-0": "10.42-1+deb12u2",
+        "libzstd1": "1.5.4+dfsg2-5+deb12u1",
+        "zlib1g": "1:1.2.13.dfsg-1+deb12u1"
       },
       "resolved_package_versions": "published-image-sbom"
     }

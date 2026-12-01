@@ -118,6 +118,13 @@ at `1.5.2-6+deb12u3` or newer for
 The native inventory records these floors; the final image scan remains a
 separate required check. This does not add PAM authentication to AIPermission.
 
+The backend also explicitly upgrades `libzstd1` to at least
+`1.5.4+dfsg2-5+deb12u1` and `zlib1g` to at least
+`1:1.2.13.dfsg-1+deb12u1`. Both package floors are checked during the image
+build and recorded in the native inventory. Cached base layers must not leave
+older installed compression libraries behind; the exact rebuilt image still
+requires a fresh vulnerability scan.
+
 The frontend Dockerfile upgrades the pinned nginx image's Alpine packages and
 requires `libx11>=1.8.14-r0` for CVE-2026-88806, alongside the existing PCRE2 and
 TIFF minimums. The unprivileged base is pinned to nginx 1.30.6's immutable image
