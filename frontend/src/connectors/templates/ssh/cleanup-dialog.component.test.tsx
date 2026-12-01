@@ -20,10 +20,12 @@ async function fillProof() {
   const { coverage, submission } = cleanupFixture();
   for (const [index, proof] of coverage.entries()) {
     await user.selectOptions(screen.getAllByLabelText("External verification method")[index], proof.method);
-    await user.type(screen.getAllByLabelText("Location evidence")[index], proof.reason);
+    await user.clear(screen.getAllByLabelText("Location evidence")[index]);
+    await user.paste(proof.reason);
     await user.click(screen.getAllByRole("checkbox")[index]);
   }
-  await user.type(screen.getByLabelText("Decision reason"), submission.reason);
+  await user.clear(screen.getByLabelText("Decision reason"));
+  await user.paste(submission.reason);
   return user;
 }
 
