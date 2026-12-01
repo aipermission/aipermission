@@ -1,12 +1,12 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 import { apiDelete, apiPost, apiPut } from "../../../lib/api";
 import { inventoryProfileFixture, inventoryTargetFixture } from "../../../test/connector-inventory-fixtures";
 import { renderCredentialFamily } from "../../../test/render-credential-family";
+import { renderConnectorFamily } from "../../../test/connector-family-host";
 import { captureCredentialFamily } from "../../editor/capture-credential-family";
 import { captureConnectorFamily } from "../../editor/capture-connector-family";
-import type { ConnectorFamilyCommands } from "../../editor/connector-family-types";
 import { sqlServerCredentialFamily, sqlServerTargets } from "./credential-family";
 import { sqlServerConnectorFamily } from "./connector-family";
 import { sqlServerConsoleConfig } from "./console";
@@ -48,46 +48,28 @@ beforeEach(() => {
 
 it("creates a direct SQL target and default profile through the generic atomic save", async () => {
   const user = userEvent.setup();
-  let commands: ConnectorFamilyCommands | null = null;
-  render(
-    <connectorFamily.Provider
-      targets={[target]}
-      credentials={[]}
-      projects={[{ id: 7, name: "My Project" }]}
-      defaultProjectID={7}
-      firstCredentialID=""
-      connectorOptions={[{ kind: "sqlserver", label: "SQL Server" }]}
-      busy={false}
-      register={(_kind, value) => {
-        commands = value;
-      }}
-      onOpen={vi.fn()}
-      onSelectKind={vi.fn()}
-      onStateChange={vi.fn()}
-      onTestsChange={vi.fn()}
-      refresh={vi.fn(async () => {})}
-    >
-      <div />
-    </connectorFamily.Provider>,
-  );
-  act(() => commands?.openCreate());
+  const host = renderConnectorFamily(connectorFamily, { targets: [target] });
+  act(() => host.commands().openCreate());
   expect(screen.getByLabelText("TLS mode")).toHaveValue("verify_full");
   expect(screen.queryByLabelText("SSH connector profile")).not.toBeInTheDocument();
-  await user.clear(screen.getByLabelText("Connector name"));
-  await user.type(screen.getByLabelText("Connector name"), "My SQL database");
   await user.selectOptions(screen.getByLabelText("TLS mode"), "disable");
   expect(screen.getByText(/TLS is disabled/)).toBeVisible();
   await user.selectOptions(screen.getByLabelText("TLS mode"), "verify_full");
-  await user.type(screen.getByLabelText("TLS server name"), "certificate.example.test");
-  await user.type(screen.getByLabelText("Trusted CA certificate"), "fixture-public-certificate");
-  await user.clear(screen.getByLabelText("Profile label"));
-  await user.type(screen.getByLabelText("Profile label"), "readonly");
-  await user.clear(screen.getByLabelText("Risk label"));
-  await user.type(screen.getByLabelText("Risk label"), "read-only");
-  await user.type(screen.getByLabelText("SQL Server host"), "sql.example.test");
-  await user.type(screen.getByLabelText("Database", { exact: true }), "App");
-  await user.type(screen.getByLabelText("Username"), "reader");
-  await user.type(screen.getByLabelText("Password", { exact: true }), "fixture-only");
+  for (const [label, value] of [
+    ["Connector name", "My SQL database"],
+    ["TLS server name", "certificate.example.test"],
+    ["Trusted CA certificate", "fixture-public-certificate"],
+    ["Profile label", "readonly"],
+    ["Risk label", "read-only"],
+    ["SQL Server host", "sql.example.test"],
+    ["Database", "App"],
+    ["Username", "reader"],
+    ["Password", "fixture-only"],
+  ]) {
+    const input = screen.getByLabelText(label, { exact: true });
+    await user.clear(input);
+    await user.paste(value);
+  }
   await user.click(screen.getByRole("button", { name: "Create connector" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   expect(apiPost).toHaveBeenCalledWith("/api/connector-targets/with-profile", {
@@ -113,7 +95,12 @@ it("creates a direct SQL target and default profile through the generic atomic s
       risk_label: "read-only",
     },
   });
-  act(() => commands?.openEdit(target, profile));
+});
+
+it("requires a replacement password when an atomic profile edit changes the username", async () => {
+  const user = userEvent.setup();
+  const host = renderConnectorFamily(connectorFamily, { targets: [target] });
+  act(() => host.commands().openEdit(target, profile));
   expect(screen.getByLabelText("New password")).not.toBeRequired();
   await user.clear(screen.getByLabelText("Username"));
   await user.type(screen.getByLabelText("Username"), "changed-reader");
