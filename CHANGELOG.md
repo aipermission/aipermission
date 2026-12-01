@@ -41,6 +41,10 @@ and this project uses semantic versioning for public releases.
   claim that Linux exposes the Windows-specific prerequisites.
 - Update DOMPurify to 3.5.0 while retaining the shared sanitizer override, and include
   the previously untagged upstream cryptographic WebSocket masking fix.
+- Update jsdom's transitive development-only ws dependency to 8.23.1 for
+  GHSA-37g9-w4hg-h9qr automatic-Pong memory exhaustion. Keep the production graph,
+  dependency ranges and audit thresholds unchanged, without overrides or unrelated
+  upgrades.
 - Enforce reviewed backend libzstd1 and zlib1g package floors and frontend
   libcrypto3/libssl3 minimum 3.5.9-r2; include the previously untagged PAM, nginx and
   libxml2 runtime updates. Exact rebuilt images still require fresh vulnerability scans.
@@ -57,6 +61,9 @@ and this project uses semantic versioning for public releases.
 - Prepare native fixture compilation during image builds, then execute the unchanged
   required test inventory with fresh results inside the existing 2 GiB, two-CPU and
   12-minute offline conformance limits.
+- Run the unchanged required native macOS inventory on reviewed macOS 26 Intel runners
+  to avoid reliance on hosted ARM capacity. Preserve CGO, platform coverage and
+  fail-closed source checks without claiming ARM runtime evidence.
 - Share dependency-free frontend test classification with repository isolation guards
   and verify their execution without frontend packages, preserving runtime violation
   detection and all existing policy limits.
