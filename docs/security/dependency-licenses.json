@@ -19,11 +19,11 @@
     },
     {
       "path": "packages/mcp/package.json",
-      "sha256": "0d68dc3f73bdc73912834c8f348c05501ce49b84ed4258c278310db829a5ccea"
+      "sha256": "d2ff79f54cfe01ac3264c93cdfadb64edfad283f377e065757e8b6393eb37a1a"
     },
     {
       "path": "packages/mcp/package-lock.json",
-      "sha256": "fccaffe08349547f3cf14dbc40f32d92997aa066221a997cf4515e51b122fbfa"
+      "sha256": "ca8b41e846f711a3789c4f40285b358b482705464720ff8b1be006d55d37dda6"
     },
     {
       "path": "scripts/package.json",
@@ -4429,7 +4429,7 @@
       "declared_license": "AGPL-3.0-only",
       "resolved": null,
       "integrity": null,
-      "metadata_sha256": "f96d33c858e1102b0a8c025ceb967b58d2aac3fc42b949d2dd9b99c66b6b5641"
+      "metadata_sha256": "990c335b185886572e143f3cca1d72cd0ae009f94324df48fc2e20e49ce5c527"
     },
     {
       "source": "packages/mcp/package-lock.json",
@@ -6015,11 +6015,11 @@
       "source": "packages/mcp/package-lock.json",
       "location": "node_modules/undici",
       "name": "undici",
-      "version": "8.13.0",
+      "version": "8.13.1",
       "declared_license": "MIT",
-      "resolved": "https://registry.npmjs.org/undici/-/undici-8.13.0.tgz",
-      "integrity": "sha512-mxbeyRlRhHUTWE1zf/FwDOXTKMhE1vMQRz/o2oOir/5fIWsB79TeZrByMkj019EdDuxPg03jprCjFLxLkmxTCQ==",
-      "metadata_sha256": "f6ecb92262a58cbe1eda7e5a31ddcb40e5bc1ab9ba59394b2222cbb107ce8ea4"
+      "resolved": "https://registry.npmjs.org/undici/-/undici-8.13.1.tgz",
+      "integrity": "sha512-Kt7EaPjh0s93lJH/PmW3d5rhkcpUa6fS3jqZ7+YGxNd9L7Xy/i827xe4C2uhhq+pJebM4tQOl5AgHmW11G5Skg==",
+      "metadata_sha256": "df0f31ab177b7ef9fd7285efb66c15c6b917f476c9271e64842039db8387121e"
     },
     {
       "source": "packages/mcp/package-lock.json",
