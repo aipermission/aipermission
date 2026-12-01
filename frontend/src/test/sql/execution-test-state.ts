@@ -45,6 +45,7 @@ export function setupSQLExecutionTransport() {
     execute.mockReset().mockResolvedValue(executionResponse({ output: { result_sets: [], commands: [], notices: [] } }));
     discover.mockReset().mockResolvedValue([]);
     vi.stubGlobal("fetch", async (url: string, options?: RequestInit) => {
+      options?.signal?.throwIfAborted();
       if (options?.method !== "POST") return sqlResponse(await discover(url));
       const body = JSON.parse(String(options.body));
       posts(body, options);
