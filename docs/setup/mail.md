@@ -118,6 +118,21 @@ is stored as an encrypted credential field, not in public target metadata.
 Desktop clients cannot keep an embedded application secret confidential; PKCE
 protects the authorization-code exchange.
 
+For a mailbox used only by its owner, Google's
+[Personal mode setup](https://console.cloud.google.com/auth/overview/personal)
+can create the application and client together. Sign in with the exact Google
+account that will be connected, choose **Desktop app**, and enter the generated
+Client ID and client secret in the mailbox profile. Save, reopen **Edit**, then
+select **Connect with Google**. Personal mode only authorizes its creator's
+account and cannot be converted to an External or Internal application. It is
+not subject to External Testing's seven-day token expiration; other token
+expiry and revocation rules still apply. See Google's
+[personal-use setup guide](https://support.google.com/cloud/answer/15544987).
+
+To send test messages, explicitly select **Use connected OAuth mailbox** under
+**SMTP authentication**, save, and reconnect if requested. An action grant
+does not enable SMTP in a profile that still has sending disabled.
+
 Gmail IMAP/SMTP uses `https://mail.google.com/`, a broad mailbox scope including
 write and send authority. Microsoft IMAP scope is not read-only either. A
 read-only AIPermission grant restricts what this gateway will execute; it does
