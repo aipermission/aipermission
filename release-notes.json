@@ -23,6 +23,7 @@
             "Require native UID MOVE without an expunge fallback, preserve uncertain SMTP final replies without automatic resend, and reject target identity metadata in withheld MCP responses. Advance the Mail contract version so old pending approvals become stale instead of dispatching under changed semantics.",
             "Update compatible cross-spawn dependencies to 7.1.2 for GHSA-ghv9-86vm-4v8m and subsequent Windows batch-path regression fixes, without dependency overrides or a claim that Linux exposes the Windows-specific prerequisites.",
             "Update DOMPurify to 3.5.0 while retaining the shared sanitizer override, and include the previously untagged upstream cryptographic WebSocket masking fix.",
+            "Update jsdom's transitive development-only ws dependency to 8.23.1 for GHSA-37g9-w4hg-h9qr automatic-Pong memory exhaustion. Keep the production graph, dependency ranges and audit thresholds unchanged, without overrides or unrelated upgrades.",
             "Enforce reviewed backend libzstd1 and zlib1g package floors and frontend libcrypto3/libssl3 minimum 3.5.9-r2; include the previously untagged PAM, nginx and libxml2 runtime updates. Exact rebuilt images still require fresh vulnerability scans."
           ]
         },
@@ -32,6 +33,7 @@
             "Refresh reviewed Go builder and golang.org/x/crypto 0.59.0 dependencies, Undici 8.13.1, Lucide 1.82.0, Monaco 0.58.0, React Router 8.5.3 and frontend type/accessibility tooling with exact license metadata. The updated SSH library no longer supports legacy DSA keys.",
             "Refresh reviewed CodeQL 4.39.5 and Cosign installer 4.1.4 commit pins without weakening workflow permissions or exact-source release checks; include the earlier untagged setup-go 7.1.0 and Kafka codec updates.",
             "Prepare native fixture compilation during image builds, then execute the unchanged required test inventory with fresh results inside the existing 2 GiB, two-CPU and 12-minute offline conformance limits.",
+            "Run the unchanged required native macOS inventory on reviewed macOS 26 Intel runners to avoid reliance on hosted ARM capacity. Preserve CGO, platform coverage and fail-closed source checks without claiming ARM runtime evidence.",
             "Share dependency-free frontend test classification with repository isolation guards and verify their execution without frontend packages, preserving runtime violation detection and all existing policy limits.",
             "Document Google personal-use application setup, separate SMTP enablement, dedicated mailbox reader tokens and the unchanged local-only credential and approval boundaries."
           ]
