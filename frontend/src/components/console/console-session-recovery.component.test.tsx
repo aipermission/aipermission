@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { useConsoleConnectorView } from "./use-console-connector-view";
 import { useConsoleWorkspaceSession } from "./use-console-workspace-session";
@@ -69,7 +69,10 @@ it("uses default recovery and real registry slots to replace a fingerprint and r
   const newConsoleSession = vi.fn<Props["newConsoleSession"]>().mockRejectedValueOnce(fingerprintError).mockResolvedValueOnce(undefined);
   apiPost.mockResolvedValue({ ok: true });
   const { rerender } = render(<Workspace runtime={original} newConsoleSession={newConsoleSession} />);
-  fireEvent.click(screen.getByText("Start"));
+  await act(async () => {
+    fireEvent.click(screen.getByText("Start"));
+  });
+  await act(() => vi.dynamicImportSettled());
   await waitFor(() => expect(screen.getByText("SHA256:new")).toBeInTheDocument());
   expect(screen.getByText("SHA256:old")).toBeInTheDocument();
   rerender(<Workspace runtime={other} newConsoleSession={newConsoleSession} />);
