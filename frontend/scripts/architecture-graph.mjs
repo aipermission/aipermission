@@ -6,7 +6,7 @@ import ts from "typescript";
 import sourceKind from "../../scripts/maintenance-source-kind.js";
 import importIdentity from "./vite-import-identity.cjs";
 
-const { isTestSource } = sourceKind;
+const { isFrontendTestSupport } = sourceKind;
 const { executableImportIdentity } = importIdentity;
 
 const maintenancePolicy = JSON.parse(readFileSync(new URL("../../maintenance-policy.json", import.meta.url), "utf8"));
@@ -339,7 +339,7 @@ function forbiddenDependency(sourceLayer, targetLayer) {
 
 function moduleLayer(sourceRoot, file, connectorKinds) {
   const path = displayPath(sourceRoot, file);
-  if (path.startsWith("test/") || isTestModule(path)) return "test-support";
+  if (isFrontendTestSupport(path, testModuleMarkers)) return "test-support";
   if (["App.jsx", "App.tsx", "main.jsx", "main.tsx"].includes(path)) return "app";
   const first = path.split("/")[0];
   if (genericRoots.includes(first)) return first;
@@ -439,13 +439,8 @@ function isDeclarationFilename(filename) {
   return /\.d\.(?:ts|mts|cts)$/.test(filename);
 }
 
-function isTestModule(filename) {
-  return isTestSource("markers", filename, testModuleMarkers);
-}
-
 export function isTestSupport(sourceRoot, file) {
-  const path = displayPath(sourceRoot, file);
-  return path.startsWith("test/") || isTestModule(path);
+  return isFrontendTestSupport(displayPath(sourceRoot, file), testModuleMarkers);
 }
 
 function displayPath(sourceRoot, file) {

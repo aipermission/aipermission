@@ -4,7 +4,6 @@ import { dirname, extname, join, relative } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import sourceKind from "../maintenance-source-kind.js";
-import { isTestSupport } from "../../frontend/scripts/architecture-graph.mjs";
 
 const sourceRoot = join(
   dirname(fileURLToPath(import.meta.url)),
@@ -89,6 +88,10 @@ test("Mail isolation distinguishes migrated tests from runtime modules", () => {
     );
   }
 });
+
+function isTestSupport(sourceRoot, path) {
+  return sourceKind.isFrontendTestSupport(relative(sourceRoot, path), frontendArchitecture.testModuleMarkers);
+}
 
 function sourceFiles(root) {
   const files = [];
