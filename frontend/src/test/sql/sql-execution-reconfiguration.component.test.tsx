@@ -22,7 +22,10 @@ it.each(["endpoint", "project", "profile", "revision", "transport"])(
   "retires armed and retained handlers after same-reference %s changes",
   async (change) => {
     const { result, rerender } = renderHook((value: SQLConsoleProps) => useSQLConsole(value), { initialProps: props });
-    await waitFor(() => expect(result.current.executionLocked).toBe(false));
+    await waitFor(() => {
+      expect(result.current.executionLocked).toBe(false);
+      expect(result.current.metadata.state).toBe("ready");
+    });
     act(() => {
       result.current.setExecutionMode(true);
       result.current.setSQL("DELETE FROM items");
@@ -78,4 +81,18 @@ it("retains unresolved mutation ownership when the same target is reconfigured",
   act(() => result.current.setExecutionMode(true));
   await act(async () => result.current.runQuery());
   expect(transport.execute).toHaveBeenCalledOnce();
+});
+
+it("does not dispatch an already-aborted transport request", async () => {
+  const controller = new AbortController();
+  controller.abort();
+  await expect(
+    fetch("/api/connector-actions/local-run", {
+      method: "POST",
+      body: JSON.stringify({ action_name: "execute_sql" }),
+      signal: controller.signal,
+    }),
+  ).rejects.toMatchObject({ name: "AbortError" });
+  expect(transport.posts).not.toHaveBeenCalled();
+  expect(transport.execute).not.toHaveBeenCalled();
 });
