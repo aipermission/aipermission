@@ -18,8 +18,11 @@ RUN go mod download
 COPY backend/cmd ./cmd
 COPY backend/internal ./internal
 COPY scripts/verification-policy.json /src/scripts/verification-policy.json
+# Prepare native compilation before the bounded, offline test execution.
 ENV CGO_ENABLED=1 GOTELEMETRY=off GOSUMDB=off GOPROXY=off GOCACHE=/cache \
-    GOWORK=off GOENV=off GOFLAGS=-mod=readonly GOTOOLCHAIN=local
+    GOWORK=off GOENV=off GOFLAGS="-mod=readonly -p=1" GOTOOLCHAIN=local
+RUN go test -c -o /tmp/conformance.test ./internal/connectors/conformance \
+    && rm /tmp/conformance.test
 
 FROM build AS guest-test
 RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go test -c \

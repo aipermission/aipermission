@@ -338,6 +338,11 @@ host Docker socket, host credentials or production target configurations.
 Its image contains an allowlisted source snapshot, including current new code
 but excluding ignored operator files; the working checkout is never mounted.
 Images and module dependencies are prepared before this offline execution.
+Native conformance tests are compiled, but not executed, during image preparation
+with `GOFLAGS="-mod=readonly -p=1"`. The image's build cache seeds the fresh owned
+compiler volume. Runtime verification still executes the exact required test
+inventory with `-count=1`; no cached test result counts as a pass. The runner's
+2 GiB, two-CPU and 12-minute limits remain unchanged.
 The fixture target requires a Linux shell, GNU tar, Compose v2, and a local
 Unix-socket Docker endpoint; remote Docker contexts are rejected before setup.
 Compose does not load operator `.env` files for this isolated target.
