@@ -9,26 +9,59 @@ and this project uses semantic versioning for public releases.
 
 ## [Unreleased]
 
+## [0.2.80] - 2026-12-01
+
 ### Added
 
-- Prefill Gmail, personal Outlook.com/Hotmail and Yandex IMAP/SMTP settings behind
-  collapsed advanced connection settings, while keeping Custom fields visible and
-  preserving OAuth endpoint restrictions.
-- Connect personal Microsoft and Google mailboxes through a shared local browser
-  OAuth/PKCE flow, with encrypted token rotation, explicit reconnect/disconnect and
-  unchanged Mail action permissions. Provider application registration remains required.
-- Show readable Mail approvals with sender, recipients, subject, destination and full
-  bounded drafts, backed by local-only read-only header context; retain collapsed
-  technical details and block Run when the message context cannot be verified.
+- Connect personal Outlook.com/Hotmail and Gmail accounts through local browser
+  OAuth/PKCE with encrypted token rotation, reconnect/disconnect and unchanged Mail
+  action permissions. Provider application registration remains required; SMTP stays
+  separately opt-in.
+- Prefill Gmail, personal Outlook.com/Hotmail and Yandex server settings behind
+  collapsed advanced settings, while keeping Custom fields visible and preserving OAuth
+  endpoint restrictions.
+- Discover exact mailbox folder names during local setup and explicitly select readable
+  folders, mutation sources, move destinations and Sent/Archive/Trash roles without
+  granting access merely by discovering a folder.
+- Show readable Mail approvals with sender, recipients, subject, destination and
+  complete bounded drafts. Verify existing-message headers through local-only read-only
+  context, collapse technical details and block Run when context cannot be verified.
 
 ### Security
 
 - Keep remote MIME and IMAP diagnostics out of public Mail action errors while
-  preserving unknown outcomes and retry guidance.
-- Mark IMAP mutation results as untrusted external content and document a dedicated
-  read-only mailbox token workflow.
-- Use native UID MOVE without an expunge fallback, preserve uncertain SMTP final
-  outcomes, and reject identity metadata in withheld MCP responses.
+  preserving unknown outcomes and retry guidance; retain untrusted-content provenance
+  across IMAP mutation and MCP responses.
+- Require native UID MOVE without an expunge fallback, preserve uncertain SMTP final
+  replies without automatic resend, and reject target identity metadata in withheld MCP
+  responses. Advance the Mail contract version so old pending approvals become stale
+  instead of dispatching under changed semantics.
+- Update compatible cross-spawn dependencies to 7.1.2 for GHSA-ghv9-86vm-4v8m and
+  subsequent Windows batch-path regression fixes, without dependency overrides or a
+  claim that Linux exposes the Windows-specific prerequisites.
+- Update DOMPurify to 3.5.0 while retaining the shared sanitizer override, and include
+  the previously untagged upstream cryptographic WebSocket masking fix.
+- Enforce reviewed backend libzstd1 and zlib1g package floors and frontend
+  libcrypto3/libssl3 minimum 3.5.9-r2; include the previously untagged PAM, nginx and
+  libxml2 runtime updates. Exact rebuilt images still require fresh vulnerability scans.
+
+### Maintenance
+
+- Refresh reviewed Go builder and golang.org/x/crypto 0.59.0 dependencies, Undici
+  8.13.1, Lucide 1.82.0, Monaco 0.58.0, React Router 8.5.3 and frontend
+  type/accessibility tooling with exact license metadata. The updated SSH library no
+  longer supports legacy DSA keys.
+- Refresh reviewed CodeQL 4.39.5 and Cosign installer 4.1.4 commit pins without
+  weakening workflow permissions or exact-source release checks; include the earlier
+  untagged setup-go 7.1.0 and Kafka codec updates.
+- Prepare native fixture compilation during image builds, then execute the unchanged
+  required test inventory with fresh results inside the existing 2 GiB, two-CPU and
+  12-minute offline conformance limits.
+- Share dependency-free frontend test classification with repository isolation guards
+  and verify their execution without frontend packages, preserving runtime violation
+  detection and all existing policy limits.
+- Document Google personal-use application setup, separate SMTP enablement, dedicated
+  mailbox reader tokens and the unchanged local-only credential and approval boundaries.
 
 ## [0.2.79] - 2026-11-16
 
