@@ -215,10 +215,13 @@ include failure-path tests; a new security-sensitive package must be added once
 its baseline coverage is established.
 
 Linux coverage inventory and floors are complemented by native
-`windows-latest` and `macos-latest` backend jobs. They execute platform behavior
-tests rather than merely cross-compiling their binaries, first compiling and
-starting the complete `_test.go` graph with an empty test selection and then
-requiring package-bound pass events for every named behavior test. Each mapped
+`windows-latest` and `macos-26-intel` backend jobs. The macOS job runs on Intel
+hardware to avoid reliance on the hosted ARM runner pool; this is native Intel
+macOS evidence, not ARM runtime coverage or guaranteed runner availability.
+They execute platform behavior tests rather than merely cross-compiling
+binaries. They first compile and start the complete `_test.go` graph with an
+empty test selection, then require package-bound pass events for every named
+behavior test. Each mapped
 platform source is checked against its own native coverage floor. The macOS
 runtime inventory also requires the encrypted transfer store and HTTP batch-list
 query-count fixtures. Its runner enables `sqlite_trace` for compilation and

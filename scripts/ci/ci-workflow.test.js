@@ -13,7 +13,7 @@ const [workflow, makefile] = [
 const policy = require("../../maintenance-policy.json");
 const rootPackage = require("../../package.json");
 test("all workflow jobs use reviewed hosted runner labels", () => {
-  const runners = new Set(["ubuntu-24.04", "windows-latest", "macos-latest"]);
+  const runners = new Set(["ubuntu-24.04", "windows-latest", "macos-26-intel"]);
   for (const file of workflowManifestFiles(root)) {
     const jobs = parse(fs.readFileSync(file, "utf8")).jobs;
     for (const [id, job] of Object.entries(jobs)) {
@@ -51,11 +51,11 @@ test("native Windows runtime evidence stays on a Windows runner", () => {
     /backend-windows-runtime:[\s\S]*?runs-on: windows-latest[\s\S]*?node \.\.\/scripts\/ci\/windows-runtime-tests\.js/,
   );
 });
-test("native macOS runtime evidence stays on a macOS runner", () => {
-  assert.match(
-    workflow,
-    /backend-darwin-runtime:[\s\S]*?runs-on: macos-latest[\s\S]*?node \.\.\/scripts\/ci\/darwin-runtime-tests\.js/,
-  );
+test("native macOS runtime stays required on the reviewed Intel runner", () => {
+  const job = parse(workflow).jobs["backend-darwin-runtime"];
+  assert.deepEqual([job.name, job["runs-on"], job["timeout-minutes"], job["continue-on-error"], job.if],
+    ["Backend macOS Runtime", "macos-26-intel", 15, undefined, undefined]);
+  assert.deepEqual(job.steps.at(-1), { name: "Catalog move behavior", "working-directory": "backend", run: "node ../scripts/ci/darwin-runtime-tests.js" });
 });
 test("backend CI enforces formatting and bounded fuzz dependencies", () => {
   const backendJob =
