@@ -15,7 +15,7 @@
     },
     {
       "path": "frontend/package-lock.json",
-      "sha256": "e2e1421f3e106a77bb8f0343f22db813e8785e547820252cd192d4c5ba03aef3"
+      "sha256": "add63e580632656e0192b516dc3214ef9c35eb887a373542189dee2d6ec826bf"
     },
     {
       "path": "packages/mcp/package.json",
@@ -23,7 +23,7 @@
     },
     {
       "path": "packages/mcp/package-lock.json",
-      "sha256": "ca8b41e846f711a3789c4f40285b358b482705464720ff8b1be006d55d37dda6"
+      "sha256": "6059cbb3aed1b5ca4bd0764f61459dedfa53efda265756e71b5c1bee9e7b0da2"
     },
     {
       "path": "scripts/package.json",
@@ -2305,11 +2305,11 @@
       "source": "frontend/package-lock.json",
       "location": "node_modules/cross-spawn",
       "name": "cross-spawn",
-      "version": "7.0.6",
+      "version": "7.1.2",
       "declared_license": "MIT",
-      "resolved": "https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.0.6.tgz",
-      "integrity": "sha512-uV2QOWP2nWzsy2aMp8aRibhi9dlzF5Hgh5SHaB9OiTGEyDTiJJyx0uy51QXdyWbtAHNua4XJzUKca3OzKUd3vA==",
-      "metadata_sha256": "f7a9e0c63321e2412fc9c7f9978a953dfde4f72d43f9af1399ca26d0ce677e00"
+      "resolved": "https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.1.2.tgz",
+      "integrity": "sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg==",
+      "metadata_sha256": "e4ece1ffb4f97914133c6023cf56a7769b0a2a38429fdb53d542da071e15b59d"
     },
     {
       "source": "frontend/package-lock.json",
@@ -4855,11 +4855,11 @@
       "source": "packages/mcp/package-lock.json",
       "location": "node_modules/cross-spawn",
       "name": "cross-spawn",
-      "version": "7.0.6",
+      "version": "7.1.2",
       "declared_license": "MIT",
-      "resolved": "https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.0.6.tgz",
-      "integrity": "sha512-uV2QOWP2nWzsy2aMp8aRibhi9dlzF5Hgh5SHaB9OiTGEyDTiJJyx0uy51QXdyWbtAHNua4XJzUKca3OzKUd3vA==",
-      "metadata_sha256": "b290763737718105ee0fcbfa184928d88fd091814a33e81e1040dd559c6cc263"
+      "resolved": "https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.1.2.tgz",
+      "integrity": "sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg==",
+      "metadata_sha256": "df137e29055391c7012248e17873a1442c91393ea2805688e2692d523a1da7d8"
     },
     {
       "source": "packages/mcp/package-lock.json",
