@@ -14,4 +14,9 @@ function isTestSource(classifier, file, testModuleMarkers) {
   throw new Error(`unknown maintenance source classifier: ${classifier}`);
 }
 
-module.exports = { isTestSource };
+function isFrontendTestSupport(file, testModuleMarkers) {
+  const normalized = String(file).replaceAll("\\", "/");
+  return normalized.startsWith("test/") || isTestSource("markers", normalized, testModuleMarkers);
+}
+
+module.exports = { isFrontendTestSupport, isTestSource };
