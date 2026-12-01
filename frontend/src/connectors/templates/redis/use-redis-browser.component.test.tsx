@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { apiGet } from "../../../lib/api";
 import { runGuardedConnectorAction } from "../_shared/action-runner";
 import { useRedisBrowser } from "./use-redis-browser";
 import type { ConnectorActionResponse } from "../../../lib/gateway-contracts/security-contracts";
@@ -21,6 +22,7 @@ type ActionResolver = (_response: ConnectorActionResponse | null) => void;
 let actionImplementation: (_options: MockActionOptions) => Promise<ConnectorActionResponse | null>;
 
 beforeEach(() => {
+  vi.mocked(apiGet).mockReset().mockResolvedValue([]);
   actionImplementation = async ({ actionName, input }) => completed(actionName, responseFor(actionName, input));
   vi.mocked(runGuardedConnectorAction).mockReset();
   vi.mocked(runGuardedConnectorAction).mockImplementation(async (options) => {
@@ -53,9 +55,21 @@ function renderBrowser({ active = false } = {}) {
 
 describe("useRedisBrowser", () => {
   it.each(["query", "refresh"])("retires an open destructive confirmation after a %s change", async (change) => {
+    let finishDiscovery!: (_value: unknown) => void;
+    vi.mocked(apiGet).mockReturnValueOnce(
+      new Promise((resolve) => {
+        finishDiscovery = resolve;
+      }),
+    );
     const { result } = renderBrowser({ active: true });
     await waitFor(() => expect(result.current.keys).toEqual(["alpha", "beta"]));
+    await waitFor(() => expect(apiGet).toHaveBeenCalled());
+    expect(result.current.mutationLocked).toBe(true);
     act(() => result.current.toggleSelection("alpha"));
+    act(() => result.current.deleteSelected());
+    expect(result.current.confirmDialog.open).toBe(false);
+    await act(async () => finishDiscovery([]));
+    await waitFor(() => expect(result.current.mutationLocked).toBe(false));
     act(() => result.current.deleteSelected());
     expect(result.current.confirmDialog.open).toBe(true);
     if (change === "query") act(() => result.current.setPattern("new:*"));
