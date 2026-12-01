@@ -11,19 +11,19 @@
   "sources": [
     {
       "path": "frontend/package.json",
-      "sha256": "dcf4da224fd617537f7e21fb664fe88bd91399ea05848d931040d3c92e94f553"
+      "sha256": "38a5b7b24c86f263852294511a4f3608997d1b1fc7e46f398172cdcda4ecb795"
     },
     {
       "path": "frontend/package-lock.json",
-      "sha256": "382a9588706a5162754ef08c7b769c723a1d6bc01cef2eb467b40aa476318284"
+      "sha256": "52d9e9bd488215bb4f8a20c69c26df59e82712ba5f155f5b6e9d13ce55346385"
     },
     {
       "path": "packages/mcp/package.json",
-      "sha256": "d2ff79f54cfe01ac3264c93cdfadb64edfad283f377e065757e8b6393eb37a1a"
+      "sha256": "3c4523eb29d0d41f54e818ddab049c0d20bdc7063268e0ba3a7a5a7ec61b7e46"
     },
     {
       "path": "packages/mcp/package-lock.json",
-      "sha256": "6059cbb3aed1b5ca4bd0764f61459dedfa53efda265756e71b5c1bee9e7b0da2"
+      "sha256": "042e06ec29424b9875b3cb68aa4647ab8ab57212fc4b98e399da14e2bb0a6eef"
     },
     {
       "path": "scripts/package.json",
@@ -55,11 +55,11 @@
       "source": "frontend/package-lock.json",
       "location": "",
       "name": "aipermission-frontend",
-      "version": "0.2.79",
+      "version": "0.2.80",
       "declared_license": "AGPL-3.0-only",
       "resolved": null,
       "integrity": null,
-      "metadata_sha256": "dfcaf69db8956ae58e564047b35381b7d23e22815b551623d4f14857e8b2617a"
+      "metadata_sha256": "ee46d05c73e0f6d18fb34c310a9f701f7533f3118489d642e24d97e38316e7c6"
     },
     {
       "source": "frontend/package-lock.json",
@@ -4435,11 +4435,11 @@
       "source": "packages/mcp/package-lock.json",
       "location": "",
       "name": "@aipermission/mcp",
-      "version": "0.2.79",
+      "version": "0.2.80",
       "declared_license": "AGPL-3.0-only",
       "resolved": null,
       "integrity": null,
-      "metadata_sha256": "990c335b185886572e143f3cca1d72cd0ae009f94324df48fc2e20e49ce5c527"
+      "metadata_sha256": "68d4205dc8a257135306c098e55cf4048a1547b92ad091e0fbe4a28839510afb"
     },
     {
       "source": "packages/mcp/package-lock.json",
@@ -8207,7 +8207,7 @@
   },
   "review": {
     "status": "metadata-reviewed",
-    "reviewer": "Codex maintainer: reviewed release 0.2.79 first-party package version metadata; external dependency identities, license declarations and evidence unchanged; preserved exact historical evidence gaps; no legal compatibility assertion",
+    "reviewer": "Codex maintainer: reviewed release 0.2.80 npm, Go and native dependency identities, declared licenses and available evidence; preserved the 38 exact historical evidence gaps; metadata review only, no legal compatibility assertion",
     "scope": "Metadata and evidence gaps only; no legal or SPDX compatibility assertion",
     "missing_go_evidence": [
       {
