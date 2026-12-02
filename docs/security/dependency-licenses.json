@@ -19,11 +19,11 @@
     },
     {
       "path": "packages/mcp/package.json",
-      "sha256": "3c4523eb29d0d41f54e818ddab049c0d20bdc7063268e0ba3a7a5a7ec61b7e46"
+      "sha256": "0457b1de8c353bb8c2567c88b9ff5bb76f62938082d7cd443466e0fef081187c"
     },
     {
       "path": "packages/mcp/package-lock.json",
-      "sha256": "042e06ec29424b9875b3cb68aa4647ab8ab57212fc4b98e399da14e2bb0a6eef"
+      "sha256": "75441efe55b564539ceb0f5936203ceb613c140acfd098cd7f3992ebe94caeff"
     },
     {
       "path": "scripts/package.json",
@@ -4439,7 +4439,7 @@
       "declared_license": "AGPL-3.0-only",
       "resolved": null,
       "integrity": null,
-      "metadata_sha256": "68d4205dc8a257135306c098e55cf4048a1547b92ad091e0fbe4a28839510afb"
+      "metadata_sha256": "7cfe560b04156b767cde8af2f17ace22367dfb7803851522fa755953ce504b9b"
     },
     {
       "source": "packages/mcp/package-lock.json",
@@ -4495,11 +4495,11 @@
       "source": "packages/mcp/package-lock.json",
       "location": "node_modules/@eslint/config-array",
       "name": "@eslint/config-array",
-      "version": "0.23.6",
+      "version": "0.23.7",
       "declared_license": "Apache-2.0",
-      "resolved": "https://registry.npmjs.org/@eslint/config-array/-/config-array-0.23.6.tgz",
-      "integrity": "sha512-WrTH7nioI9QPY4NZGnsywmecswJdgeq4BCM76qok9VgjTO29ZgUzUvcuJLVPYVQM4uDbaPBU0M33R9DIxI8X3w==",
-      "metadata_sha256": "b203f1d1f5b2e1f5a80a9e0ab7b976088ad297d3d7b2aceeadb8af6b346585f9"
+      "resolved": "https://registry.npmjs.org/@eslint/config-array/-/config-array-0.23.7.tgz",
+      "integrity": "sha512-Ix1tmZjA7/OmE7ROAfORe83hVnqlDzLpZVHFjHQt5mvLm1U03qMexpaxKqFIL362QV32SoPaZqmKQr3tdqFY2w==",
+      "metadata_sha256": "890fcaa683fc4d31aa4043a587775670aac5d7ae7884b5d1fb2af83da5f53a1d"
     },
     {
       "source": "packages/mcp/package-lock.json",
@@ -4765,11 +4765,11 @@
       "source": "packages/mcp/package-lock.json",
       "location": "node_modules/brace-expansion",
       "name": "brace-expansion",
-      "version": "5.0.12",
+      "version": "5.1.2",
       "declared_license": "MIT",
-      "resolved": "https://registry.npmjs.org/brace-expansion/-/brace-expansion-5.0.12.tgz",
-      "integrity": "sha512-YovQ3rzhaLMIrDjNDMkNS01tea93qhEhG5xy8f6+R0l+dw3Ki+5sCoIoI942iuLZTHWogWktgwVDhU09iNEimQ==",
-      "metadata_sha256": "ac747276a12b0103a7ffc52a515157270591faa4509214282689c6d51700a2af"
+      "resolved": "https://registry.npmjs.org/brace-expansion/-/brace-expansion-5.1.2.tgz",
+      "integrity": "sha512-ELhY3JEerIBbhgW+rh0/8glkZAaMqn1x3BAvp3yTULSEGozMK/5PT6WTdBgsdvJqwwmv7MAQNOydfYbvK1Vgfw==",
+      "metadata_sha256": "38fa5951fc918a3ff91b3f39e30be6f722c15f52712dcdbaeae37dbaea8277de"
     },
     {
       "source": "packages/mcp/package-lock.json",
@@ -4985,11 +4985,11 @@
       "source": "packages/mcp/package-lock.json",
       "location": "node_modules/eslint",
       "name": "eslint",
-      "version": "10.15.0",
+      "version": "10.16.0",
       "declared_license": "MIT",
-      "resolved": "https://registry.npmjs.org/eslint/-/eslint-10.15.0.tgz",
-      "integrity": "sha512-+5Wg4p+ze3sG1WErYgUO/3H1IQIfFBymVUA0Fo/XTeBOLS6UQIUekpSJ8sdRkn7O7wjh84b55w/roqavH2aScg==",
-      "metadata_sha256": "f273553995215088a6982d88fd9e0d33e2b8d379da53445b5dcee80321a42aef"
+      "resolved": "https://registry.npmjs.org/eslint/-/eslint-10.16.0.tgz",
+      "integrity": "sha512-Xu3PRLG/wCaZWZ20gkExUcNqL2mWWsXTR+Lln3Sof4Y9WuA678fH9hrlQ8B6UNwbTnsKdDdBYOd2jxtycXVTGQ==",
+      "metadata_sha256": "0ca515654b8170f459935c58c000b32ddf78b54f9719533ae7d05fd5f22aa04c"
     },
     {
       "source": "packages/mcp/package-lock.json",
@@ -5595,11 +5595,11 @@
       "source": "packages/mcp/package-lock.json",
       "location": "node_modules/minimatch",
       "name": "minimatch",
-      "version": "11.0.8",
+      "version": "11.0.10",
       "declared_license": "BlueOak-1.0.0",
-      "resolved": "https://registry.npmjs.org/minimatch/-/minimatch-11.0.8.tgz",
-      "integrity": "sha512-nFQuYSTVrGvysVBps5Ih+0BdnYFN/Cj3C816r6+p7yK+FHrVLGE4O4N9AFwykrlNlvM2HYt+Rad1Uiro6h88Ig==",
-      "metadata_sha256": "b99a844224c319a2f4c44454ef4a8b9d0e70c12ca3d79d18ffc202269cb30955"
+      "resolved": "https://registry.npmjs.org/minimatch/-/minimatch-11.0.10.tgz",
+      "integrity": "sha512-L3/cjhQ5E6lft0VCp/2mO3Ic74RnutKy3rz7iGwp/6w1hKcO262g2rbfacFyw6eBig5OdI0nu5PpuA0/WQs9Tw==",
+      "metadata_sha256": "670dc47f07143f8f0915f9436327f60a290d298e5b497dfdcee7cc5417274604"
     },
     {
       "source": "packages/mcp/package-lock.json",
@@ -6025,11 +6025,11 @@
       "source": "packages/mcp/package-lock.json",
       "location": "node_modules/undici",
       "name": "undici",
-      "version": "8.13.1",
+      "version": "8.14.0",
       "declared_license": "MIT",
-      "resolved": "https://registry.npmjs.org/undici/-/undici-8.13.1.tgz",
-      "integrity": "sha512-Kt7EaPjh0s93lJH/PmW3d5rhkcpUa6fS3jqZ7+YGxNd9L7Xy/i827xe4C2uhhq+pJebM4tQOl5AgHmW11G5Skg==",
-      "metadata_sha256": "df0f31ab177b7ef9fd7285efb66c15c6b917f476c9271e64842039db8387121e"
+      "resolved": "https://registry.npmjs.org/undici/-/undici-8.14.0.tgz",
+      "integrity": "sha512-MqM6wqORYo0jb1WFUwFKZTFWFz6VeBMPj9op5Hq+RvlrQjISQCyLEfx5+/iqOLWC/LL1HliJ5t0NP1BgYpXeVQ==",
+      "metadata_sha256": "aad0877ab269d4f4b81a2de8ffb07d97d3aeea5c6f8954751afd2854e1ab38aa"
     },
     {
       "source": "packages/mcp/package-lock.json",
@@ -8207,7 +8207,7 @@
   },
   "review": {
     "status": "metadata-reviewed",
-    "reviewer": "Codex maintainer: reviewed release 0.2.80 npm, Go and native dependency identities, declared licenses and available evidence; preserved the 38 exact historical evidence gaps; metadata review only, no legal compatibility assertion",
+    "reviewer": "Codex maintainer: reviewed untagged post-0.2.80 npm dependency identities and unchanged declared licenses; preserved prior Go/native evidence and all 38 exact historical gaps; metadata review only, no legal compatibility assertion",
     "scope": "Metadata and evidence gaps only; no legal or SPDX compatibility assertion",
     "missing_go_evidence": [
       {
