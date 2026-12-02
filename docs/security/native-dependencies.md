@@ -140,6 +140,16 @@ Use a fresh vulnerability database for pre-push scans and retain its metadata
 alongside the exact image identity. A still-valid cached database can predate
 new advisories and is not evidence of parity with CI's fresh scan.
 
+The untagged post-0.2.80 maintenance refresh enforces BusyBox, `busybox-binsh`
+and `ssl_client` at `1.37.0-r32` or newer for
+[CVE-2026-140044](https://security.alpinelinux.org/vuln/CVE-2026-140044).
+It also raises `libcrypto3` and `libssl3` to `3.5.10-r0` or newer for
+[CVE-2026-107494](https://security.alpinelinux.org/vuln/CVE-2026-107494).
+Explicit package floors invalidate cached vulnerable runtime layers and are
+installed before returning to UID101. BusyBox's HTTP daemon is not the gateway's
+web server; these package matches alone do not prove exploitable application
+paths. Verify the actual package versions and scan the exact rebuilt image.
+
 The post-0.2.74 maintenance patch retains nginx's stable 1.30.6 base and adds
 explicit `curl>=8.23.0-r0` and `libcurl>=8.23.0-r0` floors for
 [CVE-2026-92392](https://curl.se/docs/CVE-2026-92392.html). Both packages must
