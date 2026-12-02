@@ -11,11 +11,11 @@
   "sources": [
     {
       "path": "frontend/package.json",
-      "sha256": "38a5b7b24c86f263852294511a4f3608997d1b1fc7e46f398172cdcda4ecb795"
+      "sha256": "4acca704d04d5769bfa2ea82beccb1f7e4833167b598056f0395aded5b09ca1b"
     },
     {
       "path": "frontend/package-lock.json",
-      "sha256": "a65e315f4b77ba5ae31947e44625776cb262a23024b9c97321fa4fa68023ebee"
+      "sha256": "7565fcb04e06608466803e34d4b6eb24a91205626be9dc00ba86a2b149cb8ea2"
     },
     {
       "path": "packages/mcp/package.json",
@@ -59,7 +59,7 @@
       "declared_license": "AGPL-3.0-only",
       "resolved": null,
       "integrity": null,
-      "metadata_sha256": "ee46d05c73e0f6d18fb34c310a9f701f7533f3118489d642e24d97e38316e7c6"
+      "metadata_sha256": "ed908b35494a7607582432e091e9781646c32e919fcaa269fd420aacb26eed1f"
     },
     {
       "source": "frontend/package-lock.json",
@@ -675,21 +675,21 @@
       "source": "frontend/package-lock.json",
       "location": "node_modules/@eslint/config-array",
       "name": "@eslint/config-array",
-      "version": "0.23.6",
+      "version": "0.23.7",
       "declared_license": "Apache-2.0",
-      "resolved": "https://registry.npmjs.org/@eslint/config-array/-/config-array-0.23.6.tgz",
-      "integrity": "sha512-WrTH7nioI9QPY4NZGnsywmecswJdgeq4BCM76qok9VgjTO29ZgUzUvcuJLVPYVQM4uDbaPBU0M33R9DIxI8X3w==",
-      "metadata_sha256": "b203f1d1f5b2e1f5a80a9e0ab7b976088ad297d3d7b2aceeadb8af6b346585f9"
+      "resolved": "https://registry.npmjs.org/@eslint/config-array/-/config-array-0.23.7.tgz",
+      "integrity": "sha512-Ix1tmZjA7/OmE7ROAfORe83hVnqlDzLpZVHFjHQt5mvLm1U03qMexpaxKqFIL362QV32SoPaZqmKQr3tdqFY2w==",
+      "metadata_sha256": "890fcaa683fc4d31aa4043a587775670aac5d7ae7884b5d1fb2af83da5f53a1d"
     },
     {
       "source": "frontend/package-lock.json",
       "location": "node_modules/@eslint/config-array/node_modules/minimatch",
       "name": "minimatch",
-      "version": "11.0.8",
+      "version": "11.0.10",
       "declared_license": "BlueOak-1.0.0",
-      "resolved": "https://registry.npmjs.org/minimatch/-/minimatch-11.0.8.tgz",
-      "integrity": "sha512-nFQuYSTVrGvysVBps5Ih+0BdnYFN/Cj3C816r6+p7yK+FHrVLGE4O4N9AFwykrlNlvM2HYt+Rad1Uiro6h88Ig==",
-      "metadata_sha256": "b99a844224c319a2f4c44454ef4a8b9d0e70c12ca3d79d18ffc202269cb30955"
+      "resolved": "https://registry.npmjs.org/minimatch/-/minimatch-11.0.10.tgz",
+      "integrity": "sha512-L3/cjhQ5E6lft0VCp/2mO3Ic74RnutKy3rz7iGwp/6w1hKcO262g2rbfacFyw6eBig5OdI0nu5PpuA0/WQs9Tw==",
+      "metadata_sha256": "670dc47f07143f8f0915f9436327f60a290d298e5b497dfdcee7cc5417274604"
     },
     {
       "source": "frontend/package-lock.json",
@@ -2525,11 +2525,11 @@
       "source": "frontend/package-lock.json",
       "location": "node_modules/eslint",
       "name": "eslint",
-      "version": "10.15.0",
+      "version": "10.16.0",
       "declared_license": "MIT",
-      "resolved": "https://registry.npmjs.org/eslint/-/eslint-10.15.0.tgz",
-      "integrity": "sha512-+5Wg4p+ze3sG1WErYgUO/3H1IQIfFBymVUA0Fo/XTeBOLS6UQIUekpSJ8sdRkn7O7wjh84b55w/roqavH2aScg==",
-      "metadata_sha256": "f273553995215088a6982d88fd9e0d33e2b8d379da53445b5dcee80321a42aef"
+      "resolved": "https://registry.npmjs.org/eslint/-/eslint-10.16.0.tgz",
+      "integrity": "sha512-Xu3PRLG/wCaZWZ20gkExUcNqL2mWWsXTR+Lln3Sof4Y9WuA678fH9hrlQ8B6UNwbTnsKdDdBYOd2jxtycXVTGQ==",
+      "metadata_sha256": "0ca515654b8170f459935c58c000b32ddf78b54f9719533ae7d05fd5f22aa04c"
     },
     {
       "source": "frontend/package-lock.json",
@@ -3395,11 +3395,11 @@
       "source": "frontend/package-lock.json",
       "location": "node_modules/lucide-react",
       "name": "lucide-react",
-      "version": "1.82.0",
+      "version": "1.83.0",
       "declared_license": "ISC",
-      "resolved": "https://registry.npmjs.org/lucide-react/-/lucide-react-1.82.0.tgz",
-      "integrity": "sha512-6jSApJxVZnyOGO5q7ygxiaVmzt87OtkfzpU5aD14ph32W78hBtmwEkVj2ehGyhfEynSM6TEEnFhPq24QhSOz6g==",
-      "metadata_sha256": "7380a31e55b9e6caabefa213db605cfe7031940b6a4385ec7aea7433f049f202"
+      "resolved": "https://registry.npmjs.org/lucide-react/-/lucide-react-1.83.0.tgz",
+      "integrity": "sha512-bYosQeQphbbNtdWT4DvY1/wlen2CcsZEQI/pMykcQ8twiu+T7m7cY7s8hOTJiMEAs3nUxCkeCxTe4ohczS5jhA==",
+      "metadata_sha256": "4449f2db1f0f4abb934e6c061bc4bc10c91c4c501f8dfe23c098520960f195f1"
     },
     {
       "source": "frontend/package-lock.json",
