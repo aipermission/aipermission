@@ -1,5 +1,12 @@
 # Dependency License Metadata Inventory
 
+The untagged post-0.2.80 maintenance refresh records MCP Undici 8.14.0 and
+development-only ESLint 10.16.0 with unchanged MIT declarations, plus the
+compatible lint-tooling lockfile dependencies. Exact registry identities are
+reviewed; existing Go/native evidence and the 38 historical gaps are preserved.
+This source update does not replace the published 0.2.80 npm package or assert
+legal compatibility or vulnerability clearance.
+
 The untagged post-0.2.79 maintenance refresh records Kafka kmsg 1.15.1 with
 named BSD license evidence. Existing Go source checksums, patched MSSQL driver
 identity, native evidence and the 38 acknowledged historical gaps are preserved.
