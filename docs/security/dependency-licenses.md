@@ -7,6 +7,11 @@ reviewed; existing Go/native evidence and the 38 historical gaps are preserved.
 This source update does not replace the published 0.2.80 npm package or assert
 legal compatibility or vulnerability clearance.
 
+The same batch records frontend Lucide 1.83.0 (ISC), development-only
+ESLint 10.16.0 (MIT) and their compatible lint-tooling dependency metadata.
+React peer compatibility, existing icon imports and unchanged lint rules are
+verified separately; no permission, connector or database contract changes.
+
 The untagged post-0.2.79 maintenance refresh records Kafka kmsg 1.15.1 with
 named BSD license evidence. Existing Go source checksums, patched MSSQL driver
 identity, native evidence and the 38 acknowledged historical gaps are preserved.
