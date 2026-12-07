@@ -35,11 +35,11 @@
     },
     {
       "path": "backend/go.mod",
-      "sha256": "61a785e9004771ccd60afe861a2dac5550e52651ef48e1f318d4a1089217f96f"
+      "sha256": "70bc46555f8cb338b3a165cfff0d86163887d1ce16011a9f0fe29161c87f307e"
     },
     {
       "path": "backend/go.sum",
-      "sha256": "b38d69914527dbf45067e109b50b6645fe18b7f16df514d0b1485d41e2b92828"
+      "sha256": "483296f933c66df276ccacf3c35ca9094f94ae03074e90144c51aa29ce2f06b0"
     },
     {
       "path": "docs/security/native-dependencies.json",
@@ -6253,7 +6253,7 @@
       },
       {
         "Path": "golang.org/x/net",
-        "Version": "v0.62.0"
+        "Version": "v0.63.0"
       },
       {
         "Path": "golang.org/x/oauth2",
@@ -7676,22 +7676,22 @@
     },
     {
       "module": "golang.org/x/net",
-      "version": "v0.62.0",
+      "version": "v0.63.0",
       "checksums": {
-        "module": "h1:18ELalfM5+XNRwzM2nYqXsZQ9ByS1uhj2O/U7+5jqRY=",
-        "go_mod": "h1:WgDCOTH8iwtB66T4/GfI94AHo/hhdb7Hah9NDseQfiI="
+        "module": "h1:HCoTmNh9EpD1PpK8gBNFY4gcTY4N+KQEO8ylfIKqFJ0=",
+        "go_mod": "h1:15JLg3IX1bLjHK264EZQEbIpTiR/KVLuo9CTRWd0pig="
       },
       "requirement": "direct",
       "evidence": {
         "status": "files-recorded",
         "files": [
           {
-            "path": "golang.org/x/net@v0.62.0/LICENSE",
+            "path": "golang.org/x/net@v0.63.0/LICENSE",
             "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad",
             "bytes": 1453
           },
           {
-            "path": "golang.org/x/net@v0.62.0/PATENTS",
+            "path": "golang.org/x/net@v0.63.0/PATENTS",
             "sha256": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc",
             "bytes": 1303
           }
@@ -8207,7 +8207,7 @@
   },
   "review": {
     "status": "metadata-reviewed",
-    "reviewer": "Codex maintainer: reviewed untagged post-0.2.80 npm dependency identities and unchanged declared licenses; preserved prior Go/native evidence and all 38 exact historical gaps; metadata review only, no legal compatibility assertion",
+    "reviewer": "Codex maintainer: reviewed December 2026 untagged dependency identities and named x/net evidence; retained patched driver checksums, native evidence and all 38 exact historical gaps; metadata only, not legal compatibility",
     "scope": "Metadata and evidence gaps only; no legal or SPDX compatibility assertion",
     "missing_go_evidence": [
       {
