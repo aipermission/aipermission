@@ -6,6 +6,10 @@ upstream checksum proof and all 38 exact historical evidence gaps. This
 metadata review does not replace the published 0.2.80 artifacts or assert
 legal compatibility; protocol and security qualification remain separate.
 
+The MCP development refresh records Globals 17.15.0 and Prettier 3.10.2 with
+unchanged MIT declarations and exact registry integrity. Runtime dependencies,
+supported Node.js floors and published npm artifacts are unchanged.
+
 The untagged post-0.2.80 maintenance refresh records MCP Undici 8.14.0 and
 development-only ESLint 10.16.0 with unchanged MIT declarations, plus the
 compatible lint-tooling lockfile dependencies. Exact registry identities are
