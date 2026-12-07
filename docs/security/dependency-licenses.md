@@ -17,6 +17,11 @@ The accessibility plugin replaces its minimatch 10 dependency with picomatch
 4.0.7 (MIT); no override or quality-floor relaxation is used. Sanitizer and
 Monaco replacement regressions remain required, separately from metadata review.
 
+The frontend's separate ESLint matcher copy is also refreshed to minimatch
+11.0.10 for [GHSA-3924-r96c-gp9w](https://github.com/advisories/GHSA-3924-r96c-gp9w).
+Its existing compatible range and BlueOak-1.0.0 declaration are retained;
+this development-only lock update does not change application permissions.
+
 The untagged post-0.2.80 maintenance refresh records MCP Undici 8.14.0 and
 development-only ESLint 10.16.0 with unchanged MIT declarations, plus the
 compatible lint-tooling lockfile dependencies. Exact registry identities are
