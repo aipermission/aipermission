@@ -10,6 +10,13 @@ The MCP development refresh records Globals 17.15.0 and Prettier 3.10.2 with
 unchanged MIT declarations and exact registry integrity. Runtime dependencies,
 supported Node.js floors and published npm artifacts are unchanged.
 
+The frontend refresh records DOMPurify 3.5.1 (MPL-2.0 OR Apache-2.0), Lucide
+1.87.0 (ISC), Tailwind Merge 3.7.3, user-event 14.6.14, Globals 17.15.0,
+Prettier 3.10.2 and jsx-a11y-x 0.2.1 (MIT), and Playwright 1.65.2 (Apache-2.0).
+The accessibility plugin replaces its minimatch 10 dependency with picomatch
+4.0.7 (MIT); no override or quality-floor relaxation is used. Sanitizer and
+Monaco replacement regressions remain required, separately from metadata review.
+
 The untagged post-0.2.80 maintenance refresh records MCP Undici 8.14.0 and
 development-only ESLint 10.16.0 with unchanged MIT declarations, plus the
 compatible lint-tooling lockfile dependencies. Exact registry identities are
