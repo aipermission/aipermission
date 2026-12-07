@@ -47,7 +47,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
-          node-version: 24.22.3
+          node-version: 24.23.0
           registry-url: https://registry.npmjs.org
           cache: npm
           cache-dependency-path: packages/mcp/package-lock.json

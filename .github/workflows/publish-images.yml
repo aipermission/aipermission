@@ -28,7 +28,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
-          node-version: 24.22.3
+          node-version: 24.23.0
       - name: Install release verification dependencies
         run: npm ci --prefix scripts --workspaces=false
       - name: Verify tagged source and required checks
