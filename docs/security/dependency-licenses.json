@@ -23,7 +23,7 @@
     },
     {
       "path": "packages/mcp/package-lock.json",
-      "sha256": "75441efe55b564539ceb0f5936203ceb613c140acfd098cd7f3992ebe94caeff"
+      "sha256": "bce42dcfb9748a19a438c612d0c4b1829a44aac2cc74aa2523721c877d3dbecd"
     },
     {
       "path": "scripts/package.json",
@@ -5285,11 +5285,11 @@
       "source": "packages/mcp/package-lock.json",
       "location": "node_modules/globals",
       "name": "globals",
-      "version": "17.14.0",
+      "version": "17.15.0",
       "declared_license": "MIT",
-      "resolved": "https://registry.npmjs.org/globals/-/globals-17.14.0.tgz",
-      "integrity": "sha512-UtdkTVyAJePQv0J2M9Xe4L0ruNSDV314XiIJsADI2Zf40bcdAonE/D/OhAU8AT99oij9mhLByb+NvA3QWZYgCg==",
-      "metadata_sha256": "55339ef888314093722bd6199982c5b16b0b895575c5658924004b4eeeeaf646"
+      "resolved": "https://registry.npmjs.org/globals/-/globals-17.15.0.tgz",
+      "integrity": "sha512-OyBOdPnzu9B2lFpums9/4wcyNHx4haAxY2X5PgO9LqCvXJgKYMMr/1y4TU7om/vTy4eYqRsVes1ZTJEJYKap8Q==",
+      "metadata_sha256": "df5dc9d76cd0e3d18870a9dcaf1808791fd212c977da3301b046e5ec5a06e4de"
     },
     {
       "source": "packages/mcp/package-lock.json",
@@ -5765,11 +5765,11 @@
       "source": "packages/mcp/package-lock.json",
       "location": "node_modules/prettier",
       "name": "prettier",
-      "version": "3.10.1",
+      "version": "3.10.2",
       "declared_license": "MIT",
-      "resolved": "https://registry.npmjs.org/prettier/-/prettier-3.10.1.tgz",
-      "integrity": "sha512-70vp3ZUYoPlFbF9uiTdXHUUCGEIp7d4+6p+8DYbkm2jP7x/3i/paXVF6dopSI3zd/CEitrZN1rc4i85xWmmXlg==",
-      "metadata_sha256": "606726f18e23df670e69ed2cae2a23c134a40f19434fad90d5b10e4e8264234f"
+      "resolved": "https://registry.npmjs.org/prettier/-/prettier-3.10.2.tgz",
+      "integrity": "sha512-VQGIFOC0JNYLvfT57+Tre9wvgpc1Njx0JcnTDwRD6IFQGPTfPMghvi2A7gSwa/I0emKTK4KpBIN4mWYHyCDNDQ==",
+      "metadata_sha256": "b1624988df6b5da01f5615e9f0a2d306d88b891623132b2733466758170da5c5"
     },
     {
       "source": "packages/mcp/package-lock.json",
