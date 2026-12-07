@@ -65,7 +65,7 @@ access. `npm test` also exercises the packaged stdio
 bridge on exactly Node.js 22.23.5 in Linux x64 CI using a checksum-pinned official
 archive. This smoke verifies protocol dispatch and withheld-response handling,
 not every operating system or Node minor version. Use a maintained Node release
-for normal operation. Node.js 24.22.3 is recommended. After updating Node,
+for normal operation. Node.js 24.23.0 is recommended. After updating Node,
 restart the AI client so its MCP child processes inherit the updated executable;
 upgrading the npm package alone does not replace an already running Node process.
 These runtime floors include the
