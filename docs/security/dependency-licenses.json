@@ -11,11 +11,11 @@
   "sources": [
     {
       "path": "frontend/package.json",
-      "sha256": "4acca704d04d5769bfa2ea82beccb1f7e4833167b598056f0395aded5b09ca1b"
+      "sha256": "68d27350e9c9cfa688f0dac4e4b49a57b510a4447ed358677bdc569b01f2e0be"
     },
     {
       "path": "frontend/package-lock.json",
-      "sha256": "7565fcb04e06608466803e34d4b6eb24a91205626be9dc00ba86a2b149cb8ea2"
+      "sha256": "a8e91fa52353d616da08c230689528bee7463557d16f0ef9d77cd7f532086ae8"
     },
     {
       "path": "packages/mcp/package.json",
@@ -59,7 +59,7 @@
       "declared_license": "AGPL-3.0-only",
       "resolved": null,
       "integrity": null,
-      "metadata_sha256": "ed908b35494a7607582432e091e9781646c32e919fcaa269fd420aacb26eed1f"
+      "metadata_sha256": "8c15bd8b2f13462f1e1deb132e93b70f72b366a8984f077737098298f372a765"
     },
     {
       "source": "frontend/package-lock.json",
@@ -885,11 +885,11 @@
       "source": "frontend/package-lock.json",
       "location": "node_modules/@playwright/test",
       "name": "@playwright/test",
-      "version": "1.65.1",
+      "version": "1.65.2",
       "declared_license": "Apache-2.0",
-      "resolved": "https://registry.npmjs.org/@playwright/test/-/test-1.65.1.tgz",
-      "integrity": "sha512-y+NCIRm2LvY4slUVWvGh1nujJ8RF/hEisIsq2mtUPgdQC4L701bq5hZGMhrpeXjACvwvO9tj5dJqhvM6TP9lbw==",
-      "metadata_sha256": "46f5cf50e58241adefbb256ddff846248d0422b197ce1afc7b66def07f36386e"
+      "resolved": "https://registry.npmjs.org/@playwright/test/-/test-1.65.2.tgz",
+      "integrity": "sha512-YCNiTHPXCL7V3SOXfjAW27WcmwhqtInvsSbz8by1nRKZ7n6/GGgZfXtEx2ALLs+yUpiMptPFCT9V4HskTVw8Tg==",
+      "metadata_sha256": "b8eada430d74302841161eff806de037cddfd7816f9e7d13d8211dd3f9847c39"
     },
     {
       "source": "frontend/package-lock.json",
@@ -1665,11 +1665,11 @@
       "source": "frontend/package-lock.json",
       "location": "node_modules/@testing-library/user-event",
       "name": "@testing-library/user-event",
-      "version": "14.6.13",
+      "version": "14.6.14",
       "declared_license": "MIT",
-      "resolved": "https://registry.npmjs.org/@testing-library/user-event/-/user-event-14.6.13.tgz",
-      "integrity": "sha512-2LVZGptuB5un1Cu/u31o9adkCwbsUTMp4B4p04xupI7uobvTIpgKidSdShqZiReo/mQmvR9xjgdgTgge4oAbYA==",
-      "metadata_sha256": "86231dea75e58fa50514e4c6bdc7e1e4345c797c940cc86d1ce81d56101dc3de"
+      "resolved": "https://registry.npmjs.org/@testing-library/user-event/-/user-event-14.6.14.tgz",
+      "integrity": "sha512-N2IuJHrFLa4uEpVzOqMjwoFJ26PLjbEZnX+8ogaDKRcKyKGb5WviZW4IZ1zOQZJzIZGpB0ESkG4QTjJ4ViiYtA==",
+      "metadata_sha256": "1a4b0fa33047cf41965f34624416679148188ae67ed4cf24e50ba95351200d58"
     },
     {
       "source": "frontend/package-lock.json",
@@ -2445,11 +2445,11 @@
       "source": "frontend/package-lock.json",
       "location": "node_modules/dompurify",
       "name": "dompurify",
-      "version": "3.5.0",
+      "version": "3.5.1",
       "declared_license": "(MPL-2.0 OR Apache-2.0)",
-      "resolved": "https://registry.npmjs.org/dompurify/-/dompurify-3.5.0.tgz",
-      "integrity": "sha512-LYC0ZkE8P1V42JsRYTwMdme/2ET8SpOc5AA2eOFjP/IadvRd2fwiT4TVz5vkfy0XUx12aS2UaRkTnfVPNOv9vw==",
-      "metadata_sha256": "4e487ebfde7036430f96d2c9ffb987e29ad246aaed8c0b2e14e8a144f754ae29"
+      "resolved": "https://registry.npmjs.org/dompurify/-/dompurify-3.5.1.tgz",
+      "integrity": "sha512-9fRTM0QJhaSDzR2y4Ym59AW3J3wvNIsQrFQmDilCsExEA/Daks2t5UXh75tE38PB7v8S2/3+JP1UT89Zo9YvEg==",
+      "metadata_sha256": "171ecec93cb7668806653597952091c52df9b5f5ccf5659ccdbf386a68e53178"
     },
     {
       "source": "frontend/package-lock.json",
@@ -2535,11 +2535,11 @@
       "source": "frontend/package-lock.json",
       "location": "node_modules/eslint-plugin-jsx-a11y-x",
       "name": "eslint-plugin-jsx-a11y-x",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "declared_license": "MIT",
-      "resolved": "https://registry.npmjs.org/eslint-plugin-jsx-a11y-x/-/eslint-plugin-jsx-a11y-x-0.2.0.tgz",
-      "integrity": "sha512-O/VpKt2G38VCMlBgGCH8eJGWXM05z892zGKeuPfPATMPLDZOWeVtKS8SBt98ElaeFRKcJEv2bELub+Llo3m9zw==",
-      "metadata_sha256": "021405f7327d37bd8b5f87ba42dd571ebe627992f5a4725bb613e18af733a595"
+      "resolved": "https://registry.npmjs.org/eslint-plugin-jsx-a11y-x/-/eslint-plugin-jsx-a11y-x-0.2.1.tgz",
+      "integrity": "sha512-BEYPTnldFy53uuEMVoaHlWou9BvC9ygFcFw3TXC5/0gFkXjNBvGW0R2KL89FoeUEo0I3nLK07fBoux73dKjAgg==",
+      "metadata_sha256": "17e6dba1b25ab3688b6259c82039146f8e3899b84cc5cf1a4947da04fb252955"
     },
     {
       "source": "frontend/package-lock.json",
@@ -2795,11 +2795,11 @@
       "source": "frontend/package-lock.json",
       "location": "node_modules/globals",
       "name": "globals",
-      "version": "17.14.0",
+      "version": "17.15.0",
       "declared_license": "MIT",
-      "resolved": "https://registry.npmjs.org/globals/-/globals-17.14.0.tgz",
-      "integrity": "sha512-UtdkTVyAJePQv0J2M9Xe4L0ruNSDV314XiIJsADI2Zf40bcdAonE/D/OhAU8AT99oij9mhLByb+NvA3QWZYgCg==",
-      "metadata_sha256": "55339ef888314093722bd6199982c5b16b0b895575c5658924004b4eeeeaf646"
+      "resolved": "https://registry.npmjs.org/globals/-/globals-17.15.0.tgz",
+      "integrity": "sha512-OyBOdPnzu9B2lFpums9/4wcyNHx4haAxY2X5PgO9LqCvXJgKYMMr/1y4TU7om/vTy4eYqRsVes1ZTJEJYKap8Q==",
+      "metadata_sha256": "df5dc9d76cd0e3d18870a9dcaf1808791fd212c977da3301b046e5ec5a06e4de"
     },
     {
       "source": "frontend/package-lock.json",
@@ -3395,11 +3395,11 @@
       "source": "frontend/package-lock.json",
       "location": "node_modules/lucide-react",
       "name": "lucide-react",
-      "version": "1.83.0",
+      "version": "1.87.0",
       "declared_license": "ISC",
-      "resolved": "https://registry.npmjs.org/lucide-react/-/lucide-react-1.83.0.tgz",
-      "integrity": "sha512-bYosQeQphbbNtdWT4DvY1/wlen2CcsZEQI/pMykcQ8twiu+T7m7cY7s8hOTJiMEAs3nUxCkeCxTe4ohczS5jhA==",
-      "metadata_sha256": "4449f2db1f0f4abb934e6c061bc4bc10c91c4c501f8dfe23c098520960f195f1"
+      "resolved": "https://registry.npmjs.org/lucide-react/-/lucide-react-1.87.0.tgz",
+      "integrity": "sha512-SknCZh7z3kMrElgPqccejETuS8GQwm69UoISu9XyeyXZIXdVUmrBukvbfAsy81JwrrojoiyZmnYRo/uzABIpFw==",
+      "metadata_sha256": "32214c580fdc8840844d792a7f6d6231a9859cf9e3f4d3f31d2945136feb4116"
     },
     {
       "source": "frontend/package-lock.json",
@@ -3470,16 +3470,6 @@
       "resolved": "https://registry.npmjs.org/min-indent/-/min-indent-1.0.1.tgz",
       "integrity": "sha512-I9jwMn07Sy/IwOj3zVkVik2JTvgpaykDZEigL6Rx6N9LbMywwUSMtxET+7lVoDLLd3O3IXwJwvuuns8UB/HeAg==",
       "metadata_sha256": "2d172a20fd060e17ccec15c0fb50ee56c221e4a3f5f94adf4081d51b931b245a"
-    },
-    {
-      "source": "frontend/package-lock.json",
-      "location": "node_modules/minimatch",
-      "name": "minimatch",
-      "version": "10.2.6",
-      "declared_license": "BlueOak-1.0.0",
-      "resolved": "https://registry.npmjs.org/minimatch/-/minimatch-10.2.6.tgz",
-      "integrity": "sha512-vpLQEs+VLCr1nU0BXS07maYoFwlDAH0gngQuuttxIwutDFEMHq2blX+8vpgxDdK3J1PwjCJiep77OitTZ4Ll1A==",
-      "metadata_sha256": "0a59778efc3c4a83f728bbd7c54aa415e4c48ac110001ea4715cbd95117c0df3"
     },
     {
       "source": "frontend/package-lock.json",
@@ -3665,31 +3655,31 @@
       "source": "frontend/package-lock.json",
       "location": "node_modules/picomatch",
       "name": "picomatch",
-      "version": "4.0.4",
+      "version": "4.0.7",
       "declared_license": "MIT",
-      "resolved": "https://registry.npmjs.org/picomatch/-/picomatch-4.0.4.tgz",
-      "integrity": "sha512-QP88BAKvMam/3NxH6vj2o21R6MjxZUAd6nlwAS/pnGvN9IVLocLHxGYIzFhg6fUQ+5th6P4dv4eW9jX3DSIj7A==",
-      "metadata_sha256": "fa6f663d4adbb0a98fa04500a7b6004b34e267159dc6db43251b029f3401908b"
+      "resolved": "https://registry.npmjs.org/picomatch/-/picomatch-4.0.7.tgz",
+      "integrity": "sha512-qcJu88Q2IWqJsDD529JKMdwGm/dvInW4HvQnRwiH9JtihJvzGOscDtHE3x1pBKeUOTysQ8kVmLnJ2kJu7yhcGA==",
+      "metadata_sha256": "99a1bb8bddde31dcd3e57271cc64ea405db84bb866d2d76dc48b5445e8d984c3"
     },
     {
       "source": "frontend/package-lock.json",
       "location": "node_modules/playwright",
       "name": "playwright",
-      "version": "1.65.1",
+      "version": "1.65.2",
       "declared_license": "Apache-2.0",
-      "resolved": "https://registry.npmjs.org/playwright/-/playwright-1.65.1.tgz",
-      "integrity": "sha512-vJ1FuoOrNwOKHUIVEvSt3jT1L+wjjDpwhwIstKtfvTh8XIG4FG4bIFuvNdMxi81LGfAhUgUZleVFaOLY4RIUUw==",
-      "metadata_sha256": "3ff04cd0773c21db88187e74729833db9ecb49a86447bf333dce03bdf992d038"
+      "resolved": "https://registry.npmjs.org/playwright/-/playwright-1.65.2.tgz",
+      "integrity": "sha512-Bfg9lfUnqknFzjWrvz2GMckl656TWYwDHiR+T8MQK1V+Sp1D+ODuxpcsnMQ31BYH+LBiKs6kXRMInesqO8F41w==",
+      "metadata_sha256": "6f41f76e3f42b18626d65ca6a9115b3c619299553e8522e253c212cf04fa4d25"
     },
     {
       "source": "frontend/package-lock.json",
       "location": "node_modules/playwright-core",
       "name": "playwright-core",
-      "version": "1.65.1",
+      "version": "1.65.2",
       "declared_license": "Apache-2.0",
-      "resolved": "https://registry.npmjs.org/playwright-core/-/playwright-core-1.65.1.tgz",
-      "integrity": "sha512-hqPpz7blSMPxWVdoeE1yiBSzXsKiVOd2k+kjCvmUywD2GPO2Dd9HfcWnq9NN0GHbNZDFgZ9JfBFr+X5/BLo0qw==",
-      "metadata_sha256": "fc1991f1618f395ea8473bdd86563706a332bafc497fc2e0802fce22be9a6d39"
+      "resolved": "https://registry.npmjs.org/playwright-core/-/playwright-core-1.65.2.tgz",
+      "integrity": "sha512-aHu9F46Mx5ha9iiB+VLZMUUtex3PBw4am9MHptc0IXaJhz++6YXsH96eEyThwCwMkIUiB8TdZcwXqnb3xKDzmA==",
+      "metadata_sha256": "db759e621000d26980a55be2bd1aff70b0a997de1d6e236b2715f37c380112be"
     },
     {
       "source": "frontend/package-lock.json",
@@ -3725,11 +3715,11 @@
       "source": "frontend/package-lock.json",
       "location": "node_modules/prettier",
       "name": "prettier",
-      "version": "3.10.1",
+      "version": "3.10.2",
       "declared_license": "MIT",
-      "resolved": "https://registry.npmjs.org/prettier/-/prettier-3.10.1.tgz",
-      "integrity": "sha512-70vp3ZUYoPlFbF9uiTdXHUUCGEIp7d4+6p+8DYbkm2jP7x/3i/paXVF6dopSI3zd/CEitrZN1rc4i85xWmmXlg==",
-      "metadata_sha256": "606726f18e23df670e69ed2cae2a23c134a40f19434fad90d5b10e4e8264234f"
+      "resolved": "https://registry.npmjs.org/prettier/-/prettier-3.10.2.tgz",
+      "integrity": "sha512-VQGIFOC0JNYLvfT57+Tre9wvgpc1Njx0JcnTDwRD6IFQGPTfPMghvi2A7gSwa/I0emKTK4KpBIN4mWYHyCDNDQ==",
+      "metadata_sha256": "b1624988df6b5da01f5615e9f0a2d306d88b891623132b2733466758170da5c5"
     },
     {
       "source": "frontend/package-lock.json",
@@ -4025,11 +4015,11 @@
       "source": "frontend/package-lock.json",
       "location": "node_modules/tailwind-merge",
       "name": "tailwind-merge",
-      "version": "3.7.1",
+      "version": "3.7.3",
       "declared_license": "MIT",
-      "resolved": "https://registry.npmjs.org/tailwind-merge/-/tailwind-merge-3.7.1.tgz",
-      "integrity": "sha512-v7y4BV4FUlO8exj/4M5UXKeoowDiuugVUg3tkMNIyOUCOHy5xp8+5aWQeXCtZ2491sUV1YPsVeM9EveZ6/xuZQ==",
-      "metadata_sha256": "752a21a68bd68d5f838cb520f9e0da8f9cc1f83e8379adca09d051102bc44c21"
+      "resolved": "https://registry.npmjs.org/tailwind-merge/-/tailwind-merge-3.7.3.tgz",
+      "integrity": "sha512-mso1nJGehpi+6B8vjy21KqSBRiH07O2gTohSaf7TjbNTYRtT8CHqKJ+6IykDEhfE8e1UpKX7Cx5WjL3QI7jbrQ==",
+      "metadata_sha256": "aa412b5d2ee01c90d6a05d043bb363880832e1d3bcbe5688a28351d5e14dd0b3"
     },
     {
       "source": "frontend/package-lock.json",
