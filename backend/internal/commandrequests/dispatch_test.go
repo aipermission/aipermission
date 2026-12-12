@@ -63,7 +63,7 @@ func TestBulkDispatchBoundaryAndLateReplies(t *testing.T) {
 			runtime.Sessions = callbackBulkSessions(func(context.Context, executionprincipal.Principal, int64, string) (console.ExecResult, error) {
 				sends++
 				cancel()
-				result := console.ExecResult{SessionID: 44, ExitCode: 0, Output: "known output"}
+				result := console.ExecResult{SessionID: 44, ExitCode: 0, OutputTruncated: true, Output: "known output"}
 				if variant == "known-failure" {
 					result.ExitCode = 17
 				}
@@ -100,7 +100,7 @@ func TestBulkDispatchBoundaryAndLateReplies(t *testing.T) {
 				if variant != "claim-failed" && (sends != 1 || completion.SessionID != 44) {
 					t.Fatalf("lost execution identity: sends=%d completion=%#v", sends, completion)
 				}
-				if variant == "known-success" && completion.Stdout != "known output" {
+				if variant == "known-success" && (completion.Stdout != "known output" || !completion.OutputTruncated) {
 					t.Fatal("shutdown discarded known output")
 				}
 				if variant == "known-failure" && (completion.ExitCode == nil || *completion.ExitCode != 17) {
@@ -123,7 +123,7 @@ func TestOnlyObservedCommandsPersistExitCodes(t *testing.T) {
 	for _, completion := range []Completion{
 		{Status: "error", Error: "connection failed"},
 		{Status: "canceled"}, unknownCommandCompletion(0, 0, ""),
-		observedCompletion(0, console.ExecResult{}), observedCompletion(0, console.ExecResult{ExitCode: 17}),
+		observedCompletion(0, console.ExecResult{OutputTruncated: true}), observedCompletion(0, console.ExecResult{ExitCode: 17}),
 	} {
 		id, err := store.Insert(t.Context(), testCommandCodec{}, projection, PreparedInsert{
 			insert: Insert{RuntimeID: runtimeID, Source: SourceManual, Command: "test", Status: "running"},
@@ -138,6 +138,9 @@ func TestOnlyObservedCommandsPersistExitCodes(t *testing.T) {
 		got, err := store.Get(t.Context(), id, 0, SourceManual)
 		if err != nil {
 			t.Fatal(err)
+		}
+		if got.OutputTruncated != completion.OutputTruncated {
+			t.Fatalf("truncation lost: %+v", got)
 		}
 		if (got.ExitCode == nil) != (completion.ExitCode == nil) || (got.ExitCode != nil && *got.ExitCode != *completion.ExitCode) {
 			t.Fatalf("exit code for %s: %+v", completion.Status, got)

@@ -107,3 +107,10 @@ func TestExecuteConsoleCommandReturnsConnectionError(t *testing.T) {
 		t.Fatal("command executed after connection failure")
 	}
 }
+
+func TestConsoleOutputReportsTruncatedTail(t *testing.T) {
+	output := ExecOutput(connectorapi.ConsoleExecResult{Output: "last line", OutputTruncated: true})
+	if output["output_truncated"] != true || output["stdout"] != "last line" {
+		t.Fatalf("truncated output: %v", output)
+	}
+}

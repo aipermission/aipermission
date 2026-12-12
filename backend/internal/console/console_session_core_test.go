@@ -20,11 +20,12 @@ func TestManagedConsoleSessionCommandResultParsing(t *testing.T) {
 		rawTranscript: "prompt\ncommand output\n__AIPERMISSION_EXIT_1:42\nnext prompt",
 	}
 
-	output, exitCode, completed, err := session.checkCommandResult(0, "__AIPERMISSION_EXIT_1")
+	observed, exitCode, completed, err := session.checkCommandResult(0, "__AIPERMISSION_EXIT_1")
+	output := observed.text
 	if err != nil {
 		t.Fatalf("check result: %v", err)
 	}
-	if !completed || exitCode != 42 || output != "prompt\ncommand output" {
+	if !completed || observed.truncated || exitCode != 42 || output != "prompt\ncommand output" {
 		t.Fatalf("unexpected result completed=%v exit=%d output=%q", completed, exitCode, output)
 	}
 }
@@ -35,7 +36,8 @@ func TestManagedConsoleSessionReportsClosedBeforeCommandMarker(t *testing.T) {
 		rawTranscript: "partial output",
 	}
 
-	output, _, completed, err := session.checkCommandResult(0, "missing")
+	observed, _, completed, err := session.checkCommandResult(0, "missing")
+	output := observed.text
 	if err == nil || completed || output != "partial output" {
 		t.Fatalf("expected closed error with partial output, completed=%v output=%q err=%v", completed, output, err)
 	}

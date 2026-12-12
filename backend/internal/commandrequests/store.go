@@ -141,22 +141,23 @@ func (s *Store) SetSession(ctx context.Context, projection Projection, id, sessi
 }
 
 type Completion struct {
-	ID        int64
-	Status    string
-	SessionID int64
-	Stdout    string
-	Stderr    string
-	ExitCode  *int
-	Error     string
+	ID              int64
+	Status          string
+	SessionID       int64
+	Stdout          string
+	Stderr          string
+	OutputTruncated bool
+	ExitCode        *int
+	Error           string
 }
 
 func (s *Store) Finish(ctx context.Context, projection Projection, completion Completion) error {
 	return s.withProjectionTransaction(ctx, projection, func(executor Executor) ([]int64, error) {
 		result, err := executor.ExecContext(ctx, `
 			UPDATE command_requests
-			SET status = ?, session_id = NULLIF(?, 0), stdout = ?, stderr = ?, exit_code = CASE WHEN ? IN ('outcome_unknown', 'canceled') THEN NULL ELSE ? END, error = ?, completed_at = ?
+			SET status = ?, session_id = NULLIF(?, 0), stdout = ?, stderr = ?, output_truncated = ?, exit_code = CASE WHEN ? IN ('outcome_unknown', 'canceled') THEN NULL ELSE ? END, error = ?, completed_at = ?
 			WHERE id = ? AND status = 'running'`,
-			completion.Status, completion.SessionID, completion.Stdout, completion.Stderr,
+			completion.Status, completion.SessionID, completion.Stdout, completion.Stderr, completion.OutputTruncated,
 			completion.Status, completion.ExitCode, completion.Error, timeformat.UTC(time.Now()), completion.ID,
 		)
 		if err != nil {

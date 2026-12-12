@@ -102,13 +102,14 @@ func (handle ConsoleSessionHandle) Valid() bool {
 }
 
 type ConsoleExecResult struct {
-	SessionID  int64
-	Generation int64
-	Command    string
-	Output     string
-	ExitCode   int
-	Running    bool
-	DurationMS int64
+	SessionID       int64
+	Generation      int64
+	Command         string
+	Output          string
+	OutputTruncated bool
+	ExitCode        int
+	Running         bool
+	DurationMS      int64
 }
 
 type ConsoleRecord struct {

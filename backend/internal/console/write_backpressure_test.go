@@ -197,7 +197,8 @@ func testConsoleLiveBackpressure(t *testing.T, slowPair, goodPair consoleBackpre
 	if slowPresent || !goodPresent {
 		t.Fatalf("wrong eviction: slow=%v healthy=%v", slowPresent, goodPresent)
 	}
-	outputText, exit, completed, err := session.checkCommandResult(0, "__AIPERMISSION_EXIT_7")
+	observed, exit, completed, err := session.checkCommandResult(0, "__AIPERMISSION_EXIT_7")
+	outputText := observed.text
 	if err != nil || !completed || exit != 0 || !strings.Contains(outputText, "fixture-output") {
 		t.Fatalf("runtime marker was not consumed: completed=%v exit=%d output_bytes=%d err=%v", completed, exit, len(outputText), err)
 	}

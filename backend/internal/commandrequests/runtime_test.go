@@ -124,7 +124,7 @@ func TestRuntimeRedactsTerminalResultsBeforePersistence(t *testing.T) {
 func TestRuntimeFinishesBackgroundCommandsAndInterruptsTimeouts(t *testing.T) {
 	database, runtimeID := commandRequestFixture(t)
 	projection := &testCommandProjection{}
-	sessions := &testActiveSessions{result: console.ExecResult{SessionID: 44, ExitCode: 0, Output: "done"}}
+	sessions := &testActiveSessions{result: console.ExecResult{SessionID: 44, ExitCode: 0, Output: "done", OutputTruncated: true}}
 	owner := newTestRuntime(t, database, sessions, projection)
 	id, err := owner.Insert(t.Context(), Insert{RuntimeID: runtimeID, Command: "sleep", Status: "running"})
 	if err != nil {
@@ -136,7 +136,7 @@ func TestRuntimeFinishesBackgroundCommandsAndInterruptsTimeouts(t *testing.T) {
 	}
 	owner.FinishActive(t.Context(), id, principal, console.SessionHandle{ID: 44, RuntimeID: runtimeID, Generation: 1})
 	item, err := NewStore(database).Get(t.Context(), id, 0, "")
-	if err != nil || item.Status != "completed" || item.Stdout != "done" {
+	if err != nil || item.Status != "completed" || item.Stdout != "done" || !item.OutputTruncated {
 		t.Fatalf("completed background request = %#v, %v", item, err)
 	}
 

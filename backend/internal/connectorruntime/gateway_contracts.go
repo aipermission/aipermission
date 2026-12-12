@@ -58,7 +58,7 @@ func coreSessionHandle(handle connectorapi.ConsoleSessionHandle) console.Session
 func gatewayExecResult(result console.ExecResult) connectorapi.ConsoleExecResult {
 	return connectorapi.ConsoleExecResult{
 		SessionID: result.SessionID, Generation: result.Generation, Command: result.Command,
-		Output: result.Output, ExitCode: result.ExitCode, Running: result.Running, DurationMS: result.DurationMS,
+		Output: result.Output, OutputTruncated: result.OutputTruncated, ExitCode: result.ExitCode, Running: result.Running, DurationMS: result.DurationMS,
 	}
 }
 
