@@ -2,6 +2,7 @@ package connectorports
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"testing"
 
@@ -72,6 +73,7 @@ func TestErrorMappingPreservesBoundarySemantics(t *testing.T) {
 		input error
 		want  error
 	}{
+		{input: errors.Join(sql.ErrNoRows), want: connectorapi.ErrLiveConsoleNotFound},
 		{input: console.ErrNotFound, want: connectorapi.ErrLiveConsoleNotFound},
 		{input: console.ErrSessionLimit, want: connectorapi.ErrLiveConsoleSessionLimit},
 		{input: console.ErrClientLimit, want: connectorapi.ErrLiveConsoleClientLimit},

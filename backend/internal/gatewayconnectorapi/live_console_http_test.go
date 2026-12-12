@@ -51,6 +51,7 @@ func TestEnvironmentErrorsUseConnectorNeutralPresentation(t *testing.T) {
 
 type fakeSessions struct {
 	items         []ConsoleRecord
+	getErr        error
 	created       ConsoleRecord
 	createRequest LiveConsoleCreateRequest
 	createErr     error
@@ -83,6 +84,9 @@ func (sessions *fakeSessions) Create(_ context.Context, request LiveConsoleCreat
 }
 
 func (sessions *fakeSessions) Get(context.Context, int64) (ConsoleRecord, error) {
+	if sessions.getErr != nil {
+		return ConsoleRecord{}, sessions.getErr
+	}
 	if len(sessions.items) == 0 {
 		return ConsoleRecord{}, ErrLiveConsoleNotFound
 	}
@@ -236,5 +240,19 @@ func TestAttachMapsInactiveSessionToConflict(t *testing.T) {
 	handlers.Attach(response, req)
 	if response.Code != http.StatusConflict || !strings.Contains(response.Body.String(), "closed") {
 		t.Fatalf("status=%d body=%s", response.Code, response.Body.String())
+	}
+}
+
+func TestGetDistinguishesMissingSessionFromStorageFailure(t *testing.T) {
+	for status, readErr := range map[int]error{404: errors.Join(ErrLiveConsoleNotFound), 500: errors.New("private storage failure")} {
+		runtime := testRuntime(t, &fakeSessions{getErr: readErr})
+		handlers := NewLiveConsoleHTTPHandlers(func(http.ResponseWriter) (*LiveConsoleHTTPRuntime, bool) { return runtime, true })
+		response := httptest.NewRecorder()
+		req := request(http.MethodGet, "/api/console/sessions/4", "")
+		req.SetPathValue("id", "4")
+		handlers.Get(response, req)
+		if response.Code != status || strings.Contains(response.Body.String(), "private storage") {
+			t.Fatalf("get error %d: %d %s", status, response.Code, response.Body)
+		}
 	}
 }
