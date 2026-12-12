@@ -22,7 +22,7 @@ func recordEnvelopeBoundaryMigration() migration {
 				return fmt.Errorf("validate connector action session handles: %w", err)
 			}
 			if partialSessionHandles > 0 {
-				return fmt.Errorf("connector_action_requests contains %d partial session handle(s); session_id and session_generation must both be null or both be set", partialSessionHandles)
+				return fmt.Errorf("%w: connector_action_requests contains %d partial session handle(s); session_id and session_generation must both be null or both be set", ErrMigrationPrerequisite, partialSessionHandles)
 			}
 			return nil
 		},

@@ -81,10 +81,7 @@ func (s *Service[T]) Import(ctx context.Context, input ImportInput) (Transition,
 	}
 	candidate, err := db.OpenEncryptedImportCandidate(tmpPath, input.Password)
 	if err != nil {
-		if message := db.UnsupportedSchemaMessage(err); message != "" {
-			return Transition{}, afterCredential(classify(ErrUnsupportedSchema, errors.New(message)))
-		}
-		return Transition{}, fmt.Errorf("%w: invalid database password or database file", ErrCredential)
+		return Transition{}, importOpenError(err)
 	}
 	if err := s.prepareImportCandidate(ctx, candidate, input.Mutate, gatewaySecret); err != nil {
 		if closeErr := closeImportCandidate(candidate); closeErr != nil {
@@ -179,6 +176,19 @@ func closeImportCandidate(database *sql.DB) error {
 		return fmt.Errorf("close import candidate: %w", err)
 	}
 	return nil
+}
+
+func importOpenError(err error) error {
+	if message := db.UnsupportedSchemaMessage(err); message != "" {
+		return afterCredential(classify(ErrUnsupportedSchema, errors.New(message)))
+	}
+	if errors.Is(err, db.ErrMigrationPrerequisite) {
+		return afterCredential(classify(ErrUnsupportedSchema, errors.New("backup requires migration repairs; resolve upgrade prerequisites in the source workspace and export a new copy")))
+	}
+	if db.IsUnreadableCiphertext(err) {
+		return fmt.Errorf("%w: invalid database password or database file", ErrCredential)
+	}
+	return err
 }
 
 func cleanupImportCandidate(path string) {

@@ -1607,6 +1607,11 @@ database_password=DATABASE_PASSWORD
 
 The multipart field name must be `sqlite`. JSON/base64 database import is not supported; use multipart so the backend can stream the uploaded file to a temporary encrypted import path.
 
+An unreadable encrypted file or incorrect password returns `400`. A readable
+backup that needs a newer gateway or a migration prerequisite resolved at
+the source returns `409` without charging a password failure. Local storage
+failures are server errors. A rejected import does not publish a database.
+
 The import body has a 30-second inactivity window, renewed as reads make
 progress. An upload may take longer overall while it continues transferring
 data. A stalled or canceled body is interrupted at the transport/body boundary
