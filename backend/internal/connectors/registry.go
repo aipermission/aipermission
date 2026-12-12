@@ -255,6 +255,7 @@ func equalActionDefinition(left ActionDefinition, right ActionDefinition) bool {
 		left.Category != right.Category ||
 		left.Risk != right.Risk ||
 		left.MaxInputBytes != right.MaxInputBytes ||
+		left.MaxUploadBytes != right.MaxUploadBytes ||
 		!reflect.DeepEqual(EffectiveRetryPolicy(left), EffectiveRetryPolicy(right)) ||
 		left.OutputHint.Format != right.OutputHint.Format ||
 		left.OutputHint.MaxRows != right.OutputHint.MaxRows ||
