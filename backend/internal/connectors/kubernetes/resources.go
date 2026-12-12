@@ -22,9 +22,12 @@ func kubeScopeFromProfile(profile connectors.CredentialProfileView) kubeScope {
 	if mode == "" {
 		mode = "all"
 	}
-	namespaces := splitLines(stringValue(profile.Public, "namespaces"))
-	scope := kubeScope{mode: mode, namespaces: namespaces, allowed: map[string]bool{}}
-	for _, namespace := range namespaces {
+	scope := kubeScope{mode: mode, allowed: map[string]bool{}}
+	for _, namespace := range splitLines(stringValue(profile.Public, "namespaces")) {
+		if scope.allowed[namespace] {
+			continue
+		}
+		scope.namespaces = append(scope.namespaces, namespace)
 		scope.allowed[namespace] = true
 	}
 	return scope

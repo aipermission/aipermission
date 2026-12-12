@@ -409,7 +409,9 @@ func ProfileAllowsNamespace(profile connectors.CredentialProfileView, namespace 
 }
 
 func (client *kubeClient) namespacesForQuery(namespace string) ([]string, bool, error) {
-	namespace = namespaceOrDefault(client.runtime.Target, namespace)
+	// A blank list filter means the entire profile scope, even on targets
+	// with a default for single-resource operations.
+	namespace = strings.TrimSpace(namespace)
 	if namespace != "" {
 		if err := client.scope.ensureNamespace(namespace); err != nil {
 			return nil, false, err

@@ -195,6 +195,36 @@ func TestExecuteActionRejectsUnsafeKubectlCommandBeforeTransport(t *testing.T) {
 	}
 }
 
+func TestListScopeIgnoresResourceDefaultAndDeduplicatesNamespaces(t *testing.T) {
+	const production = "command kubectl get pods -n 'production' -o json"
+	const staging = "command kubectl get pods -n 'staging' -o json"
+	const all = "command kubectl get pods -A -o json"
+	target := kubeTarget()
+	target.Config["default_namespace"] = "production"
+	for _, tc := range []struct {
+		scope, filter string
+		commands      []string
+	}{
+		{"selected", "", []string{staging, production}},
+		{"selected", "production", []string{production}},
+		{"all", "", []string{all}},
+		{"all", "staging", []string{staging}},
+	} {
+		profile := kubeProfile(tc.scope)
+		profile.Public["namespaces"] = "staging\nproduction\n staging "
+		transport := &fakeCommandTransport{results: map[string]connectors.CommandRunResult{
+			production: {Stdout: `{"items":[{"metadata":{"namespace":"production","name":"api"}}]}`},
+			staging:    {Stdout: `{"items":[{"metadata":{"namespace":"staging","name":"api"}}]}`},
+			all:        {Stdout: `{"items":[{"metadata":{"namespace":"other","name":"api"}}]}`},
+		}}
+		rt := connectors.RuntimeContext{Target: target, Profile: profile, Capabilities: fakeCapabilities{transport: transport}}
+		result, err := New().ExecuteAction(t.Context(), rt, connectors.PreparedAction{ActionName: ActionListPods, Payload: map[string]any{"namespace": tc.filter}})
+		if err != nil || strings.Join(transport.commands, ";") != strings.Join(tc.commands, ";") || result.Output.(map[string]any)["count"] != len(tc.commands) {
+			t.Fatalf("%+v got %v, %v: %v", tc, transport.commands, result.Output, err)
+		}
+	}
+}
+
 func TestListPodsUsesSelectedNamespaces(t *testing.T) {
 	transport := &fakeCommandTransport{
 		results: map[string]connectors.CommandRunResult{
