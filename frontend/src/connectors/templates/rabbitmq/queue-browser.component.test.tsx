@@ -13,6 +13,8 @@ function browser(overrides: Partial<RabbitBrowser> = {}): RabbitBrowser {
   return {
     activeSession: { active: true },
     bindings: [],
+    bindingStatus: "idle",
+    bindingScanLimited: false,
     messages: [],
     queueDetail: null,
     peekCount: 5,

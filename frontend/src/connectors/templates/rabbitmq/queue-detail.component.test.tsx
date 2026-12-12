@@ -1,10 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 import { apiGet } from "../../../lib/api";
 import type { ConnectorActionResponse, ConnectorApproval } from "../../../lib/gateway-contracts/security-contracts";
 import { mutationObservationQueue, mutationTestWorkspace, setupMutationRetryStorage } from "../../../test/connector-mutation-test-state";
-import { connectorApprovalFixture } from "../../../test/connector-action-fixtures";
+import { connectorActionFixture, connectorApprovalFixture } from "../../../test/connector-action-fixtures";
 import { runGuardedConnectorAction } from "../_shared/action-runner";
 import { connectorConsoleTheme } from "../_shared/console-theme";
 import { QueueDetail } from "./queue-detail";
@@ -110,6 +110,60 @@ it("renders queue detail and peeks messages using the operator's bounded count",
   const copy = screen.getByRole("button", { name: "JSON" });
   expect(copy).toBeEnabled();
   expect(copy).toHaveAttribute("title", "Copy queue JSON");
+});
+
+it.each([
+  { output: {}, summary: "Bindings unavailable", rows: [], scanLimited: false, status: "unavailable" },
+  {
+    output: { bindings: [{ routing_key: "jobs.ready" }], truncated: false, scan_limit_reached: true },
+    summary: "1 binding(s) shown (scan limit reached)",
+    rows: [{ routing_key: "jobs.ready" }],
+    scanLimited: true,
+    status: "partial",
+  },
+  {
+    output: { bindings: [null, { routing_key: "jobs.ready" }], truncated: false, scan_limit_reached: false },
+    summary: "1 binding(s) shown (partial)",
+    rows: [{ routing_key: "jobs.ready" }],
+    scanLimited: false,
+    status: "partial",
+  },
+  {
+    output: { bindings: [], truncated: false, scan_limit_reached: false },
+    summary: "0 binding(s)",
+    rows: [],
+    scanLimited: false,
+    status: "complete",
+  },
+])("shows and copies binding completeness: $summary", async ({ output, summary, rows, scanLimited, status }) => {
+  const user = userEvent.setup();
+  const original = vi.mocked(runGuardedConnectorAction).getMockImplementation()!;
+  let finish!: (_response: ConnectorActionResponse) => void;
+  const pending = new Promise<ConnectorActionResponse>((resolve) => {
+    finish = resolve;
+  });
+  vi.mocked(runGuardedConnectorAction).mockImplementation(async (options) => {
+    if (options.actionName === "list_bindings") return pending;
+    const response = await original(options);
+    return response && options.actionName === "get_queue" ? { ...response, output: { ...queues[0], state: "paused" } } : response;
+  });
+  render(<QueueWorkspace />);
+  await waitFor(() => expect(screen.getByRole("button", { name: "Publish" })).toBeEnabled());
+  await user.click(screen.getByRole("button", { name: "Select queue" }));
+  expect(await screen.findByText("Loading bindings")).toBeVisible();
+  expect(screen.getByText("paused")).toBeVisible();
+  await act(async () =>
+    finish(connectorActionFixture({ target_ref: "rabbitmq:1:1", connector_kind: "rabbitmq", action_name: "list_bindings", output })),
+  );
+  expect(screen.getByText(summary)).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "JSON" }));
+  expect(JSON.parse(await navigator.clipboard.readText())).toEqual({
+    queue: { ...queues[0], state: "paused" },
+    bindings: rows,
+    binding_status: status,
+    binding_scan_limit_reached: scanLimited,
+    messages: [],
+  });
 });
 
 it("publishes edited exchange, queue routing, properties and payload through the real form", async () => {
@@ -262,6 +316,36 @@ async function preparePublish(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole("option", { name: /jobs.ready/ }));
   await user.type(screen.getByRole("textbox", { name: "Publish payload" }), "Owned payload");
 }
+
+it.each([
+  { output: { routed: false }, warning: "RabbitMQ did not route this message to a queue. Draft retained." },
+  { output: null, warning: "Message routing could not be confirmed. Check the result before sending again." },
+])("retains the draft and displays the routing warning instead of success for $output", async ({ output, warning }) => {
+  const user = userEvent.setup();
+  const original = vi.mocked(runGuardedConnectorAction).getMockImplementation()!;
+  vi.mocked(runGuardedConnectorAction).mockImplementation(async (options) => {
+    if (options.actionName !== "publish_message") return original(options);
+    options.setState({ state: "idle", error: "", message: "Publish action completed." });
+    return connectorActionFixture({
+      target_ref: "rabbitmq:1:1",
+      connector_kind: "rabbitmq",
+      action_name: "publish_message",
+      retry_policy: { class: "non_idempotent", guidance: "Check routing before retrying." },
+      output,
+    });
+  });
+  render(<QueueWorkspace />);
+  await preparePublish(user);
+  const reads = vi.mocked(runGuardedConnectorAction).mock.calls.filter(([options]) => options.actionName === "list_queues").length;
+  await user.click(screen.getByRole("button", { name: "Publish message" }));
+  expect(await screen.findByText(warning)).toBeVisible();
+  expect(screen.queryByText("Publish action completed.")).not.toBeInTheDocument();
+  expect(screen.getByRole("textbox", { name: "Publish payload" })).toHaveValue("Owned payload");
+  expect(screen.getByRole("button", { name: "Publish message" })).toBeEnabled();
+  expect(vi.mocked(runGuardedConnectorAction).mock.calls.filter(([options]) => options.actionName === "list_queues")).toHaveLength(reads);
+  await user.click(screen.getByRole("button", { name: "Back to detail" }));
+  expect(screen.getByText(warning)).toBeVisible();
+});
 
 function expectPublishLocked() {
   for (const name of ["Publish exchange", "Publish properties JSON", "Publish payload"]) {
