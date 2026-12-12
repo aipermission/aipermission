@@ -396,6 +396,57 @@ func TestServicePrepareAllowsSensitiveInputOnlyInEncryptedApprovalPreview(t *tes
 	}
 }
 
+func TestRedisStaticLiteralsAreNotDynamicPayloads(t *testing.T) {
+	registry := connectors.NewRegistry()
+	if err := registry.Register(redisconnector.New()); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		key, name, value string
+		reject           bool
+	}{
+		{"k", "cache", "database", false},
+		{"k", "cache", "string", false},
+		{"string", "cache", "string", true},
+		{"k", "database", "database", true},
+	} {
+		target := connectors.TargetView{ID: 1, Ref: "redis:1:1", ConnectorKind: redisconnector.Kind, Name: tc.name}
+		profile := connectors.CredentialProfileView{ID: 1, TargetID: 1, ConnectorKind: redisconnector.Kind}
+		service := NewService(registry, &fakeResolver{target: target, profile: profile})
+		_, err := service.Prepare(t.Context(), PrepareRequest{TargetRef: target.Ref, ActionName: redisconnector.ActionSetString, Input: map[string]any{"key": tc.key, "value": tc.value}, Reason: "fixture"})
+		if (err != nil) != tc.reject || err != nil && !strings.Contains(err.Error(), "sensitive input") {
+			t.Fatalf("%+v: %v", tc, err)
+		}
+	}
+}
+
+func TestRedisNumericStringAndOptionalTTL(t *testing.T) {
+	registry := connectors.NewRegistry()
+	if err := registry.Register(redisconnector.New()); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		db    int
+		value string
+	}{{0, "0"}, {1, "1"}, {1023, "1023"}} {
+		target := connectors.TargetView{ID: 1, Ref: "redis:1:1", ConnectorKind: redisconnector.Kind, Name: "cache", Config: map[string]any{"database": tc.db}}
+		profile := connectors.CredentialProfileView{ID: 1, TargetID: 1, ConnectorKind: redisconnector.Kind}
+		service := NewService(registry, &fakeResolver{target: target, profile: profile})
+		for _, ttl := range []any{"omit", 0, 1, 31536000, nil, "", -1, 31536001} {
+			input := map[string]any{"key": "k", "value": tc.value}
+			if ttl != "omit" {
+				input["value"] = "fixture-value"
+				input["ttl_seconds"] = ttl
+			}
+			_, err := service.Prepare(t.Context(), PrepareRequest{TargetRef: target.Ref, ActionName: redisconnector.ActionSetString, Input: input, Reason: "fixture"})
+			invalid := ttl == nil || ttl == "" || ttl == -1 || ttl == 31536001
+			if (err != nil) != invalid || err != nil && !strings.Contains(err.Error(), "ttl_seconds") {
+				t.Fatalf("db=%d ttl=%#v: %v", tc.db, ttl, err)
+			}
+		}
+	}
+}
+
 func TestServicePrepareAcceptsBuiltInSensitiveWriteActions(t *testing.T) {
 	tests := []struct {
 		name      string

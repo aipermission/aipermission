@@ -110,17 +110,21 @@ type RuntimeActionContext struct {
 // ActionDefinition is the machine-readable action contract returned by a
 // connector.
 type ActionDefinition struct {
-	Name                 string      `json:"name"`
-	Label                string      `json:"label"`
-	Description          string      `json:"description"`
-	Category             string      `json:"category,omitempty"`
-	Risk                 RiskLevel   `json:"risk"`
-	InputSchema          Schema      `json:"input_schema"`
-	SensitiveInputFields []string    `json:"sensitive_input_fields,omitempty"`
-	OutputHint           OutputHint  `json:"output_hint,omitempty"`
-	RetryPolicy          RetryPolicy `json:"retry_policy"`
-	MaxInputBytes        int         `json:"max_input_bytes"`
-	MaxUploadBytes       int64       `json:"max_upload_bytes,omitempty"`
+	Name                 string    `json:"name"`
+	Label                string    `json:"label"`
+	Description          string    `json:"description"`
+	Category             string    `json:"category,omitempty"`
+	Risk                 RiskLevel `json:"risk"`
+	InputSchema          Schema    `json:"input_schema"`
+	SensitiveInputFields []string  `json:"sensitive_input_fields,omitempty"`
+	// Only fixed connector literals may be declared here, never user data.
+	// These do not exempt summaries, context values, or nested keys.
+	StaticTitles      []string    `json:"-"`
+	StaticContextKeys []string    `json:"-"`
+	OutputHint        OutputHint  `json:"output_hint,omitempty"`
+	RetryPolicy       RetryPolicy `json:"retry_policy"`
+	MaxInputBytes     int         `json:"max_input_bytes"`
+	MaxUploadBytes    int64       `json:"max_upload_bytes,omitempty"`
 }
 
 // ActionRequest is a side-effect-free request to prepare a target action.
