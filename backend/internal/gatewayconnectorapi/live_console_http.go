@@ -215,8 +215,12 @@ func (h *LiveConsoleHTTPHandlers) Get(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	item, err := runtime.Sessions.Get(r.Context(), id)
-	if err != nil {
+	if errors.Is(err, ErrLiveConsoleNotFound) {
 		httptransport.WriteError(w, http.StatusNotFound, "console session not found")
+		return
+	}
+	if err != nil {
+		httptransport.WriteInternalError(w)
 		return
 	}
 	httptransport.WriteJSON(w, http.StatusOK, item)

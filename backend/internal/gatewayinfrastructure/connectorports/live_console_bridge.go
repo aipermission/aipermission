@@ -2,6 +2,7 @@ package connectorports
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"net/http"
@@ -150,7 +151,7 @@ func mapError(err error) error {
 	switch {
 	case err == nil:
 		return nil
-	case errors.Is(err, console.ErrNotFound):
+	case errors.Is(err, console.ErrNotFound), errors.Is(err, sql.ErrNoRows):
 		return connectorapi.ErrLiveConsoleNotFound
 	case errors.Is(err, console.ErrSessionChanged):
 		return connectorapi.ErrLiveConsoleChanged
