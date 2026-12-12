@@ -1,6 +1,31 @@
 package mailschema
 
-import "testing"
+import (
+	"slices"
+	"testing"
+)
+
+func TestSMTPModesMatchProfileAuthentication(t *testing.T) {
+	want := map[string][]string{"password": {"disabled", "reuse_imap", "separate"}, "oauth2": {"disabled", "reuse_imap"}}
+	for _, profile := range Credentials() {
+		for _, field := range profile.Schema.Fields {
+			if field.Name != "smtp_auth_mode" {
+				continue
+			}
+			var modes []string
+			for _, option := range field.Options {
+				modes = append(modes, option.Value)
+			}
+			if !slices.Equal(modes, want[profile.Kind]) {
+				t.Fatalf("%s: %v", profile.Kind, modes)
+			}
+			delete(want, profile.Kind)
+		}
+	}
+	if len(want) != 0 {
+		t.Fatalf("missing SMTP modes: %v", want)
+	}
+}
 
 func TestCredentialVariantsSharePolicyButNeverMailboxPasswords(t *testing.T) {
 	schemas := Credentials()

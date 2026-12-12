@@ -1,7 +1,11 @@
 // Package mailschema owns the shared Mail profile field declarations.
 package mailschema
 
-import "github.com/aipermission/aipermission/backend/internal/connectors"
+import (
+	"slices"
+
+	"github.com/aipermission/aipermission/backend/internal/connectors"
+)
 
 func Credentials() []connectors.CredentialSchema {
 	password := passwordFields()
@@ -11,6 +15,9 @@ func Credentials() []connectors.CredentialSchema {
 		{Name: "oauth_client_secret", Label: "Google desktop application client secret", Type: connectors.FieldSecret, Secret: true},
 	}
 	for _, field := range password {
+		if field.Name == "smtp_auth_mode" {
+			field.Options = slices.DeleteFunc(slices.Clone(field.Options), func(option connectors.FieldOption) bool { return option.Value == "separate" })
+		}
 		if !field.Secret {
 			oauth = append(oauth, field)
 		}
