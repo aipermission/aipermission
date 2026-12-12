@@ -1656,7 +1656,7 @@
     "src/connectors/templates/mail/compose-dialog.tsx": {
       "statements": 82.25,
       "branches": 79.01,
-      "functions": 64.44,
+      "functions": 75.55,
       "lines": 84.54
     },
     "src/connectors/templates/mail/connection-settings.tsx": {

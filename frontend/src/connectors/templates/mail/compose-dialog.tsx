@@ -53,6 +53,7 @@ export function ComposeDialog({ draft, busy, error, onClose, onSubmit }: Compose
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy) return;
     const fields = {
       to: recipientList(form.to),
       cc: recipientList(form.cc),
@@ -77,69 +78,73 @@ export function ComposeDialog({ draft, busy, error, onClose, onSubmit }: Compose
       description="Review every recipient and the complete bounded body before submitting."
       onClose={onClose}
       closeOnOverlay={false}
+      closeDisabled={busy && !draft?.pendingRequestID}
       size="xl"
       bodyClassName="min-h-0 overflow-auto"
     >
-      <form className="grid gap-4" onSubmit={submit}>
-        <Notice tone="warn">
-          SMTP acceptance does not guarantee delivery. An unknown submission result must not be retried automatically.
-        </Notice>
-        <AddressField label="To" value={form.to} onChange={(value) => updateForm({ to: value })} required />
-        <div className="grid gap-3 sm:grid-cols-2">
-          <AddressField label="CC" value={form.cc} onChange={(value) => updateForm({ cc: value })} />
-          <AddressField label="BCC" value={form.bcc} onChange={(value) => updateForm({ bcc: value })} />
-        </div>
-        <Field>
-          Subject
-          <Input value={form.subject} onChange={(event) => updateForm({ subject: event.target.value })} required />
-        </Field>
-        <div className="inline-flex w-fit rounded-md border border-stone-300 p-1">
-          <Button
-            type="button"
-            variant={mode === "plain" ? "default" : "ghost"}
-            className="h-8"
-            onClick={() => {
-              setMode("plain");
-              setValidationError("");
-            }}
-          >
-            Plain text
-          </Button>
-          <Button type="button" variant={mode === "formatted" ? "default" : "ghost"} className="h-8" onClick={selectFormattedMode}>
-            Formatted
-          </Button>
-        </div>
-        {mode === "plain" ? (
+      <form onSubmit={submit}>
+        <fieldset className="grid min-w-0 gap-4" disabled={busy}>
+          <Notice tone="warn">
+            SMTP acceptance does not guarantee delivery. An unknown submission result must not be retried automatically.
+          </Notice>
+          <AddressField label="To" value={form.to} onChange={(value) => updateForm({ to: value })} required />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <AddressField label="CC" value={form.cc} onChange={(value) => updateForm({ cc: value })} />
+            <AddressField label="BCC" value={form.bcc} onChange={(value) => updateForm({ bcc: value })} />
+          </div>
           <Field>
-            Message
-            <Textarea
-              className="min-h-64 resize-y"
-              value={form.text_body}
-              onChange={(event) => updateForm({ text_body: event.target.value })}
-              required
-            />
+            Subject
+            <Input value={form.subject} onChange={(event) => updateForm({ subject: event.target.value })} required />
           </Field>
-        ) : (
-          <>
-            <RichTextEditor
-              value={form.html_body}
-              onChange={(html, text) => {
-                setFormattedFallback(text);
-                updateForm({ html_body: html, text_body: text });
+          <div className="inline-flex w-fit rounded-md border border-stone-300 p-1">
+            <Button
+              type="button"
+              variant={mode === "plain" ? "default" : "ghost"}
+              className="h-8"
+              onClick={() => {
+                setMode("plain");
+                setValidationError("");
               }}
-            />
+            >
+              Plain text
+            </Button>
+            <Button type="button" variant={mode === "formatted" ? "default" : "ghost"} className="h-8" onClick={selectFormattedMode}>
+              Formatted
+            </Button>
+          </div>
+          {mode === "plain" ? (
             <Field>
-              Plain-text fallback
-              <Textarea className="min-h-28 resize-y font-mono text-xs" value={form.text_body} readOnly />
-              <span className="text-xs font-normal text-stone-500">
-                This complete fallback is included in the approval preview and multipart message.
-              </span>
+              Message
+              <Textarea
+                className="min-h-64 resize-y"
+                value={form.text_body}
+                onChange={(event) => updateForm({ text_body: event.target.value })}
+                required
+              />
             </Field>
-          </>
-        )}
+          ) : (
+            <>
+              <RichTextEditor
+                disabled={busy}
+                value={form.html_body}
+                onChange={(html, text) => {
+                  setFormattedFallback(text);
+                  updateForm({ html_body: html, text_body: text });
+                }}
+              />
+              <Field>
+                Plain-text fallback
+                <Textarea className="min-h-28 resize-y font-mono text-xs" value={form.text_body} readOnly />
+                <span className="text-xs font-normal text-stone-500">
+                  This complete fallback is included in the approval preview and multipart message.
+                </span>
+              </Field>
+            </>
+          )}
+        </fieldset>
         {validationError || error ? <Notice tone="bad">{validationError || error}</Notice> : null}
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="outline" onClick={onClose}>
+        <div className="mt-4 flex justify-end gap-2">
+          <Button type="button" variant="outline" disabled={busy && !draft?.pendingRequestID} onClick={onClose}>
             Cancel
           </Button>
           <Button type="submit" disabled={busy || recipientList(form.to).length === 0 || !form.subject.trim() || !form.text_body.trim()}>
@@ -152,7 +157,15 @@ export function ComposeDialog({ draft, busy, error, onClose, onSubmit }: Compose
   );
 }
 
-function RichTextEditor({ value, onChange }: { value: string; onChange: (_html: string, _text: string) => void }) {
+function RichTextEditor({
+  value,
+  onChange,
+  disabled,
+}: {
+  disabled: boolean;
+  value: string;
+  onChange: (_html: string, _text: string) => void;
+}) {
   const labelID = useId();
   const descriptionID = useId();
   const editorRef = useRef<HTMLDivElement>(null);
@@ -268,7 +281,8 @@ function RichTextEditor({ value, onChange }: { value: string; onChange: (_html: 
         ) : null}
         <div
           ref={editorRef}
-          contentEditable
+          contentEditable={!disabled}
+          aria-readonly={disabled}
           suppressContentEditableWarning
           role="textbox"
           tabIndex={0}
@@ -276,8 +290,8 @@ function RichTextEditor({ value, onChange }: { value: string; onChange: (_html: 
           aria-labelledby={labelID}
           aria-describedby={descriptionID}
           className="min-h-64 whitespace-pre-wrap p-3 text-sm outline-none"
-          onInput={emitValue}
-          onPaste={pastePlainText}
+          onInput={disabled ? undefined : emitValue}
+          onPaste={disabled ? undefined : pastePlainText}
           onDrop={(event) => event.preventDefault()}
         />
       </div>

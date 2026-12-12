@@ -157,3 +157,52 @@ it("restores the saved link selection and handles Enter without submitting the d
     else Reflect.deleteProperty(document, "execCommand");
   }
 });
+
+it("freezes recipients and formatted content while submitting and preserves the draft on failure", async () => {
+  const onSubmit = vi.fn();
+  const draft = { open: true, reply: false, form: { to: "test@example.com", subject: "Sample", text_body: "Hello", html_body: "" } };
+  const form = (busy: boolean, error = "") => (
+    <ComposeDialog draft={draft} busy={busy} error={error} onClose={vi.fn()} onSubmit={onSubmit} />
+  );
+  const { rerender } = render(form(false));
+  await userEvent.click(screen.getByRole("button", { name: "Formatted" }));
+  rerender(form(true));
+  expect(screen.getByDisplayValue("test@example.com")).toBeDisabled();
+  expect(screen.getByDisplayValue("Sample")).toBeDisabled();
+  expect(screen.getByRole("textbox", { name: "Message" })).toHaveAttribute("contenteditable", "false");
+  fireEvent.submit(screen.getByDisplayValue("Sample").closest("form")!);
+  expect(onSubmit).not.toHaveBeenCalled();
+  rerender(form(false, "Not sent"));
+  expect(screen.getByDisplayValue("Sample")).toBeEnabled();
+  expect(screen.getByRole("textbox", { name: "Message" })).toHaveTextContent("Hello");
+});
+
+it("retains all edited recipient fields and plain text in the submitted draft", () => {
+  const onSubmit = vi.fn();
+  render(
+    <ComposeDialog
+      draft={{ open: true, reply: false, form: { to: "old@example.test", subject: "Status", text_body: "Old message" } }}
+      busy={false}
+      error=""
+      onClose={vi.fn()}
+      onSubmit={onSubmit}
+    />,
+  );
+  for (const [label, value] of [
+    ["To", "new@example.test"],
+    ["CC", "copy@example.test"],
+    ["BCC", "private@example.test"],
+    ["Message", "Updated message"],
+  ]) {
+    fireEvent.change(screen.getByRole("textbox", { name: label }), { target: { value } });
+  }
+  fireEvent.click(screen.getByRole("button", { name: "Send message" }));
+  expect(onSubmit).toHaveBeenCalledExactlyOnceWith({
+    to: ["new@example.test"],
+    cc: ["copy@example.test"],
+    bcc: ["private@example.test"],
+    subject: "Status",
+    text_body: "Updated message",
+    html_body: "",
+  });
+});
