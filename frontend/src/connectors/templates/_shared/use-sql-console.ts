@@ -171,7 +171,13 @@ export function useSQLConsole({ config, target, executionIdentity, approvals, se
     setSQL,
     maxRows,
     setMaxRows,
-    runState,
+    runState:
+      selectedID !== null && !selected && approvals?.state === "error" && runState.state === "idle" && !runState.error
+        ? {
+            state: "error",
+            error: `Activity refresh failed. Request #${selectedID} is not in the current list. Check History before running another query.`,
+          }
+        : runState,
     editorFocusTick,
     resultView,
     setResultView,
@@ -207,8 +213,7 @@ function sessionItems(items: SQLActivityItem[], session: SQLActivitySession, met
 
 function selectActivity(items: SQLActivityItem[], selectedID: number | string | null): SQLActivityItem | null {
   if (selectedID) {
-    const exact = items.find((item) => Number(item.id) === Number(selectedID));
-    if (exact) return exact;
+    return items.find((item) => String(item.id) === String(selectedID)) ?? null;
   }
   return items[0] || null;
 }

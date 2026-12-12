@@ -203,6 +203,30 @@ describe("useSQLConsole", () => {
     expect(result.current.runState).toEqual({ state: "idle", error: "" });
   });
 
+  it("never falls back to a different result after a failed or superseded activity refresh", async () => {
+    const first = {
+      id: 40,
+      created_at: "2026-09-07T12:01:00Z",
+      target_ref: "test-sql:1:1",
+      action_name: "query_readonly",
+      status: "completed" as const,
+    };
+    const { result, props, rerender } = renderConsole({ approvals: { state: "ready", data: [first] } });
+    await waitFor(() => expect(result.current.metadata.state).toBe("ready"));
+    expect(result.current.selected?.id).toBe(40);
+    act(() => result.current.setSQL("SELECT 2"));
+    await act(async () => result.current.runQuery());
+    expect(result.current.selected).toBeNull();
+    rerender({ ...props, approvals: { state: "error", data: [first] } });
+    expect(result.current.selected).toBeNull();
+    expect(result.current.runState.error).toContain("Request #41");
+    rerender({ ...props, approvals: { state: "ready", data: [{ ...first, id: 42 }, first] } });
+    expect(result.current.selected).toBeNull();
+    rerender({ ...props, approvals: { state: "ready", data: [first, { ...first, id: 41 }] } });
+    expect(result.current.selected?.id).toBe(41);
+    expect(result.current.runState.error).toBe("");
+  });
+
   it("reports activity refresh failure without calling a completed query failed", async () => {
     const onRefreshActivity = vi.fn().mockResolvedValue(undefined);
     const { result } = renderConsole({ onRefreshActivity });
@@ -217,6 +241,25 @@ describe("useSQLConsole", () => {
       state: "error",
       error: "Query completed, but activity refresh failed: activity unavailable",
     });
+  });
+
+  it("keeps a pending query authoritative when refreshing its activity fails", async () => {
+    const onRefreshActivity = vi.fn().mockResolvedValue(undefined);
+    const { result } = renderConsole({ onRefreshActivity });
+    await waitFor(() => expect(result.current.metadata.state).toBe("ready"));
+    await waitFor(() => expect(onRefreshActivity).toHaveBeenCalledOnce());
+    onRefreshActivity.mockRejectedValueOnce(new Error("Activity unavailable"));
+    post.mockClear().mockResolvedValueOnce({ status: "approval_pending", request_id: 42, display_text: "Operator approval required" });
+    act(() => result.current.setSQL("SELECT 1"));
+
+    await act(async () => result.current.runQuery());
+
+    expect(post).toHaveBeenCalledOnce();
+    expect(onRefreshActivity).toHaveBeenCalledTimes(2);
+    expect(result.current.runState).toEqual({ state: "idle", error: "Operator approval required" });
+    expect(result.current.selectedID).toBeNull();
+    expect(result.current.sql).toBe("SELECT 1");
+    expect(result.current.editorFocusTick).toBe(1);
   });
 
   it("handles non-Error query failures without rejecting the UI event", async () => {
