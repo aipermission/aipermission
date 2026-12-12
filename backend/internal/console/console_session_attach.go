@@ -17,7 +17,7 @@ func (m *Manager) Attach(w http.ResponseWriter, r *http.Request, principal execu
 	if session == nil {
 		record, err := m.Get(r.Context(), id)
 		if err != nil {
-			return ErrNotFound
+			return err
 		}
 		return InactiveError{Status: record.Status, Detail: record.Error}
 	}
@@ -25,6 +25,11 @@ func (m *Manager) Attach(w http.ResponseWriter, r *http.Request, principal execu
 		return err
 	}
 
+	slot, err := session.reserveClient()
+	if err != nil {
+		return err
+	}
+	defer slot.release()
 	ws, err := upgrade(w, r)
 	if err != nil {
 		return err
@@ -40,7 +45,7 @@ func (m *Manager) Attach(w http.ResponseWriter, r *http.Request, principal execu
 	if err := m.authorizeOperation(r.Context(), principal, session, OperationObserve, func() error {
 		var snapshotStatus, transcript string
 		var registerErr error
-		writeMu, snapshotStatus, transcript, registerErr = session.addClientWithSnapshot(ws)
+		writeMu, snapshotStatus, transcript, registerErr = slot.addClientWithSnapshot(ws)
 		if registerErr != nil {
 			return registerErr
 		}
@@ -50,12 +55,8 @@ func (m *Manager) Attach(w http.ResponseWriter, r *http.Request, principal execu
 		writeMu.Unlock()
 		return writeErr
 	}); err != nil {
-		if writeMu != nil {
-			session.removeClient(ws)
-		}
 		return err
 	}
-	defer session.removeClient(ws)
 	stopPing := make(chan struct{})
 	defer close(stopPing)
 	go keepPTYAlive(ws, writeMu, stopPing)
