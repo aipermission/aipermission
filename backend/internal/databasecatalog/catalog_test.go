@@ -1074,48 +1074,68 @@ func TestDeleteDatabaseRejectsSymlinkedArtifacts(t *testing.T) {
 	}
 }
 
-func TestDeleteDatabaseRollsBackWhenCompletionMarkerFails(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "marker.db")
-	for _, candidate := range []string{path, path + "-wal", path + "-shm"} {
-		if err := os.WriteFile(candidate, []byte("preserved"), 0o600); err != nil {
-			t.Fatal(err)
-		}
-	}
-	ops := defaultDatabaseDeleteOps()
-	ops.write = func(string, []byte, os.FileMode) error {
-		return errors.New("injected marker failure")
-	}
-	if err := deleteDatabaseWithOps(path, ops); err == nil || !strings.Contains(err.Error(), "injected marker failure") {
-		t.Fatalf("expected marker failure, got %v", err)
-	}
-	for _, candidate := range []string{path, path + "-wal", path + "-shm"} {
-		if !db.Exists(candidate) {
-			t.Fatalf("marker failure did not restore %q", candidate)
-		}
-	}
-}
-
-func TestDeleteDatabaseRollsBackWhenQuarantineDurabilityFails(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "sync.db")
-	if err := os.WriteFile(path, []byte("preserved"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	ops := defaultDatabaseDeleteOps()
-	ops.syncFile = func(syncPath string) error {
-		if strings.Contains(syncPath, databaseDeleteQuarantinePrefix) && filepath.Base(syncPath) != databaseDeleteCompleteMarker {
-			return errors.New("injected file sync failure")
-		}
-		return syncDatabaseDeletePath(syncPath)
-	}
-	if err := deleteDatabaseWithOps(path, ops); err == nil || !strings.Contains(err.Error(), "injected file sync failure") {
-		t.Fatalf("expected sync failure, got %v", err)
-	}
-	if !db.Exists(path) {
-		t.Fatal("sync failure did not restore the database")
-	}
-	quarantines, err := filepath.Glob(filepath.Join(filepath.Dir(path), databaseDeleteQuarantinePrefix+"*"))
-	if err != nil || len(quarantines) != 0 {
-		t.Fatalf("sync rollback left quarantine state: paths=%v err=%v", quarantines, err)
+func TestDeleteDatabaseRollsBackAtDurabilityBoundaries(t *testing.T) {
+	for _, test := range []struct {
+		name, file   string
+		write, moved bool
+	}{
+		{"manifest write", databaseDeleteManifestPendingFile, true, false},
+		{"manifest sync", databaseDeleteManifestPendingFile, false, false},
+		{"database sync", "source.db", false, true},
+		{"marker write", databaseDeleteCompleteMarker, true, true},
+		{"marker sync", databaseDeleteCompleteMarker, false, true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			root := t.TempDir()
+			path := filepath.Join(root, "source.db")
+			files := []string{path, path + "-wal", path + "-shm"}
+			for _, file := range files {
+				if err := os.WriteFile(file, []byte(file), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			injected := errors.New("injected " + test.name)
+			hits := 0
+			fail := func(candidate string) bool {
+				dir := filepath.Dir(candidate)
+				if filepath.Base(candidate) != test.file || !strings.HasPrefix(filepath.Base(dir), databaseDeleteQuarantinePrefix) {
+					return false
+				}
+				hits++
+				for _, file := range files {
+					_, err := os.Stat(file)
+					if (test.moved && !os.IsNotExist(err)) || (!test.moved && err != nil) {
+						t.Fatalf("wrong boundary for %s: %v", file, err)
+					}
+				}
+				return true
+			}
+			ops := defaultDatabaseDeleteOps()
+			write, syncFile := ops.write, ops.syncFile
+			ops.write = func(file string, data []byte, mode os.FileMode) error {
+				if test.write && fail(file) {
+					return injected
+				}
+				return write(file, data, mode)
+			}
+			ops.syncFile = func(file string) error {
+				if !test.write && fail(file) {
+					return injected
+				}
+				return syncFile(file)
+			}
+			if err := deleteDatabaseWithOps(path, ops); !errors.Is(err, injected) || hits != 1 {
+				t.Fatalf("boundary hits=%d err=%v", hits, err)
+			}
+			for _, file := range files {
+				if data, err := os.ReadFile(file); err != nil || string(data) != file {
+					t.Errorf("rollback lost %s: %v", file, err)
+				}
+			}
+			if entries, err := os.ReadDir(root); err != nil || len(entries) != len(files) {
+				t.Fatalf("unexpected artifacts after rollback: %v %v", entries, err)
+			}
+		})
 	}
 }
 
