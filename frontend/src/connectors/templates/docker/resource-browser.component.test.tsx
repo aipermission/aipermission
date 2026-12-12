@@ -7,7 +7,7 @@ import type { DockerResource, DockerResourceKind } from "./resource-types";
 const classes = { border: "border", muted: "muted", subtlePanel: "subtle", input: "input", rowHover: "hover", activeRow: "active" };
 
 it.each<[DockerResourceKind, DockerResource, string]>([
-  ["images", { id: "image-id", repository: "api", tag: "latest" }, "image-id"],
+  ["images", { id: "image-id", repository: "api", tag: "latest" }, JSON.stringify(["image-id", "api", "latest"])],
   ["networks", { id: "network-id", name: "apps" }, "network-id"],
   ["volumes", { name: "data" }, "data"],
 ])("selects %s resources by their own identity and preserves payloads", async (resourceView, resource, identity) => {
