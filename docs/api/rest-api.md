@@ -1072,7 +1072,10 @@ the open dialog asks for confirmation again and reuses the overwrite key.
 Every local UI transfer-start request requires an `idempotency_key` of at most
 128 bytes. Reuse one key only when retrying the exact same logical start after
 an uncertain or lost response. The gateway atomically binds the key to the
-normalized request and returns the original transfer or batch on replay; using
+normalized request and returns the original transfer or batch on replay.
+Replaying does not launch, resume, or cancel the original job. Only the
+creator hands the committed job to the workspace runner, even if the HTTP
+client disconnects after commit. Using
 that key with different paths, files, content, or overwrite behavior returns
 `409 Conflict`. Completed keys remain reserved for 30 days even when normal
 history retention removes the transfer record; a replay whose result has
