@@ -52,7 +52,7 @@ type Dependencies struct {
 	IsOwned               func(workspacelifecycle.Identity) bool
 	OnActivated, OnOpened func(Runtime)
 	Move                  func(string, string) error
-	Delete                func(string) error
+	Delete                func(string, string, string) error
 	ValidateNewPassword   func(context.Context, Runtime, string, string) error
 	Publish               func(string, string) error
 	GatewaySecret         func() string

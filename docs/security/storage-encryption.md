@@ -210,6 +210,15 @@ operation:
 - the backend verifies that password against the selected SQLCipher database
   before deleting the local file
 
+Once workers have stopped, deletion also claims recorded transfer files
+in the selected workspace's staging directory. The delete journal uses
+hard links to identify those exact files without copying their contents.
+Keep staging and databases on the same hard-link-capable filesystem;
+failure to pin a present file stops deletion before moving the database.
+Rollback leaves the original downloads intact. After commit, interrupted
+cleanup is retried during catalog recovery and skips replaced files.
+Locking alone does not delete downloads.
+
 This is local destructive cleanup only. It does not connect to connector
 targets, remove remote SSH `authorized_keys` lines, or revoke credentials
 outside the local database file.

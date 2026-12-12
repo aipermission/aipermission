@@ -456,6 +456,7 @@
     "internal/executionprincipal": 54,
     "internal/expirypolicy": 98,
     "internal/filetransfer": 66,
+    "internal/filetransfer/transferstorage": 90,
     "internal/gatewayaccess": 60,
     "internal/gatewayaccess/httpowner": 75,
     "internal/gatewayconnectoractions": 26,

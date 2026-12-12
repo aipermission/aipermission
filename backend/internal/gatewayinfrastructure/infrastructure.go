@@ -100,7 +100,7 @@ type WorkspaceDependencies struct {
 	Close                 func(*WorkspaceHandle) error
 	OnActivated, OnOpened func(*WorkspaceHandle)
 	Move                  func(string, string) error
-	Delete                func(string) error
+	Delete                func(string, string, string) error
 	Publish               func(string, string) error
 	GatewaySecret         func() string
 }

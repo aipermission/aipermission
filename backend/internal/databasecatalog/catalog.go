@@ -15,6 +15,7 @@ import (
 
 	"github.com/aipermission/aipermission/backend/internal/databaseownership"
 	"github.com/aipermission/aipermission/backend/internal/db"
+	"github.com/aipermission/aipermission/backend/internal/filetransfer/transferstorage"
 )
 
 var ErrDatabaseExists = errors.New("database name already exists")
@@ -276,6 +277,12 @@ func MoveDatabase(currentPath string, targetPath string) error {
 }
 
 func DeleteDatabase(path string) error {
+	return DeleteWorkspaceDatabase(path, "", "")
+}
+
+// DeleteWorkspaceDatabase includes the workspace's staged transfers when
+// a data path is supplied. Plain artifact cleanup must not claim transfers.
+func DeleteWorkspaceDatabase(path, dataPath, password string) error {
 	databaseRecoveryMu.Lock()
 	defer databaseRecoveryMu.Unlock()
 	if _, err := checkedDatabasePath(path); err != nil {
@@ -297,7 +304,14 @@ func DeleteDatabase(path string) error {
 		return err
 	}
 	defer ownership.Close()
-	return deleteDatabaseWithOps(path, defaultDatabaseDeleteOps())
+	ops := defaultDatabaseDeleteOps()
+	if dataPath != "" {
+		ops.transfers, err = transferstorage.Collect(path, dataPath, password)
+		if err != nil {
+			return fmt.Errorf("inspect workspace transfer storage: %w", err)
+		}
+	}
+	return deleteDatabaseWithOps(path, ops)
 }
 
 func databaseDeletePendingForPath(parent, path string) (bool, error) {
@@ -329,6 +343,7 @@ type quarantinedDatabaseFile struct {
 }
 
 type databaseDeleteOps struct {
+	transfers *transferstorage.Deletion
 	lstat     func(string) (os.FileInfo, error)
 	readDir   func(string) ([]os.DirEntry, error)
 	mkdir     func(string, os.FileMode) error
@@ -385,6 +400,11 @@ func deleteDatabaseWithOps(path string, ops databaseDeleteOps) error {
 		return fmt.Errorf("sync database delete quarantine creation: %w", err)
 	}
 	if err := writeDatabaseDeleteManifest(quarantineDir, existing, ops); err != nil {
+		_ = ops.removeAll(quarantineDir)
+		_ = ops.syncDir(parentDir)
+		return err
+	}
+	if err := ops.transfers.Stage(quarantineDir); err != nil {
 		_ = ops.removeAll(quarantineDir)
 		_ = ops.syncDir(parentDir)
 		return err
@@ -629,6 +649,11 @@ func databaseDeleteRecoveryCandidates(dir, quarantineDir string) ([]quarantinedD
 		if !databaseCatalogEntryIsRegular(file) {
 			return nil, "", false, fmt.Errorf("database delete quarantine contains an unexpected artifact")
 		}
+		// Rollback cleanup can lose its manifest before the last hard links.
+		// Uncommitted receipts are never primary files to restore or unlink.
+		if transferstorage.IsReceipt(file.Name()) {
+			continue
+		}
 		names = append(names, file.Name())
 	}
 	return databaseDeleteCandidatesFromNames(dir, quarantineDir, names, "", false)
@@ -646,7 +671,7 @@ func validateDatabaseDeleteManifestDirectory(quarantineDir string, names []strin
 		return fmt.Errorf("inspect database delete manifest directory: %w", err)
 	}
 	for _, entry := range entries {
-		if _, ok := allowed[entry.Name()]; !ok || !databaseCatalogEntryIsRegular(entry) {
+		if _, ok := allowed[entry.Name()]; (!ok && !transferstorage.IsReceipt(entry.Name())) || !databaseCatalogEntryIsRegular(entry) {
 			return fmt.Errorf("database delete quarantine contains an unexpected artifact")
 		}
 	}
@@ -768,6 +793,9 @@ func removeCompletedDatabaseDeleteQuarantine(parent, quarantine string, ops data
 	for _, entry := range entries {
 		if entry.Name() == databaseDeleteCompleteMarker {
 			continue
+		}
+		if err := transferstorage.FinishDeletion(parent, quarantine, entry.Name(), ops.syncDir); err != nil {
+			return fmt.Errorf("finish workspace transfer cleanup: %w", err)
 		}
 		if err := ops.remove(filepath.Join(quarantine, entry.Name())); err != nil {
 			return fmt.Errorf("remove completed database delete artifact %q: %w", entry.Name(), err)

@@ -197,7 +197,7 @@ func ReadWorkspaceUUID(ctx context.Context, db *sql.DB) (string, error) {
 	return value, nil
 }
 
-func EnsureUIRetryIdentity(ctx context.Context, db *sql.DB) (string, error) {
+func ReadUIRetryIdentity(ctx context.Context, db *sql.DB) (string, error) {
 	var value string
 	err := db.QueryRowContext(ctx, `SELECT value FROM settings WHERE key = ?`, uiRetryIdentitySetting).Scan(&value)
 	if err == nil && strings.TrimSpace(value) != "" {
@@ -205,6 +205,14 @@ func EnsureUIRetryIdentity(ctx context.Context, db *sql.DB) (string, error) {
 	}
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return "", fmt.Errorf("read UI retry identity: %w", err)
+	}
+	return "", nil
+}
+
+func EnsureUIRetryIdentity(ctx context.Context, db *sql.DB) (string, error) {
+	value, err := ReadUIRetryIdentity(ctx, db)
+	if err != nil || value != "" {
+		return value, err
 	}
 	return RotateUIRetryIdentity(ctx, db)
 }

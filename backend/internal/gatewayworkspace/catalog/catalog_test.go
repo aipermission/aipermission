@@ -23,7 +23,7 @@ func TestCatalogFileOperationsDelegateToOwnedImplementations(t *testing.T) {
 	if err := Move(target, source); err != nil {
 		t.Fatal(err)
 	}
-	if err := Delete(source); err != nil {
+	if err := Delete(source, "", ""); err != nil {
 		t.Fatal(err)
 	}
 	if LooksPlaintext(source) {

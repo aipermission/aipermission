@@ -61,6 +61,7 @@ func (h *Handlers) Delete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	transition, err := h.dependencies.Lifecycle.DeleteCurrent(r.Context(), strings.TrimSpace(request.ConfirmName), request.CurrentPassword)
+	h.invalidateDetached(w, err)
 	if !h.handleMutationResult(w, attempt, err, "invalid current database password") {
 		return
 	}

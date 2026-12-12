@@ -131,7 +131,7 @@ type Dependencies struct {
 	IsOwned               func(Identity) bool
 	OnActivated, OnOpened func(*Runtime)
 	Move                  func(string, string) error
-	Delete                func(string) error
+	Delete                func(string, string, string) error
 	ValidateNewPassword   func(context.Context, *Runtime, string, string) error
 	Publish               func(string, string) error
 	GatewaySecret         func() string
@@ -369,7 +369,9 @@ func (component *Component) Close(runtime *Runtime, resolveActions func() (Actio
 func (component *Component) Move(currentPath, targetPath string) error {
 	return catalog.Move(currentPath, targetPath)
 }
-func (component *Component) Delete(path string) error { return catalog.Delete(path) }
+func (component *Component) Delete(path, dataPath, password string) error {
+	return catalog.Delete(path, dataPath, password)
+}
 func (component *Component) Publish(sourcePath, targetPath string) error {
 	return catalog.Publish(sourcePath, targetPath)
 }
