@@ -98,9 +98,9 @@ export function S3UploadDialog({
   const darkTextClass = theme === "light" ? "" : "text-stone-200";
   const fileMode = value.mode !== "text";
   const canUpload = fileMode
-    ? value.files.some((item) => normalizeObjectKey(item.key))
+    ? value.files.length > 0 && value.files.every((item) => normalizeObjectKey(item.key))
     : Boolean(normalizeObjectKey(value.textKey) && value.textContent);
-  const uploadCount = fileMode ? value.files.filter((item) => normalizeObjectKey(item.key)).length : canUpload ? 1 : 0;
+  const uploadCount = fileMode ? value.files.length : canUpload ? 1 : 0;
   return (
     <Dialog
       open={value.open}
@@ -138,7 +138,7 @@ export function S3UploadDialog({
               Create text object
             </button>
           </div>
-          <div className={`grid gap-3 rounded-lg border p-3 ${borderClass} ${subtlePanelClass}`}>
+          <fieldset disabled={value.pending} className={`grid min-w-0 gap-3 rounded-lg border p-3 ${borderClass} ${subtlePanelClass}`}>
             {fileMode ? (
               <>
                 <Field className={darkTextClass}>
@@ -201,7 +201,7 @@ export function S3UploadDialog({
               />
               overwrite existing objects
             </label>
-          </div>
+          </fieldset>
         </section>
         <section className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)_auto] gap-3">
           <div>

@@ -68,7 +68,7 @@ export function useS3Upload({ scopeKey, active, prefix, runAction, refreshObject
   async function uploadObjects(event: Pick<FormEvent<HTMLFormElement>, "preventDefault">) {
     event.preventDefault();
     if (!active || uploadDialog.pending) return;
-    const preparedFiles = uploadDialog.files.map((item) => ({ ...item, key: normalizeObjectKey(item.key) })).filter((item) => item.key);
+    const preparedFiles = uploadDialog.files.map((item) => ({ ...item, key: normalizeObjectKey(item.key) }));
     const textKey = normalizeObjectKey(uploadDialog.textKey);
     const fileMode = uploadDialog.mode !== "text";
     const includeText = Boolean(uploadDialog.mode === "text" && textKey && uploadDialog.textContent);
@@ -161,6 +161,7 @@ function uploadValidationError({
   includeText: boolean;
 }) {
   if (fileMode && preparedFiles.length === 0) return "Choose one or more files to upload.";
+  if (fileMode && preparedFiles.some((item) => !item.key)) return "Enter an object key for every file.";
   if (fileMode && preparedFiles.some((item) => item.file.size > maxInlineUploadBytes)) {
     return "Choose files no larger than 16 MiB.";
   }
