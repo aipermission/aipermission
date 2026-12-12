@@ -109,6 +109,29 @@ it("does not clear a new workspace draft when an old workspace publish completes
   expect(rendered.result.current.publish.payload).toBe("new workspace draft");
 });
 
+it("distinguishes unavailable, limited, partial and complete binding lists across selections", async () => {
+  const { result } = renderBrowser();
+  await waitFor(() => expect(result.current.queues).toHaveLength(2));
+  for (const [limit, truncated, count, status] of [
+    [false, false, -1, "unavailable"],
+    [true, false, 0, "partial"],
+    [false, true, 250, "partial"],
+    [false, false, 250, "complete"],
+    [false, false, 0, "complete"],
+  ] as const) {
+    mockedRunner.mockImplementation(async ({ actionName, input }) => {
+      if (actionName !== "list_bindings") return responseFor(actionName, input);
+      if (count < 0) throw new Error("bindings failed");
+      return actionResponse({ bindings: Array.from({ length: count }, () => ({})), scan_limit_reached: limit, truncated });
+    });
+    await act(async () => result.current.selectQueue("jobs.ready"));
+    expect(result.current.queueDetail?.name).toBe("jobs.ready");
+    expect(result.current.bindingStatus).toBe(status);
+    expect(result.current.bindingScanLimited).toBe(limit);
+    expect(result.current.bindings).toHaveLength(Math.max(0, count));
+  }
+});
+
 it("keeps malformed remote identities out of the queue workspace", async () => {
   mockedRunner.mockImplementation(async ({ actionName }) =>
     actionResponse(actionName === "list_queues" ? { queues: [null, { name: {} }, { name: "valid", state: [] }] } : { name: {} }),
@@ -294,6 +317,40 @@ it("does not commit detail from a superseded RabbitMQ queue selection", async ()
   expect(result.current.queueDetail).toBeNull();
   await act(async () => details.get("jobs.failed")!(actionResponse({ name: "jobs.failed" })));
   await waitFor(() => expect(result.current.queueDetail?.name).toBe("jobs.failed"));
+});
+
+it.each(["completed", "rejected"])("ignores a superseded binding request when it is %s", async (outcome) => {
+  let finish!: ActionResolver;
+  let reject!: (_error: Error) => void;
+  const pending = new Promise<ConnectorActionResponse | null>((resolve, fail) => {
+    finish = resolve;
+    reject = fail;
+  });
+  mockedRunner.mockImplementation(async ({ actionName, input }) => {
+    if (actionName !== "list_bindings") return responseFor(actionName, input);
+    return input?.queue === "jobs.ready"
+      ? pending
+      : actionResponse({ bindings: [{ routing_key: "jobs.failed" }], truncated: false, scan_limit_reached: false });
+  });
+  const { result } = renderBrowser();
+  await waitFor(() => expect(result.current.queues).toHaveLength(2));
+  let firstSelection!: Promise<void>;
+  act(() => {
+    firstSelection = result.current.selectQueue("jobs.ready");
+  });
+  await waitFor(() => expect(result.current.bindingStatus).toBe("loading"));
+  await act(async () => result.current.selectQueue("jobs.failed"));
+  expect(result.current.bindingStatus).toBe("complete");
+  await act(async () => {
+    if (outcome === "rejected") reject(new Error("Superseded bindings unavailable"));
+    else finish(actionResponse({ bindings: [{ routing_key: "old" }], truncated: true, scan_limit_reached: true }));
+    await firstSelection;
+  });
+  expect(result.current.activeQueue).toBe("jobs.failed");
+  expect(result.current.queueDetail?.name).toBe("jobs.failed");
+  expect(result.current.bindings).toEqual([{ routing_key: "jobs.failed" }]);
+  expect(result.current.bindingStatus).toBe("complete");
+  expect(result.current.bindingScanLimited).toBe(false);
 });
 
 it("rejects non-object publish properties before dispatch", async () => {

@@ -94,6 +94,19 @@ export function readRabbitQueueDiscovery(value: unknown, appliedPattern: string)
   };
 }
 
+export type BindingState = "idle" | "loading" | "unavailable" | "complete" | "partial";
+
+export function bindingResult(status: BindingState, rows: Record<string, unknown>[] = [], scanLimitReached = false) {
+  return { status, rows, scanLimitReached };
+}
+
+export function readBindings(value: unknown) {
+  if (!isRabbitRecord(value) || !Array.isArray(value.bindings)) return bindingResult("unavailable");
+  const rows = readRabbitRecords(value.bindings);
+  const complete = rows.length === value.bindings.length && value.truncated === false && value.scan_limit_reached === false;
+  return bindingResult(complete ? "complete" : "partial", rows, value.scan_limit_reached === true);
+}
+
 export function readRabbitRecords(value: unknown): Record<string, unknown>[] {
   return Array.isArray(value) ? value.filter(isRabbitRecord) : [];
 }

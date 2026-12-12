@@ -5,6 +5,8 @@ import { connectorActionBusy } from "../_shared/action-state";
 import { runGuardedConnectorAction, type GuardedConnectorActionOptions } from "../_shared/action-runner";
 import {
   filterQueues,
+  bindingResult,
+  readBindings,
   isRabbitRecord,
   parsePublishProperties,
   readRabbitQueue,
@@ -58,7 +60,7 @@ export function useRabbitMQBrowser({ target, approvals, session, onRefreshActivi
   const [queueDiscovery, setQueueDiscovery] = useState(emptyQueueDiscovery);
   const [activeQueue, setActiveQueue] = useState("");
   const [queueDetail, setQueueDetail] = useState<RabbitQueue | null>(null);
-  const [bindings, setBindings] = useState<Record<string, unknown>[]>([]);
+  const [binding, setBinding] = useState(() => bindingResult("idle"));
   const [messages, setMessages] = useState<RabbitMessage[]>([]);
   const [peekCount, setPeekCount] = useState<string | number>(defaultPeekCount);
   const [detailMode, setDetailMode] = useState<"inspect" | "publish">("inspect");
@@ -94,7 +96,7 @@ export function useRabbitMQBrowser({ target, approvals, session, onRefreshActivi
     setQueueDiscovery(emptyQueueDiscovery);
     setActiveQueue("");
     setQueueDetail(null);
-    setBindings([]);
+    setBinding(bindingResult("idle"));
     setMessages([]);
     setPattern("");
     setPeekCount(defaultPeekCount);
@@ -111,7 +113,7 @@ export function useRabbitMQBrowser({ target, approvals, session, onRefreshActivi
     if (activeQueue) return;
     for (const channel of ["queue-selection", "get_queue", "list_bindings", "peek_messages"]) requestGuard.invalidate(channel);
     setQueueDetail(null);
-    setBindings([]);
+    setBinding(bindingResult("idle"));
     setMessages([]);
   }, [activeQueue, requestGuard]);
 
@@ -144,7 +146,7 @@ export function useRabbitMQBrowser({ target, approvals, session, onRefreshActivi
     requestGuard.invalidate("peek_messages");
     setActiveQueue(queueName);
     setQueueDetail(null);
-    setBindings([]);
+    setBinding(bindingResult("idle"));
     setDetailMode("inspect");
     setPublish((current) => ({ ...current, customRoutingKey: false, routingKey: queueName }));
     setMessages([]);
@@ -157,16 +159,17 @@ export function useRabbitMQBrowser({ target, approvals, session, onRefreshActivi
       });
       if (!detail || !selection.isCurrent()) return;
       setQueueDetail(readRabbitQueue(detail.output));
-      const binding = await runRabbitAction({
+      setBinding(bindingResult("loading"));
+      const response = await runRabbitAction({
         actionName: "list_bindings",
         input: { vhost, queue: queueName, limit: 250 },
         reason: "manual RabbitMQ browser queue bindings",
         busy: "reading",
         suppressError: true,
       });
-      if (binding && selection.isCurrent()) setBindings(readRabbitRecords(isRabbitRecord(binding.output) ? binding.output.bindings : null));
+      if (selection.isCurrent()) setBinding(readBindings(response?.output));
     } catch {
-      if (selection.isCurrent()) setBindings([]);
+      if (selection.isCurrent()) setBinding(bindingResult("unavailable"));
     } finally {
       selection.complete();
     }
@@ -212,7 +215,7 @@ export function useRabbitMQBrowser({ target, approvals, session, onRefreshActivi
     setQueueDiscovery(emptyQueueDiscovery);
     setActiveQueue("");
     setQueueDetail(null);
-    setBindings([]);
+    setBinding(bindingResult("idle"));
     setMessages([]);
     setState({ state: "idle", error: "", message: "" });
   }
@@ -277,7 +280,9 @@ export function useRabbitMQBrowser({ target, approvals, session, onRefreshActivi
     filteredQueues,
     activeQueue,
     queueDetail,
-    bindings,
+    bindings: binding.rows,
+    bindingStatus: binding.status,
+    bindingScanLimited: binding.scanLimitReached,
     messages,
     peekCount,
     setPeekCount,

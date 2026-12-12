@@ -28,7 +28,7 @@ export function QueueDetail({ browser, styles }: RabbitViewProps) {
           ) : null}
           {!publishing && browser.queueDetail ? (
             <CopyButton
-              value={JSON.stringify({ queue: browser.queueDetail, bindings: browser.bindings, messages: browser.messages }, null, 2)}
+              value={JSON.stringify({ ...queueSnapshot(browser), messages: browser.messages }, null, 2)}
               variant="outline"
               className="h-8 px-2 text-xs"
               title="Copy queue JSON"
@@ -59,6 +59,30 @@ export function QueueDetail({ browser, styles }: RabbitViewProps) {
   );
 }
 
+function queueSnapshot(browser: RabbitBrowser) {
+  return {
+    queue: browser.queueDetail,
+    bindings: browser.bindings,
+    binding_status: browser.bindingStatus,
+    binding_scan_limit_reached: browser.bindingScanLimited,
+  };
+}
+
+function bindingSummary(browser: RabbitBrowser) {
+  switch (browser.bindingStatus) {
+    case "idle":
+      return "Bindings";
+    case "loading":
+      return "Loading bindings";
+    case "unavailable":
+      return "Bindings unavailable";
+    case "partial":
+      return `${browser.bindings.length} binding(s) shown (${browser.bindingScanLimited ? "scan limit reached" : "partial"})`;
+    case "complete":
+      return `${browser.bindings.length} binding(s)`;
+  }
+}
+
 function DetailToolbar({ browser, styles }: RabbitViewProps) {
   const publishing = browser.detailMode === "publish";
   return (
@@ -72,7 +96,7 @@ function DetailToolbar({ browser, styles }: RabbitViewProps) {
         ) : (
           <>
             <ListTree className={`h-4 w-4 ${styles.muted}`} />
-            <span className={`text-xs ${styles.muted}`}>{browser.bindings.length} binding(s)</span>
+            <span className={`text-xs ${styles.muted}`}>{bindingSummary(browser)}</span>
           </>
         )}
       </div>
@@ -130,7 +154,7 @@ function QueueInspection({ browser, styles }: RabbitViewProps) {
       <div className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)] gap-2">
         <p className={`text-xs font-semibold uppercase ${styles.muted}`}>Queue and bindings</p>
         <TerminalBlock surface="log" className="min-h-0 text-xs">
-          {browser.queueDetail ? JSON.stringify({ queue: browser.queueDetail, bindings: browser.bindings }, null, 2) : "No queue selected."}
+          {browser.queueDetail ? JSON.stringify(queueSnapshot(browser), null, 2) : "No queue selected."}
         </TerminalBlock>
       </div>
       <div className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)] gap-2">
