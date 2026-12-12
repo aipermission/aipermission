@@ -46,16 +46,50 @@ func TestScavengeDatabaseTempPathsRemovesOnlyStaleTemporaryFiles(t *testing.T) {
 	if _, err := os.Stat(stale); !os.IsNotExist(err) {
 		t.Fatalf("stale temporary file remains: %v", err)
 	}
-	for _, path := range []string{staleRemote, staleFirstRun, legacyRemote, legacyFirstRun, legacyBackup} {
+	for _, path := range []string{staleRemote, staleFirstRun} {
 		if _, err := os.Stat(path); !os.IsNotExist(err) {
 			t.Fatalf("stale remote temporary file remains: %s: %v", path, err)
 		}
 	}
-	if _, err := os.Stat(fresh); err != nil {
-		t.Fatalf("fresh temporary file was removed: %v", err)
+	for _, path := range []string{fresh, unowned, legacyRemote, legacyFirstRun, legacyBackup} {
+		if _, err := os.Stat(path); err != nil {
+			t.Errorf("fresh or unowned file was removed: %v", err)
+		}
 	}
-	if _, err := os.Stat(unowned); err != nil {
-		t.Fatalf("unowned file was removed: %v", err)
+}
+
+func TestScavengeSkipsLinkedTemporaryDirectory(t *testing.T) {
+	root := t.TempDir()
+	base := filepath.Join(root, "snapshot-project.db")
+	if err := os.WriteFile(base, []byte("workspace"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(root, filepath.Join(root, databaseTempDirectoryName)); err != nil {
+		t.Skipf("cannot create directory link: %v", err)
+	}
+	ScavengeTempPaths(base, time.Now().Add(25*time.Hour))
+	if _, err := os.Stat(base); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestScavengePreservesCustomDatabaseAndRecoveryFiles(t *testing.T) {
+	for _, name := range []string{".remote-backup-team.aipdb", ".first-run-restore-team.aipdb", ".team.backup.aipdb"} {
+		t.Run(name, func(t *testing.T) {
+			base := filepath.Join(t.TempDir(), name)
+			paths := []string{base, base + ".pre-migration-v18.aipdb", base + ".pre-migration-v19.aipdb.pending"}
+			for _, path := range paths {
+				if err := os.WriteFile(path, []byte(path), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			ScavengeTempPaths(base, time.Now().Add(25*time.Hour))
+			for _, path := range paths {
+				if data, err := os.ReadFile(path); err != nil || string(data) != path {
+					t.Errorf("lost database artifact %s: %v", path, err)
+				}
+			}
+		})
 	}
 }
 

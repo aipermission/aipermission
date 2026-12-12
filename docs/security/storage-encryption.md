@@ -93,6 +93,11 @@ gateway version that supports the snapshot schema. A successful upgrade does
 not delete this rollback copy automatically; remove it only after the new
 database has been verified or retain it as an encrypted recovery artifact.
 
+Startup cleanup only removes stale scratch files in the reserved
+`.aipermission-temp` directories after 24 hours. Older installations may
+leave hidden temporary files beside databases. Verify ownership and recovery
+needs before manually removing any such files; a filename alone is ambiguous.
+
 Databases created with non-default SQLCipher 4 parameters are not guessed open:
 the same symptom can mean a wrong password, corruption, or custom cipher/KDF
 settings. Open such a file with the exact legacy runtime and parameters that
