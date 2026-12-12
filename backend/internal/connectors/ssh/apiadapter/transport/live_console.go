@@ -341,16 +341,11 @@ func (Transport) DialConnectorTCP(ctx context.Context, server connectorapi.PeerI
 
 type sshTCPConn struct {
 	net.Conn
-	client *ssh.Client
+	client io.Closer
 }
 
 func (conn sshTCPConn) Close() error {
-	connErr := conn.Conn.Close()
-	clientErr := conn.client.Close()
-	if connErr != nil {
-		return connErr
-	}
-	return clientErr
+	return closeLiveConsoleProducer(conn.Conn, conn.client)
 }
 
 func (Transport) RunConnectorCommand(ctx context.Context, server connectorapi.PeerIdentityGateway, runtime connectorapi.LiveConsoleRuntime, targetRef string, command string) (connectors.CommandRunResult, error) {

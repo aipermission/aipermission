@@ -54,7 +54,7 @@ func executeSQL(ctx context.Context, runtime connectors.RuntimeContext, action c
 	return sqlexecute.Run(ctx, prepared, []string{sql}, func(ctx context.Context) (sqlexecute.Session, error) {
 		session := &postgresExecuteSession{}
 		conn, err := connect(ctx, runtime, postgresSessionOptions{
-			timeout: time.Duration(seconds) * time.Second, onNotice: session.notice, bindLifetime: true,
+			timeout: time.Duration(seconds) * time.Second, onNotice: session.notice,
 		})
 		if err != nil {
 			return nil, err
