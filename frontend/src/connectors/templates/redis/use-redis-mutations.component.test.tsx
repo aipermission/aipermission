@@ -48,16 +48,27 @@ it("leaves a failed confirmation editable and retries only after another confirm
   expect(input.loadKey).toHaveBeenCalledExactlyOnceWith("selected");
 });
 
-it.each(["", "invalid", "30"])("normalizes a confirmed TTL %j and reloads the captured key", async (ttlDraft) => {
-  const input = options({ ttlDraft });
+it.each(["", "-1", "30", "31536000"])("normalizes a confirmed TTL %j and reloads the captured key", async (ttlDraft) => {
+  const input = options({ ttlDraft, valueDraft: "value" });
   const { result } = renderHook(() => useRedisMutations(input));
   act(() => result.current.updateTTL());
   await act(async () => result.current.confirmPendingAction());
   expect(input.runAction).toHaveBeenCalledWith(
-    expect.objectContaining({ input: { key: "selected", ttl_seconds: ttlDraft === "30" ? 30 : -1 } }),
+    expect.objectContaining({ input: { key: "selected", ttl_seconds: ttlDraft ? Number(ttlDraft) : -1 } }),
   );
   expect(input.loadKey).toHaveBeenCalledExactlyOnceWith("selected");
   expect(result.current.confirmDialog.open).toBe(false);
+});
+
+it.each(["invalid", "31536001", "63072000", "0.5", "-2", "1e9"])("rejects TTL %j before confirmation", (ttlDraft) => {
+  const input = options({ ttlDraft, valueDraft: "value" });
+  const { result } = renderHook(() => useRedisMutations(input));
+  act(() => result.current.updateTTL());
+  expect(result.current.confirmDialog.open).toBe(false);
+  act(() => result.current.saveStringValue());
+  expect(result.current.confirmDialog.open).toBe(false);
+  expect(input.setState).toHaveBeenCalledTimes(2);
+  expect(input.runAction).not.toHaveBeenCalled();
 });
 
 it("removes only confirmed keys and clears the selected key's stale preview", async () => {

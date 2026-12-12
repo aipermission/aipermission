@@ -43,8 +43,10 @@ beforeEach(() => {
       } else if (request.action_name === "get_key") {
         output = { key, type: "string", value: stored.get(key), ttl_ms: expiry.get(key) ?? -1 };
       } else if (request.action_name === "expire_key") {
-        expiry.set(key, Number(input.ttl_seconds) * 1000);
-        output = { key };
+        const ttl = Number(input.ttl_seconds);
+        const changed = ttl >= 0 || expiry.delete(key);
+        if (ttl >= 0) expiry.set(key, ttl * 1000);
+        output = { key, changed };
       } else if (request.action_name === "set_string") {
         stored.set(key, String(input.value));
         if (Number(input.ttl_seconds) > 0) expiry.set(key, Number(input.ttl_seconds) * 1000);
@@ -192,6 +194,18 @@ it("disables destructive controls while a discovered write remains pending", asy
   await user.click(screen.getByRole("button", { name: "Delete 1" }));
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   expect(actionCalls().filter((item) => item.action_name === "delete_keys")).toEqual([]);
+});
+
+it("keeps an unchanged TTL visible after refreshing a persistent key", async () => {
+  const user = userEvent.setup();
+  render(<Workspace />);
+  await user.click(await screen.findByTitle("alpha"));
+  await screen.findByDisplayValue("Alpha value");
+  await user.click(screen.getByRole("button", { name: "Save TTL" }));
+  await user.click(screen.getByRole("button", { name: "Confirm" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  expect(actionCalls().at(-1)?.action_name).toBe("get_key");
+  expect(screen.getByText(/TTL unchanged/)).toBeVisible();
 });
 
 it("edits a string and TTL through the real confirmation and reload flow", async () => {

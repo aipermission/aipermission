@@ -254,6 +254,24 @@ func stringValue(values map[string]any, key string) string {
 	return connectors.StringMapValue(values, key)
 }
 
+const maxTTL = 31_536_000
+
+func writeTTL(input map[string]any, action string) (int, error) {
+	value, present := input["ttl_seconds"]
+	if !present && action == ActionSetString {
+		return 0, nil
+	}
+	ttl, ok := connectors.NativeIntValue(value)
+	persistent := -1
+	if action == ActionSetString {
+		persistent = 0
+	}
+	if !ok || (ttl != persistent && (ttl < 1 || ttl > maxTTL)) {
+		return 0, fmt.Errorf("ttl_seconds must be 1 to %d, or %d for persistent", maxTTL, persistent)
+	}
+	return ttl, nil
+}
+
 func normalizeInt(values map[string]any, key string, fallback int, minValue int, maxValue int) int {
 	return connectors.BoundedIntMapValue(values, key, fallback, minValue, maxValue)
 }

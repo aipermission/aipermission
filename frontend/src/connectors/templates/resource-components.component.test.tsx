@@ -160,6 +160,7 @@ it("drives the split Redis key and value surfaces", async () => {
     keyResult: { key: "user:1", type: "string", value: "hello", ttl_ms: 60000 },
     ttlDraft: "60",
     canUpdateTTL: true,
+    stringDirty: false,
     canSaveString: true,
     editableString: true,
     valueDraft: "hello",

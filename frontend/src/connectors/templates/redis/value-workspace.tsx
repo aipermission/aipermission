@@ -23,6 +23,7 @@ export type RedisValueBrowser = Pick<
   | "ttlDraft"
   | "setTTLDraft"
   | "canUpdateTTL"
+  | "stringDirty"
   | "updateTTL"
   | "canSaveString"
   | "editableString"
@@ -148,7 +149,7 @@ function ValueToolbar({ browser, styles }: ValueProps) {
             type="button"
             variant="outline"
             className="h-8 w-8 px-0"
-            title="Save TTL"
+            title={browser.stringDirty ? "Save string to apply both the edited value and TTL" : "Save TTL"}
             aria-label="Save TTL"
             disabled={!browser.canUpdateTTL}
             onClick={browser.updateTTL}

@@ -255,7 +255,11 @@ func executeSetString(client *redisClient, input map[string]any) (connectors.Act
 	if createOnly {
 		args = append(args, "NX")
 	}
-	if ttl := normalizeInt(input, "ttl_seconds", 0, 0, 31_536_000); ttl > 0 {
+	ttl, err := writeTTL(input, ActionSetString)
+	if err != nil {
+		return connectors.ActionResult{}, err
+	}
+	if ttl > 0 {
 		args = append(args, "EX", strconv.Itoa(ttl))
 	}
 	response, err := client.DoMutation(args...)
@@ -280,7 +284,10 @@ func executeExpireKey(client *redisClient, input map[string]any) (connectors.Act
 	if err != nil {
 		return connectors.ActionResult{}, err
 	}
-	ttl := normalizeInt(input, "ttl_seconds", 0, -1, 31_536_000)
+	ttl, err := writeTTL(input, ActionExpireKey)
+	if err != nil {
+		return connectors.ActionResult{}, err
+	}
 	var value respValue
 	if ttl < 0 {
 		value, err = client.DoMutation("PERSIST", key)
@@ -293,10 +300,15 @@ func executeExpireKey(client *redisClient, input map[string]any) (connectors.Act
 	if value.kind != respInteger || (value.number != 0 && value.number != 1) {
 		return connectors.ActionResult{}, invalidRedisMutationResponse("update key expiry", "integer 0 or 1")
 	}
+	changed := value.number == 1
+	message := fmt.Sprintf("TTL unchanged for key %q.", key)
+	if changed {
+		message = fmt.Sprintf("Updated TTL for key %q.", key)
+	}
 	return connectors.ActionResult{
 		Status:      connectors.ResultCompleted,
-		Output:      map[string]any{"key": key, "changed": value.number == 1, "ttl_seconds": ttl},
-		DisplayText: fmt.Sprintf("Updated TTL for key %q.", key),
+		Output:      map[string]any{"key": key, "changed": changed, "ttl_seconds": ttl},
+		DisplayText: message,
 	}, nil
 }
 
