@@ -469,6 +469,9 @@ func (s *Session) readLoop() {
 			if !errors.Is(err, io.EOF) && !strings.Contains(strings.ToLower(err.Error()), "input/output error") {
 				s.terminate("error", err.Error())
 			} else {
+				if s.beginClosing() {
+					s.broadcast(maintenanceConsoleServerMessage{Type: "exit", Status: "closed"})
+				}
 				s.terminate("closed", "maintenance console closed")
 			}
 			return
@@ -481,13 +484,20 @@ func (s *Session) waitLoop() {
 		s.markProcessDone()
 		return
 	}
-	err := s.cmd.Wait()
+	_ = s.cmd.Wait()
 	s.markProcessDone()
-	if err != nil {
-		s.markClosed("closed", "maintenance console process exited")
+	s.drainAfterExit()
+}
+
+func (s *Session) drainAfterExit() {
+	// Reaping the process does not mean the PTY has delivered its last bytes.
+	// Explicit Close still closes the descriptor immediately.
+	select {
+	case <-s.closed:
 		return
+	case <-time.After(maintenanceConsoleProcessGracePeriod):
+		s.markClosed("closed", "maintenance console process exited")
 	}
-	s.markClosed("closed", "maintenance console process exited")
 }
 
 func (s *Session) appendTranscriptAndClients(data string) map[*websocket.Conn]*sync.Mutex {
@@ -514,14 +524,22 @@ func (s *Session) Close() {
 	s.terminate("closed", "maintenance console closed")
 }
 
+func (s *Session) beginClosing() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.status != "connected" {
+		return false
+	}
+	s.status = "closing"
+	return true
+}
+
 func (s *Session) terminate(status string, data string) {
 	s.stopOnce.Do(func() {
+		s.beginClosing()
 		s.mu.Lock()
 		tty := s.pty
 		cmd := s.cmd
-		if s.status == "connected" {
-			s.status = "closing"
-		}
 		s.mu.Unlock()
 		if tty != nil {
 			_ = tty.Close()

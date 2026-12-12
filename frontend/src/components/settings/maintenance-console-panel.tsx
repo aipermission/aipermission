@@ -168,6 +168,9 @@ export function MaintenanceConsolePanel() {
         }));
       }
       if (message.type === "exit") {
+        intentionallyClosedSocketsRef.current.add(socket);
+        pendingInputRef.current = "";
+        socketReadyRef.current = false;
         setSession((current) => ({ ...current, status: message.status || "closed", error: message.data || "" }));
       }
     };
@@ -261,7 +264,7 @@ export function MaintenanceConsolePanel() {
               {session.error || openError ? <span className="truncate text-red-600">{session.error || openError}</span> : null}
             </div>
             <Button type="button" variant="outline" className="h-8 px-3 text-xs" onClick={reconnect}>
-              Reconnect
+              {session.status === "closed" ? "New session" : "Reconnect"}
             </Button>
           </div>
         </div>
