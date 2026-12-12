@@ -66,8 +66,23 @@ func TestExactIdentityPresignAndVersions(t *testing.T) {
 	}
 }
 
+func TestLifecycleRejectsLossyXMLBeforeApprovalAndDispatch(t *testing.T) {
+	for _, field := range []string{"prefix", "rule_id"} {
+		for _, invalid := range []string{"logs\x01/", "logs\x00/", "bad\xff", "\ufffe", "\uffff", "logs\v"} {
+			input := map[string]any{"prefix": "logs/", "rule_id": "expire", "expire_current_after_days": 30}
+			input[field] = invalid
+			if _, err := New().PrepareAction(t.Context(), connectors.ActionRequest{ActionName: ActionReplaceLifecycle, Input: input}); err == nil {
+				t.Fatalf("prepared lossy %s %q", field, invalid)
+			}
+			if _, err := executeReplaceBucketLifecycle(t.Context(), nil, input); err == nil {
+				t.Fatalf("dispatched lossy %s %q", field, invalid)
+			}
+		}
+	}
+}
+
 func TestExactPrefixPreparationAndExecution(t *testing.T) {
-	prefix := " /a//../ "
+	prefix := " /a//../\t\r\n\ufffd "
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodGet {
 			if r.URL.Query().Get("prefix") != prefix {

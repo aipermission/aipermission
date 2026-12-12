@@ -218,7 +218,6 @@ func (Connector) PrepareAction(_ context.Context, req connectors.ActionRequest) 
 		if _, ok := input["enabled"]; !ok {
 			input["enabled"] = true
 		}
-		input["rule_id"] = strings.TrimSpace(stringValue(input, "rule_id"))
 		input["prefix"] = normalizeObjectPrefix(stringValue(input, "prefix"))
 		for _, field := range []string{"expire_current_after_days", "expire_noncurrent_after_days", "abort_incomplete_multipart_days"} {
 			input[field] = intValue(input, field)
@@ -227,6 +226,7 @@ func (Connector) PrepareAction(_ context.Context, req connectors.ActionRequest) 
 		if err := validateLifecycleInput(input); err != nil {
 			return connectors.PreparedAction{}, err
 		}
+		input["rule_id"] = strings.TrimSpace(stringValue(input, "rule_id"))
 		title = "Replace S3 bucket lifecycle"
 		summary = fmt.Sprintf("Replace all rules with %q.", input["rule_id"])
 	case ActionDeleteLifecycle:
