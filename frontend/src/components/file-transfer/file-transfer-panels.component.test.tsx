@@ -170,6 +170,9 @@ it("keeps the transfer mode fixed while a batch start is pending", async () => {
 
   expect(screen.getByRole("button", { name: "Upload" })).toBeDisabled();
   expect(screen.getByRole("button", { name: "Download" })).toBeDisabled();
+  expect(screen.getByLabelText("Remote folder")).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Add files" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Browse" })).toBeDisabled();
   await user.click(screen.getByRole("button", { name: "Download" }));
   expect(onModeChange).not.toHaveBeenCalled();
 });

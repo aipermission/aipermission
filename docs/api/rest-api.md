@@ -1054,6 +1054,9 @@ preserves selected folder structure. If any target file already exists and
 "remote_files_exist"` and a `conflicts` array. The UI asks for explicit
 confirmation before retrying with `overwrite=true`. Duplicate target paths in
 the same queue are rejected before the transfer starts.
+Confirmation covers the selected files and destination directory only.
+After a lost overwrite response, starting that same selection again in
+the open dialog asks for confirmation again and reuses the overwrite key.
 
 `POST /api/file-transfers/download-batch` starts a queued remote download:
 

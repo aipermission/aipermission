@@ -98,7 +98,7 @@ export function TransferSetupPanel({
       {mode === "upload" ? (
         <UploadSourcePanel
           runtimeTarget={runtimeTarget}
-          activeBatch={activeBatch}
+          activeBatch={activeBatch || batch.state === "starting"}
           remoteDir={remoteDir}
           defaultRemoteDir={defaultRemoteDir}
           recursive={recursive}
@@ -111,7 +111,7 @@ export function TransferSetupPanel({
       ) : (
         <DownloadSourcePanel
           runtimeTarget={runtimeTarget}
-          activeBatch={activeBatch}
+          activeBatch={activeBatch || batch.state === "starting"}
           defaultRemoteDir={defaultRemoteDir}
           onOpenBrowser={onOpenBrowser}
         />
@@ -169,7 +169,7 @@ function UploadSourcePanel({
         <Upload className="h-4 w-4" />
         Add files
       </Button>
-      <input ref={fileInputRef} className="hidden" type="file" multiple onChange={onLocalFileChange} />
+      <input ref={fileInputRef} className="hidden" type="file" multiple disabled={Boolean(activeBatch)} onChange={onLocalFileChange} />
       {recursive ? (
         <>
           <Button
@@ -182,7 +182,15 @@ function UploadSourcePanel({
             <FolderOpen className="h-4 w-4" />
             Add folder
           </Button>
-          <input ref={folderInputRef} className="hidden" type="file" multiple {...{ webkitdirectory: "" }} onChange={onLocalFileChange} />
+          <input
+            ref={folderInputRef}
+            className="hidden"
+            type="file"
+            multiple
+            disabled={Boolean(activeBatch)}
+            {...{ webkitdirectory: "" }}
+            onChange={onLocalFileChange}
+          />
         </>
       ) : null}
     </div>
@@ -246,7 +254,7 @@ export function TransferQueuePanel({
         mode={mode}
         queue={queue}
         batch={batch.item}
-        active={Boolean(activeBatch)}
+        active={Boolean(activeBatch) || batch.state === "starting"}
         canEditPausedBatch={batch.item?.status === "paused" && batch.state !== "updating"}
         onRemove={onRemove}
         onMove={onMove}

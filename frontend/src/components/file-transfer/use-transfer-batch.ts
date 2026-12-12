@@ -11,6 +11,12 @@ type UploadQueueItem = { id: string; name: string; relative_path?: string; file:
 type DownloadQueueItem = { path: string };
 type Notice = { tone: "good" | "warn"; message: string };
 type StartAttempt = { signature: string; key: string; archiveName: string };
+type UploadConflict = {
+  runtimeID: number;
+  remoteDir: string;
+  files: readonly UploadQueueItem[];
+  conflicts: { remote_path: string }[];
+};
 type Props = {
   open: boolean;
   runtimeTarget: { id: number } | null;
@@ -25,6 +31,12 @@ type Props = {
 
 export const emptyBatchState: TransferBatchState = { state: "idle", item: null, error: null };
 
+function confirmedConflicts(conflict: UploadConflict | null, id: number | undefined, dir: string, files: readonly UploadQueueItem[]) {
+  // Queue edits replace the array, even when two files share a name and size.
+  if (!conflict || conflict.runtimeID !== id || conflict.remoteDir !== dir || conflict.files !== files) return null;
+  return conflict.conflicts;
+}
+
 export function useTransferBatch({
   open,
   runtimeTarget,
@@ -37,9 +49,11 @@ export function useTransferBatch({
   onUploadCompleted,
 }: Props) {
   const [batch, setBatch] = useState<TransferBatchState>(emptyBatchState);
-  const [overwritePrompt, setOverwritePrompt] = useState<{ remote_path: string }[] | null>(null);
+  const [conflict, setOverwritePrompt] = useState<UploadConflict | null>(null);
+  const overwritePrompt = mode === "upload" ? confirmedConflicts(conflict, runtimeTarget?.id, remoteDir, uploadQueue) : null;
   const completedUploadRef = useRef(0);
   const startAttemptRef = useRef<StartAttempt | null>(null);
+  const uncertainOverwrite = useRef<UploadConflict | null>(null);
   const requests = useRequestGuard(`transfer-batch:${open ? "open" : "closed"}:${runtimeTarget?.id || "none"}`);
   const progress = useMemo(() => transferProgress(batch.item), [batch.item]);
   const activeBatch = batch.item && ["pending", "running", "paused"].includes(batch.item.status);
@@ -89,6 +103,7 @@ export function useTransferBatch({
     setOverwritePrompt(null);
     completedUploadRef.current = 0;
     startAttemptRef.current = null;
+    uncertainOverwrite.current = null;
   }
 
   function clearBatch() {
@@ -153,9 +168,15 @@ export function useTransferBatch({
   }
 
   async function startQueue(options: { overwrite?: boolean } = {}) {
-    if (!runtimeTarget || queue.length === 0) return;
+    if (!canStart || (options.overwrite && !overwritePrompt?.length)) return;
     const startMode = mode;
     if (startMode === "upload") {
+      // Reconfirm a lost overwrite response without replacing its key with
+      // a new non-overwrite attempt (the first request may have committed).
+      if (!options.overwrite && confirmedConflicts(uncertainOverwrite.current, runtimeTarget.id, remoteDir, uploadQueue)) {
+        setOverwritePrompt(uncertainOverwrite.current);
+        return;
+      }
       await startUploadBatch(options);
       return;
     }
@@ -170,21 +191,8 @@ export function useTransferBatch({
     formData.append("runtime_id", String(runtimeTarget.id));
     formData.append("remote_dir", remoteDir);
     formData.append("overwrite", options.overwrite ? "true" : "false");
-    const attempt = startAttempt(
-      startAttemptRef,
-      JSON.stringify({
-        mode: "upload",
-        runtimeID: runtimeTarget.id,
-        remoteDir,
-        overwrite: Boolean(options.overwrite),
-        files: uploadQueue.map((item) => ({
-          id: item.id,
-          name: item.name,
-          relativePath: item.relative_path || item.name,
-          size: item.file.size,
-        })),
-      }),
-    );
+    uncertainOverwrite.current = options.overwrite ? conflict : null;
+    const attempt = startAttempt(startAttemptRef, uploadSignature(runtimeTarget.id, remoteDir, Boolean(options.overwrite), uploadQueue));
     formData.append("idempotency_key", attempt.key);
     uploadQueue.forEach((item) => formData.append("files", item.file, item.name));
     formData.append("relative_paths", JSON.stringify(uploadQueue.map((item) => item.relative_path || item.name)));
@@ -195,12 +203,13 @@ export function useTransferBatch({
       const response = await apiPostForm("/api/file-transfers/upload-batch", formData, { signal: request.signal });
       if (!request.isCurrent()) return;
       const item = transferBatchResponse(response);
+      uncertainOverwrite.current = null;
       setBatch({ state: "ready", item, error: null });
     } catch (error) {
       if (!request.isCurrent()) return;
       if (isOverwriteConflict(error)) {
         setBatch(emptyBatchState);
-        setOverwritePrompt(error.data.conflicts);
+        setOverwritePrompt({ runtimeID: runtimeTarget.id, remoteDir, files: uploadQueue, conflicts: error.data.conflicts });
         return;
       }
       setBatch({ state: "error", item: null, error: errorMessage(error, "Upload failed.") });
@@ -285,6 +294,16 @@ export function useTransferBatch({
     resumeBatch: () => transitionBatch("resuming", "resume"),
     cancelBatch: () => transitionBatch("canceling", "cancel", { tone: "warn", message: "Transfer queue canceled." }),
   };
+}
+
+function uploadSignature(runtimeID: number, remoteDir: string, overwrite: boolean, queue: readonly UploadQueueItem[]) {
+  return JSON.stringify({
+    mode: "upload",
+    runtimeID,
+    remoteDir,
+    overwrite,
+    files: queue.map(({ id, name, relative_path, file }) => ({ id, name, relativePath: relative_path || name, size: file.size })),
+  });
 }
 
 function startAttempt(ref: RefObject<StartAttempt | null>, signature: string, createArchiveName: () => string = () => ""): StartAttempt {

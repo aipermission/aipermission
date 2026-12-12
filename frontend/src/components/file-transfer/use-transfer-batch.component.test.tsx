@@ -19,14 +19,15 @@ function deferred() {
 
 type HarnessProps = Partial<Pick<Parameters<typeof useTransferBatch>[0], "onNotice" | "onUploadCompleted">>;
 
+const uploadQueue = [{ id: "a", name: "a.txt", relative_path: "a.txt", file: new File(["payload"], "a.txt", { type: "text/plain" }) }];
+
 function BatchHarness({ onNotice = vi.fn(), onUploadCompleted = vi.fn() }: HarnessProps) {
-  const file = new File(["payload"], "a.txt", { type: "text/plain" });
   const transfer = useTransferBatch({
     open: true,
     runtimeTarget: { id: 7 },
     mode: "upload",
     remoteDir: "/tmp",
-    uploadQueue: [{ id: "a", name: "a.txt", relative_path: "a.txt", file }],
+    uploadQueue,
     downloadQueue: [],
     queue: [{ id: "a" }],
     onNotice,
@@ -179,6 +180,81 @@ it("publishes an upload completion once", async () => {
 
   await user.click(screen.getByRole("button", { name: "Start" }));
   await waitFor(() => expect(onUploadCompleted).toHaveBeenCalledOnce());
+});
+
+it.each(["folder", "file", "addition", "unchanged"])("binds a delayed overwrite to the submitted selection: %s", async (change) => {
+  const post = deferred();
+  vi.mocked(apiPostForm)
+    .mockReturnValueOnce(post.promise)
+    .mockResolvedValueOnce({ id: 7, direction: "upload", status: "running", items: [] });
+  const first = { id: "1", name: "a.txt", file: new File(["a"], "a.txt") };
+  const initialProps = { remoteDir: "/A", uploadQueue: [first] };
+  const { result, rerender } = renderHook(
+    (props) =>
+      useTransferBatch({
+        ...props,
+        open: true,
+        runtimeTarget: { id: 7 },
+        mode: "upload",
+        downloadQueue: [],
+        queue: props.uploadQueue,
+        onNotice: vi.fn(),
+      }),
+    { initialProps },
+  );
+  let started!: Promise<void>;
+  act(() => {
+    started = result.current.startQueue();
+  });
+  if (change === "folder") rerender({ ...initialProps, remoteDir: "/B" });
+  if (change === "file") rerender({ ...initialProps, uploadQueue: [{ ...first, file: new File(["b"], "a.txt") }] });
+  if (change === "addition") rerender({ ...initialProps, uploadQueue: [first, { ...first, id: "2", name: "b.txt" }] });
+  await act(async () => {
+    post.reject({ status: 409, data: { code: "remote_files_exist", conflicts: [{ remote_path: "/A/a.txt" }] } });
+    await started;
+  });
+  await act(async () => result.current.startQueue({ overwrite: true }));
+  if (change === "unchanged") {
+    expect(apiPostForm).toHaveBeenCalledTimes(2);
+    const form = vi.mocked(apiPostForm).mock.calls[1][1];
+    expect(form.get("remote_dir")).toBe("/A");
+    expect(form.get("overwrite")).toBe("true");
+  } else {
+    expect(apiPostForm).toHaveBeenCalledOnce();
+    expect(result.current.overwritePrompt).toBeNull();
+  }
+});
+
+it("reconfirms a lost overwrite response with the original key and no fresh upload", async () => {
+  const files = [{ id: "1", name: "a.txt", file: new File(["a"], "a.txt") }];
+  const { result } = renderHook(() =>
+    useTransferBatch({
+      open: true,
+      runtimeTarget: { id: 7 },
+      mode: "upload",
+      remoteDir: "/A",
+      uploadQueue: files,
+      downloadQueue: [],
+      queue: files,
+      onNotice: vi.fn(),
+    }),
+  );
+  const post = vi.mocked(apiPostForm);
+  post
+    .mockRejectedValueOnce({ status: 409, data: { code: "remote_files_exist", conflicts: [{ remote_path: "/A/a.txt" }] } })
+    .mockRejectedValueOnce(new Error("response lost"))
+    .mockResolvedValueOnce({ id: 9, direction: "upload", status: "running", items: [] });
+  await act(async () => result.current.startQueue());
+  await act(async () => result.current.startQueue({ overwrite: true }));
+  await act(async () => result.current.startQueue());
+  expect(post).toHaveBeenCalledTimes(2);
+  expect(result.current.overwritePrompt).toHaveLength(1);
+  await act(async () => result.current.startQueue({ overwrite: true }));
+  const forms = post.mock.calls.map(([, form]) => form);
+  expect(forms.map((form) => form.get("overwrite"))).toEqual(["false", "true", "true"]);
+  expect(forms[1].get("idempotency_key")).toBeTruthy();
+  expect(forms[2].get("idempotency_key")).toBe(forms[1].get("idempotency_key"));
+  expect(result.current.batch.item?.id).toBe(9);
 });
 
 it("owns upload overwrite conflicts without creating a batch", async () => {
