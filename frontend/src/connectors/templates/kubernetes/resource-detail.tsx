@@ -187,6 +187,7 @@ function summaryRows(tab: KubernetesResourceKind, resource: KubernetesResource) 
       { label: "Namespace", value: resource.namespace },
       { label: "Class", value: resource.class },
       { label: "Hosts", value: resource.hosts },
+      { label: "Paths", value: resource.paths },
       { label: "Age", value: resource.age },
     ];
   if (tab === "nodes")

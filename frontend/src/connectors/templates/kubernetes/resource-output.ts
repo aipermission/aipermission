@@ -15,6 +15,7 @@ const stringFields: readonly (keyof KubernetesResource)[] = [
   "cluster_ip",
   "ports",
   "hosts",
+  "paths",
   "class",
   "roles",
   "version",
