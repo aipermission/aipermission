@@ -8,8 +8,7 @@ import { Button } from "./ui/button";
 import { Drawer } from "./ui/drawer";
 import { Notice } from "./ui/notice";
 import { ProgressBar } from "./ui/progress-bar";
-
-const activeStatuses = new Set(["pending_approval", "pending", "running", "paused"]);
+import { isActiveTransferBatch } from "./app-shell-runtime";
 
 type Control = (_batchID: number) => unknown | Promise<unknown>;
 type Actions = {
@@ -41,8 +40,8 @@ export function TransferCenter({
   onApprove,
   onDecline,
 }: Props) {
-  const active = batches.filter((batch) => activeStatuses.has(batch.status));
-  const recent = batches.filter((batch) => !activeStatuses.has(batch.status)).slice(0, 8);
+  const active = batches.filter(isActiveTransferBatch);
+  const recent = batches.filter((batch) => !isActiveTransferBatch(batch)).slice(0, 8);
 
   return (
     <Drawer
@@ -114,7 +113,7 @@ function TransferBatchCard({
   compact?: boolean;
 }) {
   const progress = transferProgress(batch);
-  const active = activeStatuses.has(batch.status);
+  const active = isActiveTransferBatch(batch);
   const approvalMode = batch.status === "pending_approval";
   const Icon = batch.direction === "upload" ? Upload : Download;
   const pendingItems = useMemo(() => (batch.items || []).filter((item) => item.status === "pending_approval"), [batch.items]);

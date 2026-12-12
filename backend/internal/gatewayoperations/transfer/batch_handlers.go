@@ -33,7 +33,7 @@ func (s FileTransferHTTPHandlers) ListFileTransferBatches(w http.ResponseWriter,
 		writeError(w, http.StatusBadRequest, "invalid direction")
 		return
 	}
-	if filter.Status != "" && !validFileTransferStatus(filter.Status) {
+	if filter.Status != "" && filter.Status != filetransfer.BatchFilterActive && !validFileTransferStatus(filter.Status) {
 		writeError(w, http.StatusBadRequest, "invalid status")
 		return
 	}

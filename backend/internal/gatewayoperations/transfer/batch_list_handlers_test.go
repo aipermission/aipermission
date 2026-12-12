@@ -127,6 +127,21 @@ func TestListFileTransferBatchesNativePage(t *testing.T) {
 	}
 }
 
+func TestActiveBatchPageIncludesOlderQueues(t *testing.T) {
+	fixture, batches := seedHTTPBatchList(t)
+	for i, status := range []string{"pending_approval", "paused", "running", "pending", "completed", "failed"} {
+		if _, err := fixture.database.Exec("UPDATE file_transfer_batches SET status=? WHERE id=?", status, batches[i].ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	response := httptest.NewRecorder()
+	fixture.handlers.ListFileTransferBatches(response, httptest.NewRequest(http.MethodGet, "/api/file-transfer-batches?status=active&limit=2&offset=2", nil))
+	var page httptransport.PageResponse[filetransfer.BatchRecord]
+	if err := json.Unmarshal(response.Body.Bytes(), &page); err != nil || response.Code != 200 || page.Total != 4 || len(page.Items) != 2 || page.Items[0].ID != batches[1].ID || page.Items[1].ID != batches[0].ID {
+		t.Fatalf("active page: %d %s %v", response.Code, response.Body.String(), err)
+	}
+}
+
 func intPointer(value int) *int { return &value }
 
 func TestListFileTransferBatchesNativeValidationAndFailures(t *testing.T) {

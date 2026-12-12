@@ -153,7 +153,11 @@ func normalizeListFilter(filter ListFilter) ListFilter {
 }
 
 func normalizeBatchListFilter(filter BatchListFilter) BatchListFilter {
-	return BatchListFilter(normalizeListFilter(ListFilter(filter)))
+	result := BatchListFilter(normalizeListFilter(ListFilter(filter)))
+	if strings.TrimSpace(filter.Status) == BatchFilterActive {
+		result.Status = BatchFilterActive
+	}
+	return result
 }
 
 func normalizeTargetIDs(values []int64) []int64 {

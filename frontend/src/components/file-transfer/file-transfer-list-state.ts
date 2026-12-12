@@ -78,10 +78,22 @@ function validIdentity(value: Record<string, unknown>) {
   return typeof value.id === "number" && Number.isSafeInteger(value.id) && value.id > 0 && typeof value.status === "string";
 }
 
-export function fileTransferListResponse(value: unknown): { items: FileTransferListBatch[] } {
-  if (!value || typeof value !== "object" || Array.isArray(value) || !("items" in value) || !Array.isArray(value.items))
-    throw new Error("Invalid transfer list response from gateway.");
-  return { items: value.items.map(fileTransferListBatchResponse) };
+export function fileTransferListResponse(value: unknown) {
+  if (!objectRecord(value) || !Array.isArray(value.items)) throw new Error("Invalid transfer list response from gateway.");
+  const items = value.items.map(fileTransferListBatchResponse);
+  const { next_offset: next, total } = value;
+  if (next == null) return { items };
+  if (
+    typeof next !== "number" ||
+    !Number.isSafeInteger(next) ||
+    typeof total !== "number" ||
+    !Number.isSafeInteger(total) ||
+    next >= total ||
+    next < items.length ||
+    !items.length
+  )
+    throw new Error("Invalid transfer pagination.");
+  return { items, next, total };
 }
 
 export function createFileTransferListState() {
