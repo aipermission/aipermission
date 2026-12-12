@@ -306,7 +306,14 @@ docker ps --format '{{json .}}'`
 	if err != nil {
 		return dockerCheckResponse{}, err
 	}
-	containers, available := parseDockerPSOutput(result.Stdout)
+	return dockerCheckResult(target, command, result)
+}
+
+func dockerCheckResult(target TargetMaterial, command string, result execution.Result) (dockerCheckResponse, error) {
+	containers, available, err := parseDockerPSOutput(result.Stdout)
+	if err != nil {
+		return dockerCheckResponse{}, err
+	}
 	return dockerCheckResponse{
 		RuntimeID:  target.ID,
 		TargetName: target.Name,
