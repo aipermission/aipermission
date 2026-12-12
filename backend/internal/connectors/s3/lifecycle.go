@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/aipermission/aipermission/backend/internal/connectors"
 )
@@ -88,6 +89,9 @@ func executeGetBucketLifecycle(ctx context.Context, client *s3Client) (connector
 }
 
 func executeReplaceBucketLifecycle(ctx context.Context, client *s3Client, input map[string]any) (connectors.ActionResult, error) {
+	if err := validateLifecycleInput(input); err != nil {
+		return connectors.ActionResult{}, err
+	}
 	rule := lifecycleRuleFromInput(input)
 	configuration := s3LifecycleConfiguration{
 		XMLNS: "http://s3.amazonaws.com/doc/2006-03-01/",
@@ -179,7 +183,25 @@ func lifecycleRuleFromInput(input map[string]any) s3LifecycleRule {
 	return rule
 }
 
+// encoding/xml silently substitutes U+FFFD for unsupported characters.
+func lifecycleXMLText(value string) bool {
+	if !utf8.ValidString(value) {
+		return false
+	}
+	for _, r := range value {
+		if r == 0xfffe || r == 0xffff || (r < 0x20 && r != '\t' && r != '\n' && r != '\r') {
+			return false
+		}
+	}
+	return true
+}
+
 func validateLifecycleInput(input map[string]any) error {
+	for _, field := range []string{"rule_id", "prefix"} {
+		if !lifecycleXMLText(stringValue(input, field)) {
+			return fmt.Errorf("%s cannot be represented in lifecycle XML", field)
+		}
+	}
 	ruleID := strings.TrimSpace(stringValue(input, "rule_id"))
 	if ruleID == "" {
 		return fmt.Errorf("rule_id is required")
