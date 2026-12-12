@@ -1432,10 +1432,10 @@
       "lines": 100
     },
     "src/connectors/templates/kafka/console.tsx": {
-      "statements": 53.33,
-      "branches": 5.88,
-      "functions": 33.33,
-      "lines": 57.14
+      "statements": 86.66,
+      "branches": 46.15,
+      "functions": 83.33,
+      "lines": 85.71
     },
     "src/connectors/templates/kafka/credential-family.tsx": {
       "statements": 100,
@@ -1518,8 +1518,8 @@
     "src/connectors/templates/kafka/write-dialogs.tsx": {
       "statements": 76.19,
       "branches": 69.49,
-      "functions": 66.66,
-      "lines": 73.68
+      "functions": 100,
+      "lines": 100
     },
     "src/connectors/templates/kubernetes/connector-family.tsx": {
       "statements": 83.33,

@@ -55,6 +55,8 @@ it("renders Kafka resource tabs, summaries, filtering, refresh, and selection", 
 
 it("renders exact Kafka offsets and untrusted message data without executing HTML", () => {
   const browser: ComponentProps<typeof KafkaResourceDetail>["browser"] = {
+    mutationLocked: false,
+    unresolvedID: undefined,
     view: "topics",
     selectedName: "orders",
     activeDetail: { partitions: [{ partition: 1, end_offset: "9223372036854775807" }], extension: "retained" },
@@ -78,6 +80,9 @@ it("renders exact Kafka offsets and untrusted message data without executing HTM
   expect(writes.openPublishDialog).toHaveBeenCalledOnce();
   fireEvent.change(screen.getByLabelText("Start position"), { target: { value: "offset" } });
   expect(browser.setReadForm).toHaveBeenCalledWith(expect.any(Function));
+  rerender(<KafkaResourceDetail browser={{ ...browser, mutationLocked: true, unresolvedID: 42 }} writes={writes} styles={styles} />);
+  expect(screen.getByText(/Request #42 is unresolved.*Settings/)).toBeVisible();
+  expect(screen.getByRole("button", { name: "Publish" })).toBeDisabled();
   rerender(
     <KafkaResourceDetail
       browser={{
@@ -116,12 +121,27 @@ it("updates Kafka publish fields and disables submission while pending", () => {
   expect(props.onChange).toHaveBeenCalledWith({ ...props.value.form, partition: "1" });
   fireEvent.change(screen.getByLabelText("Value"), { target: { value: "changed" } });
   expect(props.onChange).toHaveBeenCalledWith({ ...props.value.form, value: "changed" });
+  for (const [label, value, field] of [
+    ["Key encoding", "base64", "key_encoding"],
+    ["Value encoding", "base64", "value_encoding"],
+    ["Key", "a2V5", "key"],
+    ["Headers JSON", '[{"key":"trace","value":"sample"}]', "headers"],
+  ]) {
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    expect(props.onChange).toHaveBeenLastCalledWith({ ...props.value.form, [field]: value });
+  }
   fireEvent.click(screen.getByRole("button", { name: "Publish message" }));
   expect(props.onConfirm).toHaveBeenCalledOnce();
   rerender(<KafkaPublishDialog {...props} pending actionError="publish denied" />);
   expect(screen.getByRole("button", { name: "Publishing..." })).toBeDisabled();
   expect(screen.getByRole("alert")).toHaveTextContent("publish denied");
   expect(screen.getByRole("button", { name: "Close dialog" })).toBeDisabled();
+  rerender(<KafkaPublishDialog {...props} pending submitting={false} unresolvedID={42} />);
+  expect(screen.getByText(/Request #42.*Settings/)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Publish message" })).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  fireEvent.keyDown(document, { key: "Escape" });
+  expect(props.onClose).toHaveBeenCalledTimes(2);
 });
 
 it("keeps exact offset strings visible and clears uncommitted partition defaults", () => {
@@ -139,11 +159,19 @@ it("keeps exact offset strings visible and clears uncommitted partition defaults
     onClose: vi.fn(),
     onConfirm: vi.fn(),
   };
-  render(<KafkaOffsetDialog {...props} />);
+  const { rerender } = render(<KafkaOffsetDialog {...props} />);
   expect(screen.getByLabelText("Current offset")).toHaveValue("9007199254740993");
   expect(screen.getByText(/Allowed range:/)).toHaveTextContent("0 to 9223372036854775807");
   fireEvent.change(screen.getByLabelText("Topic partition"), { target: { value: '["orders",1]' } });
   expect(props.onChange).toHaveBeenCalledWith({ selection: '["orders",1]', offset: "" });
   fireEvent.click(screen.getByRole("button", { name: "Change offset" }));
   expect(props.onConfirm).toHaveBeenCalledOnce();
+  fireEvent.change(screen.getByLabelText("New offset"), { target: { value: "9007199254740994" } });
+  expect(props.onChange).toHaveBeenLastCalledWith({ ...props.value.form, offset: "9007199254740994" });
+  rerender(<KafkaOffsetDialog {...props} pending submitting={false} />);
+  expect(screen.getByText(/Write status is not confirmed/)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Change offset" })).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  fireEvent.keyDown(document, { key: "Escape" });
+  expect(props.onClose).toHaveBeenCalledTimes(2);
 });

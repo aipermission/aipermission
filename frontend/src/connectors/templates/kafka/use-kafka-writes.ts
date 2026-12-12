@@ -136,6 +136,7 @@ export function useKafkaWrites({ browser }: { browser: ReturnType<typeof useKafk
   return {
     publishDialog,
     offsetDialog,
+    submitting: Boolean(pendingWrite),
     publishPending: pendingWrite === "publish" || browser.mutationLocked,
     offsetPending: pendingWrite === "offset" || browser.mutationLocked,
     offsetPartitions,

@@ -28,6 +28,8 @@ beforeEach(() => vi.clearAllMocks());
 it("drives the split Kafka browser and detail controls", async () => {
   const user = userEvent.setup();
   const browser = {
+    mutationLocked: false,
+    unresolvedID: undefined,
     product: "Kafka",
     view: "topics",
     query: "",
