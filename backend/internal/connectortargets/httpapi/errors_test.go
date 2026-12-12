@@ -54,7 +54,7 @@ func TestManagementTargetErrorPresentationPreservesOriginalHandlerPolicy(t *test
 		{"target conflict", connectortargets.ErrTargetUpdateConflict, http.StatusConflict, ""},
 		{"profile conflict", connectortargets.ErrCredentialProfileUpdateConflict, http.StatusConflict, ""},
 		{"conflict precedence", errors.Join(connectortargets.ErrTargetNotFound, connectortargets.ErrTargetUpdateConflict), http.StatusConflict, ""},
-		{"cleanup pending", connectortargets.ErrRemoteCleanupPending, http.StatusInternalServerError, "internal server error"},
+		{"cleanup pending", connectortargets.ErrRemoteCleanupPending, http.StatusConflict, connectortargets.ErrRemoteCleanupPending.Error()},
 		{"missing error", nil, http.StatusInternalServerError, "internal server error"},
 	} {
 		t.Run(scenario.name, func(t *testing.T) {
@@ -62,7 +62,7 @@ func TestManagementTargetErrorPresentationPreservesOriginalHandlerPolicy(t *test
 				response := httptest.NewRecorder()
 				WriteManagementError(response, err)
 				message := scenario.message
-				if scenario.status == http.StatusConflict {
+				if scenario.status == http.StatusConflict && message == "" {
 					message = err.Error()
 				}
 				if response.Code != scenario.status || response.Header().Get("Content-Type") != "application/json" || response.Body.String() != fmt.Sprintf("{\"error\":%q}\n", message) {

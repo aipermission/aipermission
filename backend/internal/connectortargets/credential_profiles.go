@@ -226,7 +226,7 @@ func (s *Store) UpdateCredentialProfile(ctx context.Context, input UpdateCredent
 		return CredentialProfile{}, err
 	}
 	if affected == 0 {
-		if cleanupErr := s.requireNoRemoteCleanup(ctx, input.TargetID, input.ProfileID); cleanupErr != nil {
+		if cleanupErr := s.CheckTransferCleanup(ctx, input.TargetID, input.ProfileID); cleanupErr != nil {
 			return CredentialProfile{}, cleanupErr
 		}
 		if input.EncryptedSecretJSON != nil {
@@ -271,7 +271,7 @@ func (s *Store) SetCredentialProfileEncryptedSecret(ctx context.Context, targetI
 		return fmt.Errorf("read connector credential profile secret rows affected: %w", err)
 	}
 	if affected != 1 {
-		if cleanupErr := s.requireNoRemoteCleanup(ctx, targetID, profileID); cleanupErr != nil {
+		if cleanupErr := s.CheckTransferCleanup(ctx, targetID, profileID); cleanupErr != nil {
 			return cleanupErr
 		}
 		return ErrTargetProfileNotFound
@@ -309,7 +309,7 @@ func (s *Store) DeleteCredentialProfile(ctx context.Context, targetID int64, pro
 		return err
 	}
 	if affected == 0 {
-		if cleanupErr := (&Store{db: tx}).requireNoRemoteCleanup(ctx, targetID, profileID); cleanupErr != nil {
+		if cleanupErr := (&Store{db: tx}).CheckTransferCleanup(ctx, targetID, profileID); cleanupErr != nil {
 			return cleanupErr
 		}
 		return ErrTargetProfileNotFound

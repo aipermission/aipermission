@@ -172,7 +172,8 @@ func (component *OperationsOwner) InitializeTransferWorkspace(
 		func(ctx context.Context, runtimeID int64) (gatewaytransfer.FileTransferConnectorPorts, error) {
 			ports, err := resolve(ctx, runtimeID)
 			return gatewaytransfer.FileTransferConnectorPorts{
-				ConnectorKind: ports.ConnectorKind, Gateway: ports.Gateway, Runtime: ports.Runtime,
+				AcquireDelivery: ports.AcquireDelivery,
+				ConnectorKind:   ports.ConnectorKind, Gateway: ports.Gateway, Runtime: ports.Runtime,
 				CredentialBoundary: ports.CredentialBoundary,
 			}, err
 		},

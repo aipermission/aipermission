@@ -184,10 +184,5 @@ func (h *HTTPHandlers) ListCredentialProfileActions(w http.ResponseWriter, r *ht
 }
 
 func writeTargetError(w http.ResponseWriter, err error) {
-	switch {
-	case errors.Is(err, connectortargets.ErrRemoteCleanupPending):
-		httptransport.WriteError(w, http.StatusConflict, err.Error())
-	default:
-		targethttp.WriteManagementError(w, err)
-	}
+	targethttp.WriteManagementError(w, err)
 }

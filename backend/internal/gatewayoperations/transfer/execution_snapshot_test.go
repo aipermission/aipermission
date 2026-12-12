@@ -53,6 +53,37 @@ func TestTransferStartUsesOneAcceptedExecutionSnapshot(t *testing.T) {
 	}
 }
 
+func TestTransferCreationRevalidatesBindingAfterWaitingForDeletion(t *testing.T) {
+	for name, invoke := range map[string]func(*testing.T, transferTestFixture) *httptest.ResponseRecorder{
+		"upload": invokeTestUpload, "download": invokeTestDownload,
+		"batch upload": invokeTestUploadBatch, "batch download": invokeTestDownloadBatch,
+	} {
+		t.Run(name, func(t *testing.T) {
+			fixture := newTransferTestFixture(t)
+			fixture.handlers.scope = func(http.ResponseWriter) (*transferapp.Runtime, bool) { return fixture.runtime, true }
+			original := fixture.resolver.resolve
+			released := false
+			fixture.resolver.resolve = func(ctx context.Context, id int64) (transferapp.ConnectorPorts, error) {
+				ports, err := original(ctx, id)
+				ports.AcquireDelivery = func(ctx context.Context) (context.Context, func(), error) {
+					// Simulate exclusive deletion completing while preflight was in flight.
+					if _, err := fixture.database.ExecContext(ctx, "DELETE FROM connector_runtime_surfaces WHERE id=?", id); err != nil {
+						t.Fatal(err)
+					}
+					return ctx, func() { released = true }, nil
+				}
+				return ports, err
+			}
+			response := invoke(t, fixture)
+			var count int
+			err := fixture.database.QueryRow("SELECT COUNT(*) FROM file_transfers").Scan(&count)
+			if err != nil || count != 0 || !released || response.Code < 400 {
+				t.Fatalf("stale admission: response=%d count=%d released=%v err=%v", response.Code, count, released, err)
+			}
+		})
+	}
+}
+
 func TestTransferBrowseUsesOneAcceptedExecutionSnapshot(t *testing.T) {
 	for _, testCase := range []struct {
 		name    string

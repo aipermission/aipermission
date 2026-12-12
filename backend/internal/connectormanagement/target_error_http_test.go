@@ -21,7 +21,11 @@ func TestManagementTargetErrorsRetainConflictPrecedence(t *testing.T) {
 			if decodeErr := json.Unmarshal(response.Body.Bytes(), &payload); decodeErr != nil {
 				t.Fatal(decodeErr)
 			}
-			if response.Code != http.StatusConflict || payload.Error != err.Error() {
+			want := err.Error()
+			if cause == connectortargets.ErrRemoteCleanupPending {
+				want = cause.Error()
+			}
+			if response.Code != http.StatusConflict || payload.Error != want {
 				t.Fatalf("conflict presentation = %d %q", response.Code, payload.Error)
 			}
 		})

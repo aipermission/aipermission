@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/aipermission/aipermission/backend/internal/connectormanagement"
+	"github.com/aipermission/aipermission/backend/internal/connectortargets"
 	targethttp "github.com/aipermission/aipermission/backend/internal/connectortargets/httpapi"
 	connectorapi "github.com/aipermission/aipermission/backend/internal/gatewayconnectorapi"
 	"github.com/aipermission/aipermission/backend/internal/httptransport"
@@ -41,6 +42,10 @@ func (handler *TargetDeleteHTTPHandler) Delete(w http.ResponseWriter, r *http.Re
 		return
 	}
 
+	if err := connectortargets.NewStore(workspace.Storage.Database).CheckTransferCleanup(r.Context(), id, 0); err != nil {
+		targethttp.WriteManagementError(w, err)
+		return
+	}
 	adapter, _ := handler.component.dependencies.Adapters.For(target.ConnectorKind).(connectorapi.TargetDeleter)
 	if adapter != nil {
 		if workspace.Adapters.DeletionGateway == nil || workspace.Adapters.LifecycleRuntime == nil {

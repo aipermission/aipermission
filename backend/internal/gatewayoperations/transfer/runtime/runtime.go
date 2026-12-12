@@ -19,6 +19,7 @@ import (
 type ObservationAudit func(context.Context, string, *int64, int64, string, any)
 
 type ConnectorPorts struct {
+	AcquireDelivery    func(context.Context) (context.Context, func(), error)
 	ConnectorKind      string
 	Gateway            connectorapi.FileTransferGateway
 	Runtime            connectorapi.TransferRuntime

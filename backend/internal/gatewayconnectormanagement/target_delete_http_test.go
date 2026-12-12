@@ -134,6 +134,31 @@ func TestTargetDeleteHandlerDispatchesConnectorAdapter(t *testing.T) {
 		},
 		Adapters: adapters,
 	})
+	store := connectortargets.NewStore(database)
+	profile, err := store.CreateCredentialProfile(t.Context(), connectortargets.CreateCredentialProfileInput{
+		TargetID: target.ID, ConnectorKind: target.ConnectorKind, Kind: "operator", Label: "transfer",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	surface, err := store.EnsureRuntimeSurface(t.Context(), connectortargets.EnsureRuntimeSurfaceInput{
+		ConnectorKind: target.ConnectorKind, TargetID: target.ID, ProfileID: profile.ID,
+		CapabilityKind: connectortargets.RuntimeCapabilityFileTransfer, Label: profile.Label,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := database.Exec(`INSERT INTO file_transfers
+		(runtime_id, direction, source, status, remote_path, remote_staging_ref, created_at, updated_at)
+		VALUES (?, 'upload', 'ui', 'failed', '/file', 'pending-ref', datetime('now'), datetime('now'))`, surface.ID); err != nil {
+		t.Fatal(err)
+	}
+	if blocked := executeTargetDelete(t, component, target.ID); blocked.Code != http.StatusConflict || adapter.called {
+		t.Fatalf("blocked deletion: status=%d adapter=%t", blocked.Code, adapter.called)
+	}
+	if _, err := database.Exec("UPDATE file_transfers SET remote_staging_ref='' WHERE runtime_id=?", surface.ID); err != nil {
+		t.Fatal(err)
+	}
 	response := executeTargetDelete(t, component, target.ID)
 	if response.Code != http.StatusOK || !adapter.called {
 		t.Fatalf("response=%d %s called=%t", response.Code, response.Body.String(), adapter.called)

@@ -40,7 +40,10 @@ const profileMutationRemoteCleanupGuard = `
 		  AND (ft.remote_staging_ref != '' OR ft.status IN ('pending', 'pending_approval', 'running', 'paused'))
 	)`
 
-func (s *Store) requireNoRemoteCleanup(ctx context.Context, targetID, profileID int64) error {
+// CheckTransferCleanup is an early check under exclusive admission, before
+// connector side effects. The mutation's SQL guard remains authoritative.
+// A zero profileID checks every profile on the target.
+func (s *Store) CheckTransferCleanup(ctx context.Context, targetID, profileID int64) error {
 	query := `
 		SELECT EXISTS(
 			SELECT 1 FROM file_transfers ft
