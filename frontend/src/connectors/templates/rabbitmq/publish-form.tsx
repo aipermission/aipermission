@@ -4,6 +4,7 @@ import { Input, Textarea } from "../../../components/ui/form";
 import { Notice } from "../../../components/ui/notice";
 import { connectorActionBusy } from "../_shared/action-state";
 import { RoutingKeyPicker } from "./routing-key-picker";
+import { queueNameLabel } from "./helpers";
 import type { ReactNode } from "react";
 import type { RabbitBrowser } from "./use-rabbitmq-browser";
 import type { RabbitStyles } from "./browser-types";
@@ -19,7 +20,8 @@ export function RabbitPublishForm({ browser, styles }: { browser: RabbitBrowser;
       }}
     >
       <Notice tone="warn">
-        This creates a new RabbitMQ message. With the default exchange, set Routing key to the destination queue name.
+        Applied vhost: {queueNameLabel(browser.vhost)}.{" "}
+        {browser.unappliedVhost ? "Apply or revert the edited vhost before publishing." : "This creates a new RabbitMQ message."}
       </Notice>
       <div className="grid gap-2 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
         <FieldBlock
@@ -101,7 +103,13 @@ export function RabbitPublishForm({ browser, styles }: { browser: RabbitBrowser;
         <Button
           type="submit"
           className="h-9 px-4 text-sm"
-          disabled={browser.publishLocked || connectorActionBusy(browser.state) || !browser.publish.routingKey || !browser.publish.payload}
+          disabled={
+            browser.unappliedVhost ||
+            browser.publishLocked ||
+            connectorActionBusy(browser.state) ||
+            !browser.publish.routingKey ||
+            !browser.publish.payload
+          }
         >
           <Send className="h-4 w-4" />
           Publish message

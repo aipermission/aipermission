@@ -401,6 +401,42 @@ it.each([" tenant ", " ", "", undefined])("retains configured vhost identity on 
   );
 });
 
+it("requires an applied vhost and a new route before dispatching an existing draft", async () => {
+  const { result } = renderBrowser();
+  await waitFor(() => expect(result.current.queues).toHaveLength(2));
+  act(() => {
+    result.current.setPublish((current) => ({ ...current, routingKey: "jobs.ready", payload: "draft" }));
+    result.current.setVhostDraft("/other");
+  });
+  await act(async () => result.current.publishMessage());
+  act(() => result.current.applyVhost());
+  await waitFor(() => expect(result.current.queues).toHaveLength(2));
+  expect(result.current.publish).toMatchObject({ routingKey: "", payload: "draft" });
+  await act(async () => result.current.publishMessage());
+  expect(mockedRunner.mock.calls.some(([op]) => op.actionName === "publish_message")).toBe(false);
+});
+
+it.each([{ routed: false }, {}])("keeps the draft and routing warning across refreshes for %j", async (output) => {
+  mockedRunner.mockImplementation(async ({ actionName, input }) =>
+    actionName === "publish_message" ? actionResponse(output) : responseFor(actionName, input),
+  );
+  const { result } = renderBrowser();
+  await waitFor(() => expect(result.current.queues).toHaveLength(2));
+  act(() => result.current.setPublish((current) => ({ ...current, routingKey: "jobs.ready", payload: "draft" })));
+  await act(async () => result.current.publishMessage());
+  await act(async () => result.current.refreshQueues());
+  mockedRunner.mockRejectedValueOnce(new Error("refresh failed"));
+  await act(async () => result.current.refreshQueues());
+  expect(result.current.publish.payload).toBe("draft");
+  expect(result.current.publishWarning).toMatch(/did not route|could not be confirmed/);
+  expect(mockedRunner.mock.calls.filter(([op]) => op.actionName === "publish_message")).toHaveLength(1);
+  if ("routed" in output) mockedRunner.mockResolvedValueOnce(null);
+  else mockedRunner.mockRejectedValueOnce(new Error("unknown outcome"));
+  await act(async () => result.current.publishMessage());
+  expect(result.current.publishWarning).toBe("");
+  expect(result.current.publish.payload).toBe("draft");
+});
+
 it("keeps publish ownership when the vhost draft changes", async () => {
   let resolvePublish: ActionResolver = () => {};
   mockedRunner.mockImplementation((options) => {
@@ -421,7 +457,7 @@ it("keeps publish ownership when the vhost draft changes", async () => {
 
   act(() => result.current.setVhostDraft("/other"));
   expect(result.current.vhost).toBe("/");
-  await act(async () => resolvePublish(actionResponse({})));
+  await act(async () => resolvePublish(actionResponse({ routed: true })));
 
   await waitFor(() => expect(result.current.publish.payload).toBe(""));
 });

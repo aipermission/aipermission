@@ -8,6 +8,7 @@ import { useRabbitMQBrowser } from "./use-rabbitmq-browser";
 import { rabbitConsoleTarget } from "./console-target";
 import { structuredConsoleSlotSession } from "../_shared/console-slot-session";
 import type { RabbitTarget } from "./browser-types";
+import { queueNameLabel } from "./helpers";
 import type { ConsoleWorkspaceSlotProps } from "../../../components/console/console-workspace-types";
 
 type RabbitConsoleProps = Pick<
@@ -38,7 +39,7 @@ export function RabbitMQConnectorConsoleTemplate({
         onStart={onNewStructuredSession}
         panelClass={styles.panel}
         mutedClass={styles.muted}
-        footer={<RabbitEndpointFooter target={target} borderClass={styles.border} mutedClass={styles.muted} />}
+        footer={<RabbitEndpointFooter target={target} vhost={browser.vhost} borderClass={styles.border} mutedClass={styles.muted} />}
       />
     );
   }
@@ -49,16 +50,26 @@ export function RabbitMQConnectorConsoleTemplate({
         <QueueBrowser browser={browser} styles={styles} />
         <QueueDetail browser={browser} styles={styles} />
       </div>
-      <RabbitEndpointFooter target={target} borderClass={styles.border} mutedClass={styles.muted} />
+      <RabbitEndpointFooter target={target} vhost={browser.vhost} borderClass={styles.border} mutedClass={styles.muted} />
     </div>
   );
 }
 
-function RabbitEndpointFooter({ target, borderClass, mutedClass }: { target: RabbitTarget; borderClass: string; mutedClass: string }) {
+function RabbitEndpointFooter({
+  target,
+  vhost,
+  borderClass,
+  mutedClass,
+}: {
+  target: RabbitTarget;
+  vhost: string;
+  borderClass: string;
+  mutedClass: string;
+}) {
   return (
     <ConnectorEndpointFooter
       leading={target.ref}
-      trailing={`${target.config?.scheme || "http"}://${target.config?.host}:${target.config?.port || 15672} · vhost ${target.config?.vhost || "/"}`}
+      trailing={`${target.config?.scheme || "http"}://${target.config?.host}:${target.config?.port || 15672} · vhost ${queueNameLabel(vhost)}`}
       borderClass={borderClass}
       mutedClass={mutedClass}
       className="border-t px-3 py-2"

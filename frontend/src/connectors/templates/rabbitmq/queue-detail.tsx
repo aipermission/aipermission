@@ -49,7 +49,11 @@ export function QueueDetail({ browser, styles }: RabbitViewProps) {
         </Notice>
         <Notice tone="warn">Publish creates a new RabbitMQ message and uses the write permission for this connector action.</Notice>
         {browser.state.error ? <Notice tone="bad">{browser.state.error}</Notice> : null}
-        {browser.state.message ? <Notice tone="good">{browser.state.message}</Notice> : null}
+        {browser.publishWarning ? (
+          <Notice tone="warn">{browser.publishWarning}</Notice>
+        ) : browser.state.message ? (
+          <Notice tone="good">{browser.state.message}</Notice>
+        ) : null}
       </div>
     </section>
   );

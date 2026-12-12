@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState }
 import { useRequestGuard } from "../../../lib/request-guard";
 import { currentWorkspaceBinding } from "../../../lib/api";
 import { connectorActionBusy } from "../_shared/action-state";
-import { runGuardedConnectorAction } from "../_shared/action-runner";
+import { runGuardedConnectorAction, type GuardedConnectorActionOptions } from "../_shared/action-runner";
 import {
   filterQueues,
   isRabbitRecord,
@@ -32,11 +32,28 @@ const defaultProperties = '{"content_type":"application/json"}';
 const mutationActions = ["publish_message"] as const;
 const emptyQueueDiscovery = { appliedPattern: "", partial: false, scanLimitReached: false };
 
+function rabbitRunner(scope: Pick<GuardedConnectorActionOptions, "requestGuard" | "targetRef" | "setState" | "onRefreshActivity">) {
+  return (options: RabbitActionOptions) =>
+    runGuardedConnectorAction({
+      ...scope,
+      ...options,
+      channel: options.channel ?? options.actionName,
+      busy: options.busy ?? "running",
+      suppressError: options.suppressError ?? false,
+      product: "RabbitMQ",
+      exclusiveMutationActions: options.actionName === "publish_message" ? mutationActions : undefined,
+    });
+}
+
+const emptyPublish = { exchange: "amq.default", customRoutingKey: false, routingKey: "", payload: "", properties: defaultProperties };
+
 export function useRabbitMQBrowser({ target, approvals, session, onRefreshActivity }: RabbitBrowserProps) {
   const activeSession = session || { active: false, startedAt: "" };
   const [pattern, setPattern] = useState("");
   const [vhost, setVhost] = useState(target.config?.vhost || "/");
   const [vhostDraft, setVhostDraft] = useState(target.config?.vhost || "/");
+  const unappliedVhost = (vhostDraft || "/") !== vhost;
+  const [publishWarning, setPublishWarning] = useState("");
   const [queues, setQueues] = useState<RabbitQueue[]>([]);
   const [queueDiscovery, setQueueDiscovery] = useState(emptyQueueDiscovery);
   const [activeQueue, setActiveQueue] = useState("");
@@ -45,13 +62,7 @@ export function useRabbitMQBrowser({ target, approvals, session, onRefreshActivi
   const [messages, setMessages] = useState<RabbitMessage[]>([]);
   const [peekCount, setPeekCount] = useState<string | number>(defaultPeekCount);
   const [detailMode, setDetailMode] = useState<"inspect" | "publish">("inspect");
-  const [publish, setPublish] = useState({
-    exchange: "amq.default",
-    customRoutingKey: false,
-    routingKey: "",
-    payload: "",
-    properties: defaultProperties,
-  });
+  const [publish, setPublish] = useState(emptyPublish);
   const [state, setState] = useState({ state: "idle", error: "", message: "" });
   const sessionScopeKey = `${currentWorkspaceBinding()}:${target.ref}:${activeSession.startedAt || "inactive"}`;
   const requestScopeKey = JSON.stringify([sessionScopeKey, vhost, activeSession.active]);
@@ -78,6 +89,7 @@ export function useRabbitMQBrowser({ target, approvals, session, onRefreshActivi
   useEffect(() => {
     setVhost(target.config?.vhost || "/");
     setVhostDraft(target.config?.vhost || "/");
+    setPublishWarning("");
     setQueues([]);
     setQueueDiscovery(emptyQueueDiscovery);
     setActiveQueue("");
@@ -87,7 +99,7 @@ export function useRabbitMQBrowser({ target, approvals, session, onRefreshActivi
     setPattern("");
     setPeekCount(defaultPeekCount);
     setDetailMode("inspect");
-    setPublish({ exchange: "amq.default", customRoutingKey: false, routingKey: "", payload: "", properties: defaultProperties });
+    setPublish(emptyPublish);
     setState({ state: "idle", error: "", message: "" });
   }, [sessionScopeKey, target.config?.vhost]);
 
@@ -103,31 +115,7 @@ export function useRabbitMQBrowser({ target, approvals, session, onRefreshActivi
     setMessages([]);
   }, [activeQueue, requestGuard]);
 
-  async function runRabbitAction({
-    actionName,
-    input,
-    reason,
-    busy = "running",
-    suppressError = false,
-    channel = actionName,
-    onPending,
-  }: RabbitActionOptions) {
-    return runGuardedConnectorAction({
-      requestGuard,
-      channel,
-      targetRef: target.ref,
-      actionName,
-      input,
-      reason,
-      busy,
-      product: "RabbitMQ",
-      setState,
-      onRefreshActivity,
-      exclusiveMutationActions: actionName === "publish_message" ? mutationActions : undefined,
-      suppressError,
-      onPending,
-    });
-  }
+  const runRabbitAction = rabbitRunner({ requestGuard, targetRef: target.ref, setState, onRefreshActivity });
 
   async function refreshQueues() {
     if (!activeSession.active || publishOwnerRef.current || unresolvedPublish) return;
@@ -217,6 +205,8 @@ export function useRabbitMQBrowser({ target, approvals, session, onRefreshActivi
     }
     requestGuard.setScope(JSON.stringify([sessionScopeKey, nextVhost, activeSession.active]));
     setVhost(nextVhost);
+    setPublishWarning("");
+    setPublish((draft) => ({ ...draft, routingKey: "", customRoutingKey: false }));
     setVhostDraft(nextVhost);
     setQueues([]);
     setQueueDiscovery(emptyQueueDiscovery);
@@ -228,7 +218,7 @@ export function useRabbitMQBrowser({ target, approvals, session, onRefreshActivi
   }
 
   async function publishMessage() {
-    if (!activeSession.active || connectorActionBusy(state) || publishOwnership.locked) return;
+    if (!activeSession.active || connectorActionBusy(state) || publishOwnership.locked || unappliedVhost) return;
     const routingKey = publish.routingKey;
     if (!routingKey || !publish.payload) {
       setState({ state: "error", error: "Routing key and payload are required.", message: "" });
@@ -240,8 +230,9 @@ export function useRabbitMQBrowser({ target, approvals, session, onRefreshActivi
       return;
     }
     try {
-      const item = await publishOwnership.run((onPending) =>
-        runRabbitAction({
+      const item = await publishOwnership.run((onPending) => {
+        setPublishWarning("");
+        return runRabbitAction({
           actionName: "publish_message",
           input: {
             vhost,
@@ -254,10 +245,19 @@ export function useRabbitMQBrowser({ target, approvals, session, onRefreshActivi
           reason: "manual RabbitMQ browser message publish",
           busy: "publishing",
           onPending,
-        }),
-      );
+        });
+      });
       if (!item) return;
-      setPublish((current) => ({ ...current, payload: "" }));
+      const routed = isRabbitRecord(item.output) ? item.output.routed : undefined;
+      if (routed !== true) {
+        setPublishWarning(
+          routed === false
+            ? "RabbitMQ did not route this message to a queue. Draft retained."
+            : "Message routing could not be confirmed. Check the result before sending again.",
+        );
+        return;
+      }
+      setPublish((current) => (current === publish ? { ...current, payload: "" } : current));
       await refreshQueues();
     } catch {
       // The guarded runner owns the visible error state.
@@ -287,6 +287,8 @@ export function useRabbitMQBrowser({ target, approvals, session, onRefreshActivi
     setPublish,
     state,
     publishLocked: publishOwnership.locked,
+    publishWarning,
+    unappliedVhost,
     latestAction: activeItems.at(0) || null,
     refreshQueues,
     selectQueue,
