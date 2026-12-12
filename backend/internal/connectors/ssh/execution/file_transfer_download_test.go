@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"io"
 	"strings"
 	"testing"
 
@@ -27,6 +28,14 @@ func TestDownloadCloseFailureCannotReportSuccess(t *testing.T) {
 	copied, checksum, err := copyAndCloseDownloadedFile(context.Background(), local, strings.NewReader("data"), 4, TransferOptions{})
 	if !local.closed || !errors.Is(err, closeErr) || copied != 4 || checksum != "" {
 		t.Fatalf("closed=%t copied=%d checksum=%q err=%v", local.closed, copied, checksum, err)
+	}
+}
+
+func TestShortDownloadCannotPublishPartialChecksum(t *testing.T) {
+	local := &closeFailingWriter{}
+	n, checksum, err := copyAndCloseDownloadedFile(t.Context(), local, strings.NewReader("part"), 10, TransferOptions{})
+	if !errors.Is(err, io.ErrUnexpectedEOF) || !local.closed || n != 4 || checksum != "" {
+		t.Fatalf("short download: bytes=%d closed=%t checksum=%q err=%v", n, local.closed, checksum, err)
 	}
 }
 

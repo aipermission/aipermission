@@ -9,6 +9,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"runtime"
 	"syscall"
 	"testing"
 	"time"
@@ -89,6 +90,21 @@ func TestSFTPCleanupJoinsReaderWithoutPeerEOF(t *testing.T) {
 		case <-timeout:
 			t.Fatal("SFTP close waited for peer EOF")
 		}
+	}
+}
+
+func TestDirectoryRejectsNonUTF8NameBeforeJSONConversion(t *testing.T) {
+	if runtime.GOOS == "darwin" {
+		t.Skip("macOS filesystems may reject invalid UTF-8 names")
+	}
+	client, root := newSFTPFixture(t)
+	for _, name := range []string{"a\xff", "a\ufffd"} {
+		if err := os.WriteFile(filepath.Join(root, name), nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if items, err := listRemoteDirectoryWithClient(client, "~"); err == nil || items != nil {
+		t.Fatalf("lossy listing: %v, %v", items, err)
 	}
 }
 

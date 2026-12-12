@@ -60,6 +60,9 @@ func DownloadFileWithOptions(ctx context.Context, target Target, remotePath stri
 
 func copyAndCloseDownloadedFile(ctx context.Context, local io.WriteCloser, remote io.Reader, size int64, options TransferOptions) (int64, string, error) {
 	copied, checksum, copyErr := copyWithProgress(ctx, local, remote, size, options)
+	if copyErr == nil && copied < size {
+		copyErr = io.ErrUnexpectedEOF
+	}
 	closeErr := local.Close()
 	if closeErr != nil {
 		closeErr = fmt.Errorf("close local download file: %w", closeErr)
