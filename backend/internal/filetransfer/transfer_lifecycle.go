@@ -18,7 +18,13 @@ func (s *Store) MarkRunning(ctx context.Context, id int64) (bool, error) {
 	return s.updateTransferWithHistory(ctx, id, "mark file transfer running", `
 		UPDATE file_transfers
 		SET status = ?, started_at = COALESCE(started_at, ?), updated_at = ?
-		WHERE id = ? AND status IN (?, ?, ?)`,
+		WHERE id = ? AND status IN (?, ?, ?)
+		  AND (batch_id IS NULL OR id = (
+			SELECT item.id FROM file_transfers item
+			JOIN file_transfer_batches batch ON batch.id = item.batch_id
+			WHERE item.batch_id = file_transfers.batch_id AND batch.status = ? AND item.status = ?
+			ORDER BY item.queue_index, item.id LIMIT 1
+		  ))`,
 		StatusRunning,
 		now,
 		now,
@@ -26,6 +32,8 @@ func (s *Store) MarkRunning(ctx context.Context, id int64) (bool, error) {
 		StatusPending,
 		StatusPendingApproval,
 		StatusPaused,
+		StatusRunning,
+		StatusPending,
 	)
 }
 

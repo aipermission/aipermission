@@ -232,7 +232,7 @@ func (s Runner) runBatch(ctx context.Context, runtime *Runtime, batchID int64, o
 		return
 	}
 	if batch.Direction == filetransfer.DirectionDownload {
-		if err := s.validateDownloadBatchBeforeRun(ctx, runtime, batch, execution); err != nil {
+		if err := s.validateDownloadBatchBeforeRun(ctx, runtime, batch, execution, control); err != nil {
 			if classifyFileTransferInterruption(ctx, err) != fileTransferNotInterrupted {
 				s.cleanupBatchTempsIfDurable(runtime, batchID, s.finishFileTransferBatchError(runtime, batchID, ctx, &execution, err))
 				return
@@ -392,14 +392,41 @@ func fileTransferBatchTerminal(status string) bool {
 	return status == filetransfer.StatusCompleted || status == filetransfer.StatusFailed || status == filetransfer.StatusCanceled
 }
 
-func (s Runner) validateDownloadBatchBeforeRun(ctx context.Context, runtime *Runtime, batch filetransfer.BatchRecord, execution Execution) error {
+func (s Runner) validateDownloadBatchBeforeRun(ctx context.Context, runtime *Runtime, batch filetransfer.BatchRecord, execution Execution, control *transferjobs.Control) error {
+	for {
+		epoch := control.PauseEpoch()
+		if err := control.Wait(ctx); err != nil {
+			return err
+		}
+		if epoch != 0 {
+			latest, err := runtime.store.GetBatch(ctx, batch.ID)
+			if err != nil {
+				return err
+			}
+			batch = latest
+		}
+		err := s.validateDownloadSnapshot(ctx, runtime, batch, execution, control, epoch)
+		if control.PauseEpoch() == epoch {
+			return err
+		}
+		// Even a failed stat may describe an item removed while paused.
+	}
+}
+
+func (s Runner) validateDownloadSnapshot(ctx context.Context, runtime *Runtime, batch filetransfer.BatchRecord, execution Execution, control *transferjobs.Control, epoch uint64) error {
 	sizes := make(map[int64]int64, len(batch.Items))
 	var totalSize int64
 	for _, item := range batch.Items {
 		if item.Status != filetransfer.StatusPending {
 			continue
 		}
+		if control.PauseEpoch() != epoch {
+			return filetransfer.ErrInvalidState
+		}
 		status, err := execution.Adapter.StatRemotePath(ctx, execution.Gateway, execution.Runtime, batch.RuntimeID, item.RemotePath)
+		if control.PauseEpoch() != epoch {
+			return filetransfer.ErrInvalidState
+		}
 		if err != nil {
 			return fmt.Errorf("stat %s before download: %w", item.RemotePath, err)
 		}

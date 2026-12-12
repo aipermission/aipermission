@@ -39,15 +39,14 @@ func TestFailActivePreservesCompletedAndCanceledCounts(t *testing.T) {
 	if changed, err := store.MarkBatchRunning(t.Context(), batch.ID); err != nil || !changed {
 		t.Fatalf("mark batch running: changed=%v err=%v", changed, err)
 	}
-	for _, index := range []int{0, 2} {
-		markAtomicTransferRunning(t, store, batch.Items[index].ID)
-	}
+	markAtomicTransferRunning(t, store, batch.Items[0].ID)
 	if changed, err := store.Complete(t.Context(), batch.Items[0].ID, 12, "checksum"); err != nil || !changed {
 		t.Fatalf("complete transfer: changed=%v err=%v", changed, err)
 	}
 	if changed, err := store.Cancel(t.Context(), batch.Items[1].ID, "canceled"); err != nil || !changed {
 		t.Fatalf("cancel transfer: changed=%v err=%v", changed, err)
 	}
+	markAtomicTransferRunning(t, store, batch.Items[2].ID)
 	if err := store.UpdateProgressStats(t.Context(), batch.Items[2].ID, 5, 100, 25, 3); err != nil {
 		t.Fatal(err)
 	}

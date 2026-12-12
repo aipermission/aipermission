@@ -61,9 +61,7 @@ func TestMCPUploadReturnsAuthorizationCauseWithoutLosingEvidence(t *testing.T) {
 func TestMCPUploadAuthorizationTimeoutKeepsItsStageInHistory(t *testing.T) {
 	runner, runtime, batch, _ := newNativeDownloadBudgetFixture(t, 1)
 	id := batch.Items[0].ID
-	if _, err := runtime.store.MarkRunning(t.Context(), id); err != nil {
-		t.Fatal(err)
-	}
+	startProgressFixture(t, runtime, batch.ID, id)
 	execution := &Execution{Boundary: actionresult.NewCredentialBoundary(nil)}
 	if !runner.finishFileTransferError(runtime, id, t.Context(), execution, uploadAuthorizationError(context.DeadlineExceeded)) {
 		t.Fatal("authorization timeout was not persisted")

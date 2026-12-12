@@ -11,6 +11,14 @@ import (
 type Control struct {
 	mu     sync.Mutex
 	resume chan struct{}
+	epoch  uint64
+}
+
+// PauseEpoch detects a full pause/edit/resume cycle during a blocking call.
+func (c *Control) PauseEpoch() uint64 {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.epoch
 }
 
 func (c *Control) Pause() bool {
@@ -20,6 +28,7 @@ func (c *Control) Pause() bool {
 		return false
 	}
 	c.resume = make(chan struct{})
+	c.epoch++
 	return true
 }
 
