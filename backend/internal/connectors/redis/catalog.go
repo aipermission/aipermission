@@ -135,7 +135,15 @@ func (Connector) GetHelp(_ context.Context, target connectors.TargetView) (conne
 	}, nil
 }
 
-func (Connector) GetActionList(context.Context, connectors.TargetView, connectors.CredentialProfileView) ([]connectors.ActionDefinition, error) {
+func stringWriteTitle(product string, create bool) string {
+	if create {
+		return "Create " + product + " string"
+	}
+	return "Set " + product + " string"
+}
+
+func (Connector) GetActionList(_ context.Context, target connectors.TargetView, _ connectors.CredentialProfileView) ([]connectors.ActionDefinition, error) {
+	product := serverFamilyLabel(serverFamily(target))
 	return []connectors.ActionDefinition{
 		{
 			Name:        ActionPing,
@@ -198,6 +206,8 @@ func (Connector) GetActionList(context.Context, connectors.TargetView, connector
 				{Name: "ttl_seconds", Label: "TTL seconds", Type: connectors.FieldInteger, Bounds: &connectors.IntegerBounds{Min: 0, Max: maxTTL}, Description: "1 to 31536000 seconds; omit or use 0 for persistent."},
 			}},
 			SensitiveInputFields: []string{"value"},
+			StaticTitles:         []string{stringWriteTitle(product, false), stringWriteTitle(product, true)},
+			StaticContextKeys:    []string{"target", "profile", "server_family", "connection_mode", "tls_mode", "database"},
 			OutputHint:           connectors.OutputHint{Format: "json", MaxBytes: 4000},
 		},
 		{
@@ -278,10 +288,9 @@ func (Connector) PrepareAction(_ context.Context, req connectors.ActionRequest) 
 			return connectors.PreparedAction{}, err
 		}
 		input["ttl_seconds"] = ttl
-		title = "Set " + product + " string"
+		title = stringWriteTitle(product, input["create_only"] == true)
 		summary = fmt.Sprintf("%q", key)
 		if input["create_only"] == true {
-			title = "Create " + product + " string"
 			summary += " only if absent"
 		}
 	case ActionExpireKey:

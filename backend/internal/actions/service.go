@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -382,10 +383,11 @@ func validatePreparedAction(prepared connectors.PreparedAction, resolved Resolve
 	if err != nil {
 		return fmt.Errorf("validate prepared sensitive input boundary: %w", err)
 	}
-	if preparedValueContainsSensitive(prepared.Title, sensitiveVariants) || preparedValueContainsSensitive(prepared.Summary, sensitiveVariants) {
+	staticTitle := slices.Contains(definition.StaticTitles, prepared.Title)
+	if (!staticTitle && preparedValueContainsSensitive(prepared.Title, sensitiveVariants)) || preparedValueContainsSensitive(prepared.Summary, sensitiveVariants) {
 		return errors.New("prepared action title or summary contains sensitive input")
 	}
-	if preparedValueContainsSensitive(prepared.ContextMaterial, sensitiveVariants) {
+	if preparedContextContainsSensitive(prepared.ContextMaterial, definition, request.Input, sensitiveVariants) {
 		return errors.New("prepared action context contains sensitive input")
 	}
 	if field, ok := secretPayloadField(prepared.Payload); ok {
@@ -437,6 +439,34 @@ func declaredSensitivePreparationVariants(input map[string]any, fields []string)
 	}
 	sort.Slice(variants, func(i, j int) bool { return len(variants[i]) > len(variants[j]) })
 	return variants, nil
+}
+
+func preparedContextContainsSensitive(material map[string]any, definition connectors.ActionDefinition, input map[string]any, variants []string) bool {
+	staticKeys := definition.StaticContextKeys
+	if len(staticKeys) == 0 {
+		return preparedValueContainsSensitive(material, variants)
+	}
+	onlyText := true
+	for _, field := range definition.SensitiveInputFields {
+		if _, ok := input[field].(string); !ok {
+			onlyText = false
+			break
+		}
+	}
+	for key, value := range material {
+		static := slices.Contains(staticKeys, key)
+		// Numeric context (e.g. database 0) is not a copy of the string "0".
+		if _, number := value.(int); number && static && onlyText {
+			continue
+		}
+		if !static && preparedValueContainsSensitive(key, variants) {
+			return true
+		}
+		if preparedValueContainsSensitive(value, variants) {
+			return true
+		}
+	}
+	return false
 }
 
 func preparedValueContainsSensitive(value any, variants []string) bool {
