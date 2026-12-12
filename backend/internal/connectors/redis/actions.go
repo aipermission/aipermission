@@ -216,9 +216,11 @@ func executeGetKey(client *redisClient, input map[string]any) (connectors.Action
 		if value.kind != respBulkString && value.kind != respSimpleString {
 			return connectors.ActionResult{}, fmt.Errorf("unexpected GETRANGE response: expected a string")
 		}
-		text := truncateString(respString(value), maxBytes)
+		raw := respString(value)
+		text := truncateString(raw, maxBytes)
 		output["value"] = text
-		output["truncated"] = len(respString(value)) > maxBytes
+		// The editor may replace a key only from a byte-exact preview.
+		output["truncated"] = len(raw) > maxBytes || raw != text
 	case "hash", "list", "set", "zset":
 		preview, err := readCollectionPreview(client, keyType, key, limit, maxBytes, position)
 		if err != nil {
