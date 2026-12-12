@@ -143,7 +143,7 @@ func searchMessages(ctx context.Context, imapClient *client.Client, profile prof
 		scanned += chunkScanned
 		exhausted = chunkExhausted
 		if len(uids) > 0 {
-			rows, fetchErr := fetchEnvelopeRows(ctx, imapClient, folder, status.UidValidity, uids, search)
+			rows, fetchErr := fetchEnvelopeRows(ctx, imapClient, folder, status.UidValidity, uids, search, limit+1-len(messages))
 			if fetchErr != nil {
 				return nil, fetchErr
 			}
@@ -237,35 +237,32 @@ func boundedUIDSearch(ctx context.Context, imapClient uidSearchClient, search no
 	return result, scanned, nextBeforeUID, high == 0, nil
 }
 
-func fetchEnvelopeRows(ctx context.Context, imapClient *client.Client, folder string, uidValidity uint32, uids []uint32, search normalizedSearch) ([]map[string]any, error) {
-	if len(uids) == 0 {
-		return []map[string]any{}, nil
-	}
-	set := new(imap.SeqSet)
-	set.AddNum(uids...)
-	messages := make(chan *imap.Message)
-	errCh := make(chan error, 1)
-	items := []imap.FetchItem{imap.FetchUid, imap.FetchEnvelope, imap.FetchFlags, imap.FetchInternalDate, imap.FetchRFC822Size}
-	setIMAPTimeout(ctx, imapClient)
-	go func() { errCh <- imapClient.UidFetch(set, items, messages) }()
-	byUID := map[uint32]map[string]any{}
-	for message := range messages {
-		if message == nil || message.Uid == 0 || message.Envelope == nil {
-			continue
+func fetchEnvelopeRows(ctx context.Context, imapClient imapread.FetchClient, folder string, uidValidity uint32, uids []uint32, search normalizedSearch, want int) ([]map[string]any, error) {
+	rows := make([]map[string]any, 0, want)
+	// Fetch the requested page plus lookahead first. Widen only when exact
+	// date filtering or expunged messages leave gaps in the server results.
+	for batch := want; len(uids) > 0 && len(rows) < want; batch = min(batch*2, 64) {
+		if err := ctx.Err(); err != nil {
+			return nil, err
 		}
-		if !search.includes(message.InternalDate) {
-			continue
+		n := min(len(uids), batch)
+		if live, ok := imapClient.(*client.Client); ok {
+			setIMAPTimeout(ctx, live)
 		}
-		byUID[message.Uid] = envelopeRow(folder, uidValidity, message)
-	}
-	if err := <-errCh; err != nil {
-		return nil, classifyProtocolError("IMAP UID FETCH", err)
-	}
-	rows := make([]map[string]any, 0, len(byUID))
-	for _, uid := range uids {
-		if row := byUID[uid]; row != nil {
-			rows = append(rows, row)
+		messages, err := imapread.FetchEnvelopes(imapClient, uids[:n])
+		if err != nil {
+			return nil, classifyProtocolError("IMAP UID FETCH", err)
 		}
+		for _, uid := range uids[:n] {
+			message := messages[uid]
+			if message != nil && message.Envelope != nil && search.includes(message.InternalDate) {
+				rows = append(rows, envelopeRow(folder, uidValidity, message))
+				if len(rows) == want {
+					break
+				}
+			}
+		}
+		uids = uids[n:]
 	}
 	return rows, nil
 }
