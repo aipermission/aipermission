@@ -257,7 +257,7 @@ func rabbitHost(target connectors.TargetView) string {
 }
 
 func rabbitPort(target connectors.TargetView) int {
-	return normalizeInt(target.Config, "port", defaultRabbitMQPort, 1, 65535)
+	return connectors.IntMapValue(target.Config, "port", defaultRabbitMQPort)
 }
 
 func rabbitVHost(target connectors.TargetView) string {

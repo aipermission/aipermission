@@ -37,7 +37,10 @@ func planKeyCleanup(ctx context.Context, gateway connectorapi.PeerIdentityGatewa
 		return nil, err
 	}
 	host := strings.TrimSpace(stringConfigValue(target.Config, "host"))
-	port := intConfigValue(target.Config, "port", 22)
+	port, err := connectors.TargetPort(target.Config, 22)
+	if err != nil {
+		return nil, err
+	}
 	fingerprints, err := execution.TrustedHostFingerprints(gateway.ConnectorTrustStorePath(), net.JoinHostPort(host, strconv.Itoa(port)))
 	if err != nil {
 		return nil, err

@@ -39,6 +39,10 @@ func newS3Client(ctx context.Context, runtime connectors.RuntimeContext) (*s3Cli
 }
 
 func newS3ClientWithTimeout(ctx context.Context, runtime connectors.RuntimeContext, timeout time.Duration) (*s3Client, error) {
+	port, err := s3Port(runtime.Target)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrInvalidConfig, err)
+	}
 	transport, _ := runtime.Capability(connectors.NetworkTransportCapabilityName).(connectors.NetworkTransport)
 	if transport == nil {
 		return nil, ErrMissingTransport
@@ -58,7 +62,7 @@ func newS3ClientWithTimeout(ctx context.Context, runtime connectors.RuntimeConte
 	client := &s3Client{
 		scheme:       s3Scheme(runtime.Target),
 		host:         s3Host(runtime.Target),
-		port:         s3Port(runtime.Target),
+		port:         port,
 		region:       s3Region(runtime.Target),
 		bucket:       s3Bucket(runtime.Target),
 		pathStyle:    s3PathStyle(runtime.Target),

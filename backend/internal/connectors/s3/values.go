@@ -51,12 +51,12 @@ func s3Host(target connectors.TargetView) string {
 	return host
 }
 
-func s3Port(target connectors.TargetView) int {
+func s3Port(target connectors.TargetView) (int, error) {
 	defaultPort := defaultS3Port
 	if s3Scheme(target) == "http" {
 		defaultPort = 80
 	}
-	return clampedInt(target.Config, "port", defaultPort, 1, 65535)
+	return connectors.TargetPort(target.Config, defaultPort)
 }
 
 func s3Region(target connectors.TargetView) string {

@@ -43,6 +43,7 @@ func (Connector) TargetSchema() connectors.Schema {
 		},
 		{
 			Name:        "port",
+			Bounds:      connectors.TCPPortBounds(),
 			Label:       "Port",
 			Type:        connectors.FieldInteger,
 			Required:    true,
@@ -51,6 +52,7 @@ func (Connector) TargetSchema() connectors.Schema {
 		},
 		{
 			Name:        "database",
+			Bounds:      &connectors.IntegerBounds{Min: 0, Max: 1023},
 			Label:       "Database",
 			Type:        connectors.FieldInteger,
 			Default:     0,

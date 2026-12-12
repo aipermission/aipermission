@@ -101,6 +101,7 @@ func (Connector) TargetSchema() connectors.Schema {
 		},
 		{
 			Name:        "port",
+			Bounds:      connectors.TCPPortBounds(),
 			Label:       "Port",
 			Type:        connectors.FieldInteger,
 			Required:    true,
@@ -544,14 +545,6 @@ func targetString(config map[string]any, name string) string {
 		return ""
 	}
 	return strings.TrimSpace(fmt.Sprint(value))
-}
-
-func targetPort(config map[string]any) int {
-	value := intInput(config, "port", 5432)
-	if value < 1 || value > 65535 {
-		return 5432
-	}
-	return value
 }
 
 func sslMode(target connectors.TargetView) string {

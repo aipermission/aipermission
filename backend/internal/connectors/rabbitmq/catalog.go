@@ -45,6 +45,7 @@ func (Connector) TargetSchema() connectors.Schema {
 		},
 		{
 			Name:        "port",
+			Bounds:      connectors.TCPPortBounds(),
 			Label:       "Management API port",
 			Type:        connectors.FieldInteger,
 			Required:    true,
