@@ -83,13 +83,6 @@ func (s FileTransferHTTPHandlers) StartUpload(w http.ResponseWriter, r *http.Req
 	}
 	if replay, replayErr := runtime.Storage().GetIdempotentTransfer(r.Context(), claim); replayErr == nil {
 		_ = os.Remove(tempPath)
-		if fileTransferCanLaunch(replay.Status) {
-			if err := s.runner.LaunchUpload(r.Context(), runtime, replay.ID, overwrite, execution.runnerExecution()); err != nil {
-				s.runner.RejectTransferLaunch(runtime, replay.ID)
-				writeError(w, http.StatusServiceUnavailable, "file transfer could not start")
-				return
-			}
-		}
 		writeJSON(w, http.StatusAccepted, replay)
 		return
 	} else if !errors.Is(replayErr, filetransfer.ErrIdempotencyNotFound) {
@@ -132,8 +125,10 @@ func (s FileTransferHTTPHandlers) StartUpload(w http.ResponseWriter, r *http.Req
 			"overwrite":   overwrite,
 		})
 	}
-	if fileTransferCanLaunch(record.Status) {
-		if err := s.runner.LaunchUpload(r.Context(), runtime, record.ID, overwrite, execution.runnerExecution()); err != nil {
+	if created && fileTransferCanLaunch(record.Status) {
+		launchCtx, cancel := transferHandoffContext(r.Context())
+		defer cancel()
+		if err := s.runner.LaunchUpload(launchCtx, runtime, record.ID, overwrite, execution.runnerExecution()); err != nil {
 			s.runner.RejectTransferLaunch(runtime, record.ID)
 			writeError(w, http.StatusServiceUnavailable, "file transfer could not start")
 			return
@@ -159,8 +154,10 @@ func (s FileTransferHTTPHandlers) StartUploadBatch(w http.ResponseWriter, r *htt
 			"overwrite":  createdBatch.overwrite,
 		})
 	}
-	if fileTransferCanLaunch(createdBatch.batch.Status) {
-		if err := s.runner.LaunchBatch(r.Context(), runtime, createdBatch.batch.ID, createdBatch.overwrite, createdBatch.execution.runnerExecution()); err != nil {
+	if createdBatch.created && fileTransferCanLaunch(createdBatch.batch.Status) {
+		launchCtx, cancel := transferHandoffContext(r.Context())
+		defer cancel()
+		if err := s.runner.LaunchBatch(launchCtx, runtime, createdBatch.batch.ID, createdBatch.overwrite, createdBatch.execution.runnerExecution()); err != nil {
 			s.runner.RejectBatchLaunch(runtime, createdBatch.batch.ID)
 			writeError(w, http.StatusServiceUnavailable, "file transfer batch could not start")
 			return
@@ -438,13 +435,6 @@ func (s FileTransferHTTPHandlers) StartDownload(w http.ResponseWriter, r *http.R
 		return
 	}
 	if replay, replayErr := runtime.Storage().GetIdempotentTransfer(r.Context(), claim); replayErr == nil {
-		if fileTransferCanLaunch(replay.Status) {
-			if err := s.runner.LaunchDownload(r.Context(), runtime, replay.ID, execution.runnerExecution()); err != nil {
-				s.runner.RejectTransferLaunch(runtime, replay.ID)
-				writeError(w, http.StatusServiceUnavailable, "file transfer could not start")
-				return
-			}
-		}
 		writeJSON(w, http.StatusAccepted, replay)
 		return
 	} else if !errors.Is(replayErr, filetransfer.ErrIdempotencyNotFound) {
@@ -498,14 +488,22 @@ func (s FileTransferHTTPHandlers) StartDownload(w http.ResponseWriter, r *http.R
 			"file_name":   fileName,
 		})
 	}
-	if fileTransferCanLaunch(record.Status) {
-		if err := s.runner.LaunchDownload(r.Context(), runtime, record.ID, execution.runnerExecution()); err != nil {
+	if created && fileTransferCanLaunch(record.Status) {
+		launchCtx, cancel := transferHandoffContext(r.Context())
+		defer cancel()
+		if err := s.runner.LaunchDownload(launchCtx, runtime, record.ID, execution.runnerExecution()); err != nil {
 			s.runner.RejectTransferLaunch(runtime, record.ID)
 			writeError(w, http.StatusServiceUnavailable, "file transfer could not start")
 			return
 		}
 	}
 	writeJSON(w, http.StatusAccepted, record)
+}
+
+// Once committed, the original request owns the bounded handoff to the
+// workspace registry. A replay only observes it, even when the job is paused.
+func transferHandoffContext(ctx context.Context) (context.Context, context.CancelFunc) {
+	return context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 }
 
 func fileTransferCanLaunch(status string) bool {
@@ -547,8 +545,10 @@ func (s FileTransferHTTPHandlers) StartDownloadBatch(w http.ResponseWriter, r *h
 			"size_bytes": batch.SizeBytes,
 		})
 	}
-	if batch.Status == filetransfer.StatusPending || batch.Status == filetransfer.StatusPaused {
-		if err := s.runner.LaunchBatch(r.Context(), runtime, batch.ID, false, execution.runnerExecution()); err != nil {
+	if created && fileTransferCanLaunch(batch.Status) {
+		launchCtx, cancel := transferHandoffContext(r.Context())
+		defer cancel()
+		if err := s.runner.LaunchBatch(launchCtx, runtime, batch.ID, false, execution.runnerExecution()); err != nil {
 			s.runner.RejectBatchLaunch(runtime, batch.ID)
 			writeError(w, http.StatusServiceUnavailable, "file transfer batch could not start")
 			return

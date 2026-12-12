@@ -24,10 +24,7 @@ func (s *Store) Create(ctx context.Context, request CreateRequest) (Record, erro
 	if err := syncTransferHistoryWithExecutor(ctx, tx, id); err != nil {
 		return Record{}, err
 	}
-	if err := tx.Commit(); err != nil {
-		return Record{}, fmt.Errorf("commit file transfer: %w", err)
-	}
-	return s.createdTransfer(ctx, id)
+	return commitTransfer(ctx, tx, id)
 }
 
 func (s *Store) CreateIdempotent(ctx context.Context, request CreateRequest, claim IdempotencyClaim) (Record, bool, error) {
@@ -66,11 +63,21 @@ func (s *Store) CreateIdempotent(ctx context.Context, request CreateRequest, cla
 	if err := completeIdempotencyClaim(ctx, tx, claim, id); err != nil {
 		return Record{}, false, err
 	}
-	if err := tx.Commit(); err != nil {
-		return Record{}, false, fmt.Errorf("commit idempotent file transfer: %w", err)
+	item, err := commitTransfer(ctx, tx, id)
+	return item, err == nil, err
+}
+
+// A failed create leaves staging with the caller. Read back before committing
+// so a disconnected client cannot turn a committed handoff into a failure.
+func commitTransfer(ctx context.Context, tx *sql.Tx, id int64) (Record, error) {
+	item, err := getTransfer(ctx, tx, id)
+	if err != nil {
+		return Record{}, err
 	}
-	item, err := s.createdTransfer(ctx, id)
-	return item, true, err
+	if err := tx.Commit(); err != nil {
+		return Record{}, fmt.Errorf("commit file transfer: %w", err)
+	}
+	return item, nil
 }
 
 func insertTransfer(ctx context.Context, tx *sql.Tx, request CreateRequest, status, now string) (int64, error) {
@@ -111,7 +118,16 @@ func (s *Store) createdTransfer(ctx context.Context, id int64) (Record, error) {
 }
 
 func (s *Store) Get(ctx context.Context, id int64) (Record, error) {
-	item, err := scanTransfer(s.db.QueryRowContext(ctx, transferSelect+` WHERE ft.id = ?`, id))
+	return getTransfer(ctx, s.db, id)
+}
+
+type transferReader interface {
+	QueryRowContext(context.Context, string, ...any) *sql.Row
+	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
+}
+
+func getTransfer(ctx context.Context, db transferReader, id int64) (Record, error) {
+	item, err := scanTransfer(db.QueryRowContext(ctx, transferSelect+` WHERE ft.id = ?`, id))
 	if errors.Is(err, sql.ErrNoRows) {
 		return Record{}, ErrNotFound
 	}

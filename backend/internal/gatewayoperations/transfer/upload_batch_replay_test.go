@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"sync/atomic"
 	"testing"
@@ -29,6 +30,34 @@ func (adapter *successfulBatchUploadAdapter) UploadFile(_ context.Context, _ con
 	}
 	checksum := sha256.Sum256(contents)
 	return connectors.TransferResult{Bytes: int64(len(contents)), ChecksumSHA256: hex.EncodeToString(checksum[:])}, nil
+}
+
+func TestPausedUploadBatchReplayOnlyObservesOriginal(t *testing.T) {
+	fixture := newTransferTestFixture(t)
+	fixture.handlers.scope = func(http.ResponseWriter) (*transferapp.Runtime, bool) {
+		return fixture.runtime, true
+	}
+	req := newMultipartTransferRequest(t, fixture.runtimeID, "", "/uploads")
+	created, ok := fixture.handlers.createUploadBatchFromMultipart(httptest.NewRecorder(), req, fixture.runtime, filetransfer.SourceUI, nil, nil, nil)
+	if !ok || !created.created {
+		t.Fatal("batch was not created")
+	}
+	id := created.batch.ID
+	if ok, err := fixture.store.MarkBatchRunning(t.Context(), id); err != nil || !ok {
+		t.Fatalf("claim: %v %v", ok, err)
+	}
+	if ok, err := fixture.store.PauseBatch(t.Context(), id); err != nil || !ok {
+		t.Fatalf("pause: %v %v", ok, err)
+	}
+	fixture.jobs.Close()
+	replay := invokeTestUploadBatch(t, fixture)
+	stored, err := fixture.store.GetBatch(t.Context(), id)
+	if err != nil || replay.Code != http.StatusAccepted || stored.Status != filetransfer.StatusPaused {
+		t.Fatalf("replay changed original: %d %s %v", replay.Code, stored.Status, err)
+	}
+	if _, err := os.Stat(created.batch.Items[0].TempPath); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func TestCompletedUploadBatchReplayReturnsOriginalWithoutLaunching(t *testing.T) {

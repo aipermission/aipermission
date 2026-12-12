@@ -131,10 +131,7 @@ func (s *Store) CreateBatch(ctx context.Context, request CreateBatchRequest) (Ba
 	if err := syncBatchTransferHistoryWithExecutor(ctx, tx, batchID); err != nil {
 		return BatchRecord{}, err
 	}
-	if err := tx.Commit(); err != nil {
-		return BatchRecord{}, fmt.Errorf("commit file transfer batch: %w", err)
-	}
-	return s.createdBatch(ctx, batchID)
+	return commitBatch(ctx, tx, batchID)
 }
 
 func (s *Store) CreateBatchIdempotent(ctx context.Context, request CreateBatchRequest, claim IdempotencyClaim) (BatchRecord, bool, error) {
@@ -173,11 +170,19 @@ func (s *Store) CreateBatchIdempotent(ctx context.Context, request CreateBatchRe
 	if err := completeIdempotencyClaim(ctx, tx, claim, batchID); err != nil {
 		return BatchRecord{}, false, err
 	}
-	if err := tx.Commit(); err != nil {
-		return BatchRecord{}, false, fmt.Errorf("commit idempotent file transfer batch: %w", err)
+	batch, err := commitBatch(ctx, tx, batchID)
+	return batch, err == nil, err
+}
+
+func commitBatch(ctx context.Context, tx *sql.Tx, id int64) (BatchRecord, error) {
+	batch, err := getBatch(ctx, tx, id)
+	if err != nil {
+		return BatchRecord{}, err
 	}
-	batch, err := s.createdBatch(ctx, batchID)
-	return batch, true, err
+	if err := tx.Commit(); err != nil {
+		return BatchRecord{}, fmt.Errorf("commit file transfer batch: %w", err)
+	}
+	return batch, nil
 }
 
 func insertBatch(ctx context.Context, tx *sql.Tx, request CreateBatchRequest, now string) (int64, error) {
@@ -227,9 +232,13 @@ func (s *Store) createdBatch(ctx context.Context, batchID int64) (BatchRecord, e
 }
 
 func (s *Store) GetBatch(ctx context.Context, id int64) (BatchRecord, error) {
+	return getBatch(ctx, s.db, id)
+}
+
+func getBatch(ctx context.Context, db transferReader, id int64) (BatchRecord, error) {
 	var item BatchRecord
 	var overwrite int
-	err := s.db.QueryRowContext(ctx, `
+	err := db.QueryRowContext(ctx, `
 		SELECT b.id, b.runtime_id, COALESCE(ct.name, ''), b.direction, b.source, b.status,
 			b.archive_name, COALESCE(b.approval_note, ''), COALESCE(b.overwrite, 0), b.archive_path, COALESCE(b.archive_expires_at, ''), b.total_items, b.completed_items, b.failed_items,
 			b.canceled_items, b.size_bytes, b.transferred_bytes, b.bytes_per_second,
@@ -275,7 +284,7 @@ func (s *Store) GetBatch(ctx context.Context, id int64) (BatchRecord, error) {
 		return BatchRecord{}, fmt.Errorf("get file transfer batch: %w", err)
 	}
 	item.Overwrite = overwrite != 0
-	items, err := s.ListBatchItems(ctx, id)
+	items, err := listBatchItems(ctx, db, id)
 	if err != nil {
 		return BatchRecord{}, err
 	}
@@ -284,7 +293,11 @@ func (s *Store) GetBatch(ctx context.Context, id int64) (BatchRecord, error) {
 }
 
 func (s *Store) ListBatchItems(ctx context.Context, batchID int64) ([]Record, error) {
-	rows, err := s.db.QueryContext(ctx, transferSelect+` WHERE ft.batch_id = ? ORDER BY ft.queue_index ASC, ft.id ASC`, batchID)
+	return listBatchItems(ctx, s.db, batchID)
+}
+
+func listBatchItems(ctx context.Context, db transferReader, batchID int64) ([]Record, error) {
+	rows, err := db.QueryContext(ctx, transferSelect+` WHERE ft.batch_id = ? ORDER BY ft.queue_index ASC, ft.id ASC`, batchID)
 	if err != nil {
 		return nil, fmt.Errorf("list file transfer batch items: %w", err)
 	}
