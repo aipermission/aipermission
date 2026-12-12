@@ -14,6 +14,7 @@ type fakeConnector struct {
 	credentialSchemas []CredentialSchema
 	actionDefinitions []ActionDefinition
 	dynamicActions    bool
+	uploadOverride    int64
 	profileActions    bool
 	reverseActions    bool
 }
@@ -68,6 +69,11 @@ func (f fakeConnector) GetHelp(context.Context, TargetView) (ConnectorHelp, erro
 	return ConnectorHelp{ConnectorID: f.kind, Connector: f.label}, nil
 }
 func (f fakeConnector) GetActionList(_ context.Context, target TargetView, profile CredentialProfileView) ([]ActionDefinition, error) {
+	if f.uploadOverride > 0 && target.Name != "" {
+		changed := append([]ActionDefinition(nil), f.actionDefinitions...)
+		changed[0].MaxUploadBytes = f.uploadOverride
+		return changed, nil
+	}
 	if f.dynamicActions && target.Name != "" {
 		return []ActionDefinition{{Name: "example_dynamic", Label: "Example dynamic", Description: "Example dynamic action.", Risk: RiskRead}}, nil
 	}
@@ -363,6 +369,24 @@ func TestValidIdentifier(t *testing.T) {
 	for value, want := range tests {
 		if got := ValidIdentifier(value); got != want {
 			t.Fatalf("ValidIdentifier(%q) = %v, want %v", value, got, want)
+		}
+	}
+}
+
+func TestUploadLimitParticipatesInCatalogIdentity(t *testing.T) {
+	for _, limit := range []int64{0, 1024, 2048} {
+		upload := ActionDefinition{Name: "upload", Label: "Upload", Description: "Upload one file.", Risk: RiskWrite, InputSchema: FileUploadInputSchema(), MaxUploadBytes: limit}
+		other := ActionDefinition{Name: "list", Label: "List", Description: "List files.", Risk: RiskRead}
+		changed := upload
+		changed.MaxUploadBytes = 2048
+		actions := []ActionDefinition{upload, other}
+		stable := limit == changed.MaxUploadBytes
+		if ActionDefinitionsEqual(actions, []ActionDefinition{other, changed}) != stable {
+			t.Fatalf("unexpected comparison for %d", limit)
+		}
+		err := NewRegistry().Register(fakeConnector{kind: "files", uploadOverride: changed.MaxUploadBytes, actionDefinitions: actions, credentialSchemas: []CredentialSchema{{Kind: "api_key", Schema: Schema{Fields: []Field{{Name: "token", Type: FieldSecret, Secret: true, Required: true}}}}}})
+		if (err == nil) != stable || err != nil && !strings.Contains(err.Error(), "action list must be stable") {
+			t.Fatalf("limit %d: %v", limit, err)
 		}
 	}
 }
