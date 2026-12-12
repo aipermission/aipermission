@@ -54,6 +54,9 @@ func TestCanceledProgressRetainsWarmConnectionAndRollsBackHistory(t *testing.T) 
 func TestCanceledBatchRecalculationRetainsWarmConnectionAndRollsBackHistory(t *testing.T) {
 	database, store, runtimeID := batchListFixture(t)
 	batch := createListBatch(t, store, runtimeID, "test.zip", DirectionUpload, StatusPending)
+	if ok, err := store.MarkBatchRunning(t.Context(), batch.ID); err != nil || !ok {
+		t.Fatalf("start batch: ok=%v err=%v", ok, err)
+	}
 	id := batch.Items[0].ID
 	if ok, err := store.MarkRunning(t.Context(), id); err != nil || !ok {
 		t.Fatalf("mark running: ok=%v err=%v", ok, err)

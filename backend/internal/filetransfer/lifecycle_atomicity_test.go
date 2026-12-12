@@ -282,6 +282,36 @@ func newAtomicTransferStore(t *testing.T) (*sql.DB, *Store, int64) {
 	return database, NewStore(database), insertTestServer(t, database)
 }
 
+func TestBatchClaimRechecksQueueHeadAfterPauseAndReorder(t *testing.T) {
+	_, store, runtimeID := newAtomicTransferStore(t)
+	batch := createAtomicBatch(t, store, runtimeID, 2)
+	ctx := t.Context()
+	if ok, err := store.MarkBatchRunning(ctx, batch.ID); !ok || err != nil {
+		t.Fatal(err)
+	}
+	selected, err := store.NextBatchPendingItem(ctx, batch.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := store.PauseBatch(ctx, batch.ID); !ok || err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := store.MarkRunning(ctx, selected.ID); ok || err != nil {
+		t.Fatalf("claimed while paused: %v %v", ok, err)
+	}
+	newHead := batch.Items[1].ID
+	if _, err := store.UpdatePausedBatchQueue(ctx, batch.ID, []int64{newHead, selected.ID}); err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := store.ResumeBatch(ctx, batch.ID); !ok || err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := store.MarkRunning(ctx, selected.ID); ok || err != nil {
+		t.Fatalf("claimed stale head: %v %v", ok, err)
+	}
+	markAtomicTransferRunning(t, store, newHead)
+}
+
 func createAtomicBatch(t *testing.T, store *Store, runtimeID int64, count int) BatchRecord {
 	t.Helper()
 	items := make([]CreateRequest, 0, count)

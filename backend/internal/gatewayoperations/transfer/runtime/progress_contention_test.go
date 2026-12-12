@@ -7,12 +7,20 @@ import (
 	"time"
 )
 
+func startProgressFixture(t *testing.T, runtime *Runtime, batchID, id int64) {
+	t.Helper()
+	if started, err := runtime.store.MarkBatchRunning(t.Context(), batchID); err != nil || !started {
+		t.Fatalf("start batch: %v %v", started, err)
+	}
+	if started, err := runtime.store.MarkRunning(t.Context(), id); err != nil || !started {
+		t.Fatalf("start transfer: %v %v", started, err)
+	}
+}
+
 func TestTransferProgressDoesNotWaitIndefinitelyForDatabase(t *testing.T) {
 	runner, runtime, batch, database := newNativeDownloadBudgetFixture(t, 1)
 	id := batch.Items[0].ID
-	if _, err := runtime.store.MarkRunning(t.Context(), id); err != nil {
-		t.Fatal(err)
-	}
+	startProgressFixture(t, runtime, batch.ID, id)
 	connection, err := database.Conn(t.Context())
 	if err != nil {
 		t.Fatal(err)
@@ -44,9 +52,7 @@ func TestTransferProgressDoesNotWaitIndefinitelyForDatabase(t *testing.T) {
 func TestTransferProgressDoesNotWriteAfterOwnerCancellation(t *testing.T) {
 	runner, runtime, batch, _ := newNativeDownloadBudgetFixture(t, 1)
 	id := batch.Items[0].ID
-	if _, err := runtime.store.MarkRunning(t.Context(), id); err != nil {
-		t.Fatal(err)
-	}
+	startProgressFixture(t, runtime, batch.ID, id)
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 	runner.transferProgress(ctx, runtime, id)(4, 8)
