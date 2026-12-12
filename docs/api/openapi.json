@@ -1647,6 +1647,9 @@
           "output_text": {
             "type": "string"
           },
+          "output_truncated": {
+            "type": "boolean"
+          },
           "preview_json": {
             "type": "string"
           },
@@ -1731,6 +1734,9 @@
             "type": "integer"
           },
           "token_name": {
+            "type": "string"
+          },
+          "tracking_reason": {
             "type": "string"
           },
           "updated_at": {

@@ -227,3 +227,24 @@ func insertHistoryEntryForLabelTest(t *testing.T, database *sql.DB) int64 {
 	}
 	return id
 }
+
+func TestTruncatedCommandMetadataSurvivesSummaryAndDetail(t *testing.T) {
+	db := openTestDB(t)
+	target, profile := insertTargetProfile(t, db, "ssh", "edge-vps", "private_key", "main")
+	id := insertCommandRequest(t, db, insertToken(t, db), insertRuntimeSurface(t, db, "ssh", target, profile, "live_console"))
+	if _, err := db.Exec("UPDATE command_requests SET output_truncated=1, tracking_reason='prompt' WHERE id=?", id); err != nil {
+		t.Fatal(err)
+	}
+	if err := NewStore(db).SyncCommandRequest(t.Context(), id); err != nil {
+		t.Fatal(err)
+	}
+	q := NewQueryStore(db)
+	items, _, err := q.List(t.Context(), QueryFilter{Limit: 10})
+	if err != nil || len(items) != 1 || items[0].OutputText != "" || !items[0].OutputTruncated || items[0].TrackingReason != "prompt" {
+		t.Fatalf("summary: %+v %v", items, err)
+	}
+	entry, err := q.Get(t.Context(), items[0].ID)
+	if err != nil || !entry.OutputTruncated || entry.TrackingReason != "prompt" || entry.OutputText != "test-vps" {
+		t.Fatalf("detail: %+v %v", entry, err)
+	}
+}

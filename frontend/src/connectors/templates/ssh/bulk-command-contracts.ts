@@ -30,6 +30,7 @@ export function bulkCommandDetailResponse(value: unknown, original: BulkCommandI
     stderr: detail.stderr,
     error: detail.error,
     exit_code: detail.exit_code,
+    output_truncated: detail.output_truncated,
     observed: true,
     refresh_error: undefined,
   };

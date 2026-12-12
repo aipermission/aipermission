@@ -5,6 +5,7 @@ import { apiGet as realGet, apiPost as realPost } from "../../../lib/api";
 import { setupMutationRetryStorage, mutationTestWorkspace } from "../../../test/connector-mutation-test-state";
 import { BulkCommandDialog } from "./bulk-command-dialog";
 import { SSHConnectorToolbarActionsTemplate } from "./console";
+import { deferredResponse as deferred } from "../../../test/deferred-response";
 
 vi.mock("../../../lib/api", () => ({ apiGet: vi.fn(), apiPost: vi.fn(), currentWorkspaceBinding: () => mutationTestWorkspace }));
 const apiGet = vi.mocked(realGet);
@@ -12,16 +13,6 @@ const apiPost = vi.mocked(realPost);
 setupMutationRetryStorage();
 
 const target = { id: 7, name: "Example host", username: "operator", host: "host.example", port: 22, connector_kind: "ssh" };
-
-function deferred() {
-  let resolve!: (_value: unknown) => void;
-  let reject!: (_error: Error) => void;
-  const promise = new Promise<unknown>((done, fail) => {
-    resolve = done;
-    reject = fail;
-  });
-  return { promise, resolve, reject };
-}
 
 beforeEach(() => {
   apiGet.mockReset();
@@ -53,7 +44,8 @@ it.each(["network", "invalid-status", "wrong-runtime"])(
     apiPost.mockResolvedValue(acknowledge());
     if (failure === "network") apiGet.mockRejectedValueOnce(new Error("Transient read failure"));
     else apiGet.mockResolvedValueOnce({ id: 41, runtime_id: failure === "wrong-runtime" ? 8 : 7, status: "future" });
-    apiGet.mockResolvedValue({ id: 41, runtime_id: 7, status: "completed", exit_code: 0, stdout: "verified output" });
+    const stdout = "verified output";
+    apiGet.mockResolvedValue({ id: 41, runtime_id: 7, status: "completed", exit_code: 0, output_truncated: true, stdout });
     await startObservationTest();
     await act(async () => vi.advanceTimersByTimeAsync(1000));
     expect(screen.getByText("0/1 finished, 1 running")).toBeVisible();
@@ -63,7 +55,8 @@ it.each(["network", "invalid-status", "wrong-runtime"])(
     expect(screen.getByRole("button", { name: "Run selected" })).toBeDisabled();
     await act(async () => vi.advanceTimersByTimeAsync(1500));
     expect(screen.getByText("1/1 finished")).toBeVisible();
-    expect(screen.getByText("verified output")).toBeVisible();
+    expect(screen.getByText(/Output truncated/)).toBeVisible();
+    expect(screen.getByText(stdout)).toBeVisible();
     expect(screen.queryByText(/Result refresh:/)).not.toBeInTheDocument();
     expect(apiPost).toHaveBeenCalledOnce();
   },

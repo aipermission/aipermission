@@ -2787,6 +2787,7 @@ export interface components {
             }[];
             output_json?: string;
             output_text?: string;
+            output_truncated?: boolean;
             preview_json?: string;
             /** Format: int64 */
             profile_id?: number;
@@ -2817,6 +2818,7 @@ export interface components {
             /** Format: int64 */
             token_id?: number;
             token_name?: string;
+            tracking_reason?: string;
             /** Format: date-time */
             updated_at: string;
             user_note?: string;
