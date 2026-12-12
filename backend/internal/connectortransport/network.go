@@ -87,7 +87,7 @@ func networkDialAddress(host string, port int) (string, error) {
 	if port < 1 || port > 65535 {
 		return "", fmt.Errorf("port must be between 1 and 65535")
 	}
-	return net.JoinHostPort(resolveConnectorDialHost(host), strconv.Itoa(port)), nil
+	return net.JoinHostPort(host, strconv.Itoa(port)), nil
 }
 
 func dialDirectConnectorTCP(ctx context.Context, host string, port int) (net.Conn, error) {
@@ -100,7 +100,7 @@ func dialDirectConnectorTCPWith(
 	port int,
 	dial func(context.Context, string, string) (net.Conn, error),
 ) (net.Conn, error) {
-	host = resolveConnectorDialHost(strings.TrimSpace(host))
+	host = resolveConnectorDialHost(ctx, strings.TrimSpace(host))
 	address := net.JoinHostPort(host, strconv.Itoa(port))
 	if ip := net.ParseIP(strings.Trim(host, "[]")); ip != nil {
 		return dial(ctx, ipNetwork(ip), address)
@@ -123,11 +123,11 @@ func dialTCPAddress(ctx context.Context, network, address string) (net.Conn, err
 	return dialer.DialContext(ctx, network, address)
 }
 
-func resolveConnectorDialHost(host string) string {
+func resolveConnectorDialHost(ctx context.Context, host string) string {
 	if !strings.EqualFold(strings.TrimSpace(host), dockerHostInternalName) {
 		return host
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+	ctx, cancel := context.WithTimeout(ctx, 200*time.Millisecond)
 	defer cancel()
 	if addresses, err := net.DefaultResolver.LookupHost(ctx, host); err == nil && len(addresses) > 0 {
 		return host

@@ -95,6 +95,11 @@ func connect(ctx context.Context, runtime connectors.RuntimeContext, options ...
 		return nil, err
 	}
 	dialRequest := postgresNetworkDialRequest(runtime.Target, port)
+	// The transport owns resolution and address fallback. A tunnel endpoint
+	// may exist only on the remote network. Keep pgx's TLS hostname intact.
+	config.Config.LookupFunc = func(_ context.Context, host string) ([]string, error) {
+		return []string{host}, nil
+	}
 	lifetime := ctx
 	var established atomic.Bool
 	config.Config.DialFunc = func(dialCtx context.Context, network string, address string) (net.Conn, error) {
