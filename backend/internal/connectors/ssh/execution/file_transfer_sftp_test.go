@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"syscall"
 	"testing"
+	"time"
 
 	"github.com/aipermission/aipermission/backend/internal/connectors/ssh/execution/remotemetadata"
 	"github.com/pkg/sftp"
@@ -55,6 +56,40 @@ func newSFTPFixture(t *testing.T, guards ...func(io.Reader) io.Reader) (*sftp.Cl
 		_ = server.Close()
 	})
 	return client, root
+}
+
+type halfOpenSFTPWriter struct{ io.Writer }
+
+func (halfOpenSFTPWriter) Close() error { return nil }
+
+func TestSFTPCleanupJoinsReaderWithoutPeerEOF(t *testing.T) {
+	peer, transport := net.Pipe()
+	defer peer.Close()
+	defer transport.Close()
+	server, err := sftp.NewServer(peer, sftp.WithServerWorkingDirectory(t.TempDir()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan struct{})
+	go func() { _ = server.Serve(); close(done) }()
+	client, err := sftp.NewClientPipe(transport, halfOpenSFTPWriter{transport})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := client.Stat("."); err != nil {
+		t.Fatal(err)
+	}
+	finished := make(chan struct{})
+	cleanup := bindSFTP(t.Context(), transport, client)
+	go func() { cleanup(); close(finished) }()
+	timeout := time.After(3 * time.Second)
+	for _, stopped := range []chan struct{}{finished, done} {
+		select {
+		case <-stopped:
+		case <-timeout:
+			t.Fatal("SFTP close waited for peer EOF")
+		}
+	}
 }
 
 func TestDirectoryBudgetWithRealSFTPServer(t *testing.T) {

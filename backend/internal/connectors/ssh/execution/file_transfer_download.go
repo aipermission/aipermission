@@ -21,10 +21,7 @@ func DownloadFileWithOptions(ctx context.Context, target Target, remotePath stri
 	if err != nil {
 		return TransferResult{}, err
 	}
-	defer sshClient.Close()
-	defer client.Close()
-	stopContextClose := closeOnContext(ctx, sshClient)
-	defer stopContextClose()
+	defer bindSFTP(ctx, sshClient, client)()
 
 	remote, err := client.Open(remotePath)
 	if err != nil {
