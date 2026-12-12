@@ -15,7 +15,9 @@ func TestTransferPathPolicyFallbackRetainsFilesystemRules(t *testing.T) {
 	}{
 		{"folder//report.txt", "/base/folder/report.txt"},
 		{"folder/../report.txt", "/base/report.txt"},
-		{" folder\\report.txt ", "/base/folder/report.txt"},
+		{" folder\\report.txt ", "/base/ folder/report.txt "},
+		{" report.txt", "/base/ report.txt"},
+		{"report.txt", "/base/report.txt"},
 	} {
 		got, err := transferUploadPath(adapter, "/base", test.name)
 		if err != nil || got != test.want {

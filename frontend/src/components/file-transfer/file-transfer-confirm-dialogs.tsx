@@ -2,6 +2,7 @@ import { Download } from "lucide-react";
 import { Button } from "../ui/button";
 import { Dialog } from "../ui/dialog";
 import { Notice } from "../ui/notice";
+import { displayTransferPath } from "./display-transfer-path";
 
 type DownloadConfirmationProps = { open: boolean; onCancel: () => void; onSave: () => void };
 
@@ -101,7 +102,7 @@ export function OverwriteConfirmDialog({
         <div className="max-h-56 overflow-auto rounded-md border border-amber-300 bg-amber-50 p-3 font-mono text-xs text-amber-950">
           {conflicts.map((item) => (
             <p key={item.remote_path} className="break-all py-1">
-              {item.remote_path}
+              {displayTransferPath(item.remote_path)}
             </p>
           ))}
         </div>

@@ -4,6 +4,16 @@ import { describe, expect, it, vi } from "vitest";
 import { ClearDownloadDialog, OverwriteConfirmDialog, UnsavedDownloadCloseDialog } from "./file-transfer-confirm-dialogs";
 
 describe("OverwriteConfirmDialog", () => {
+  it("distinguishes whitespace at path boundaries and repeated spaces", () => {
+    const paths = ["/file", "/file ", "/ file", "/a  b"];
+    render(
+      <OverwriteConfirmDialog open conflicts={paths.map((remote_path) => ({ remote_path }))} onCancel={vi.fn()} onOverwrite={vi.fn()} />,
+    );
+    for (const visible of ["/file", '"/file\\u0020"', '"/\\u0020file"', '"/a\\u0020\\u0020b"']) {
+      expect(screen.getByText(visible)).toBeInTheDocument();
+    }
+  });
+
   it("keeps destructive confirmation explicit and lists every conflict", async () => {
     const user = userEvent.setup();
     const onCancel = vi.fn();

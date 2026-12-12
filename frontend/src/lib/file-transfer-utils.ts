@@ -60,9 +60,7 @@ export function forgetDownloadPath(server: RuntimeIdentity) {
 
 export function joinRemotePath(remoteDir: string, remoteName: string) {
   const dir = normalizeRemoteDirectoryInput(remoteDir);
-  const name = String(remoteName || "")
-    .trim()
-    .replace(/^\/+/, "");
+  const name = String(remoteName || "").replace(/^\/+/, "");
   if (dir === "/") return `/${name}`;
   return `${dir.replace(/\/+$/, "")}/${name}`;
 }
@@ -76,7 +74,7 @@ export function relocateUploadQueue<T extends { name: string; relative_path?: st
 }
 
 export function normalizeRemoteDirectoryInput(value: string) {
-  const text = String(value || "").trim() || "/";
+  const text = value?.startsWith("/") ? value : String(value || "").trim() || "/";
   const rooted = text.startsWith("/") ? text : `/${text}`;
   return rooted.replace(/\/+$/, "") || "/";
 }

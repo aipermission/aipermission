@@ -48,7 +48,7 @@ export function RemoteBrowserDialog({
   if (!browser.open) return null;
   const entries = browser.data?.entries || [];
   const canUseCurrentDirectory = browser.purpose === "upload";
-  const currentDirectoryReady = browser.state === "ready" && Boolean(browser.data?.path);
+  const currentDirectoryReady = browser.state === "ready" && Boolean(browser.data?.path) && browser.data?.path === browser.path;
   const selectedList = Object.values(selectedFiles);
   const selectedCount = selectedList.length;
 
@@ -130,7 +130,7 @@ export function RemoteBrowserDialog({
               type="button"
               className="h-10"
               onClick={() => {
-                if (browser.data?.path) onUseDirectory(browser.data.path);
+                if (currentDirectoryReady) onUseDirectory(browser.path);
               }}
               disabled={!currentDirectoryReady}
             >

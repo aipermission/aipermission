@@ -335,11 +335,11 @@ func NormalizeRemoteDirectoryPath(value string) (string, error) {
 }
 
 func NormalizeRelativeTransferPath(value string) (string, error) {
-	if err := validatePortableRemotePath(strings.ReplaceAll(value, "\\", "/"), "relative upload path"); err != nil {
+	value = strings.ReplaceAll(value, "\\", "/")
+	if err := validatePortableRemotePath(value, "relative upload path"); err != nil {
 		return "", err
 	}
-	value = strings.TrimSpace(strings.ReplaceAll(value, "\\", "/"))
-	if value == "" || len([]rune(value)) > 4096 {
+	if strings.TrimSpace(value) == "" || len([]rune(value)) > 4096 {
 		return "", fmt.Errorf("relative upload path is invalid")
 	}
 	for _, r := range value {
