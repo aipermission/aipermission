@@ -208,14 +208,26 @@ func TestFileTransferRetentionPreservesPendingRemoteCleanup(t *testing.T) {
 	if err := transfers.SetBatchArchive(ctx, batch.ID, "/managed/archive.zip", time.Now().Add(time.Hour)); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := database.ExecContext(ctx, `UPDATE file_transfers SET status = 'completed', completed_at = datetime('now', '-10 days') WHERE batch_id = ?`, batch.ID); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := database.ExecContext(ctx, `UPDATE file_transfer_batches SET status = 'completed', completed_at = datetime('now', '-10 days') WHERE id = ?`, batch.ID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := (Store{}).PurgeHistory(ctx, database, "-7 days"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := transfers.GetBatch(ctx, batch.ID); err != nil {
-		t.Fatalf("retention discarded pending archive cleanup evidence: %v", err)
+	if retained, err := transfers.GetBatch(ctx, batch.ID); err != nil || len(retained.Items) != retained.TotalItems || len(retained.Items) != 1 {
+		t.Fatalf("retention split retained batch: %+v %v", retained, err)
+	}
+	if err := transfers.ClearBatchArchive(ctx, batch.ID, "/managed/archive.zip"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := (Store{}).PurgeHistory(ctx, database, "-7 days"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := transfers.Get(ctx, batch.Items[0].ID); !errors.Is(err, filetransfer.ErrNotFound) {
+		t.Fatalf("expired child not collected with parent: %v", err)
 	}
 }
 
