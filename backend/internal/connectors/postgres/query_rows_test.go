@@ -108,3 +108,18 @@ func (rows *queryValueRows) Next() bool {
 func (rows *queryValueRows) Values() ([]any, error) {
 	return rows.values[rows.index-1], rows.valuesError
 }
+
+func TestQueryRowsRetainsPrefixWhenJSONExceedsStructureBudget(t *testing.T) {
+	dense := make([]any, 19000)
+	for i := range dense {
+		dense[i] = 0
+	}
+	rows := &queryValueRows{fields: []pgconn.FieldDescription{{Name: "json", DataTypeOID: pgtype.JSONBOID}}}
+	for range 6 {
+		rows.values = append(rows.values, []any{dense})
+	}
+	output, err := queryRows(t.Context(), &queryValueTransaction{rows: rows}, "fixture", 10)
+	if err != nil || !output.Truncated || output.RowCount != 5 || !rows.closed {
+		t.Fatalf("rows=%d truncated=%v closed=%v err=%v", output.RowCount, output.Truncated, rows.closed, err)
+	}
+}
