@@ -50,6 +50,11 @@ test("Docker log projection handles alternate fields and malformed payloads", ()
   assert.equal(shortValue({ count: 2 }), '{"count":2}');
 });
 
+test("Docker structured logs retain the JSON when no message is supplied and omit empty properties", () => {
+  assert.equal(formatDockerLogLine('{"Properties":{}}'), 'Docker log\n  {"Properties":{}}');
+  assert.equal(formatDockerLogLine('{"Message":"Ready","Properties":"unstructured"}'), "Docker log\n  Ready");
+});
+
 test("Docker metadata projection tolerates absent and malformed bindings", () => {
   assert.equal(summarizePorts(null), "");
   assert.equal(
@@ -75,8 +80,8 @@ test("Docker resource modes retain labels, identity, search, and placeholders", 
   assert.equal(imageRef({ repository: "api", tag: "<none>" }), "api");
   assert.equal(imageRef({ id: "image-id" }), "image-id");
   assert.equal(imageRef(), "-");
-  assert.equal(resourceKey("images", image), "image-id");
-  assert.equal(resourceKey("images", { repository: "api", tag: "latest" }), "api:latest");
+  assert.notEqual(resourceKey("images", image), resourceKey("images", { ...image, tag: "stable" }));
+  assert.notEqual(resourceKey("images", image), resourceKey("images", { ...image, repository: "other" }));
   assert.equal(resourcePrimary("images", image), "api:latest");
   assert.equal(resourceSecondary("images", image), "image-id · 20 MB");
   assert.equal(resourceTertiary("images", image), "today · 2 containers");

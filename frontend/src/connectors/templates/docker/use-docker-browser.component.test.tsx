@@ -320,3 +320,27 @@ it.each(["target", "unmount"])("ignores a console failure after %s disposal", as
   });
   if (disposal === "target") expect(result.current.consolePending).toBe(false);
 });
+
+it("keeps aliases of one image distinct across filtering and reordering", async () => {
+  const aliases = ["one", "two"].map((tag) => ({ id: "same", repository: "app", tag }));
+  const { result } = renderBrowser();
+  await waitFor(() => expect(result.current.visibleCount).toBe(2));
+  const list = (images: typeof aliases) =>
+    vi
+      .mocked(runGuardedConnectorAction)
+      .mockResolvedValueOnce(
+        connectorActionFixture({ action_name: "list_images", connector_kind: "docker", target_ref: "docker:1:1", output: { images } }),
+      );
+  list(aliases);
+  act(() => result.current.switchResourceView("images"));
+  await waitFor(() => expect(result.current.filteredItems).toEqual(aliases));
+  for (const alias of aliases) {
+    act(() => result.current.selectResource("images", alias));
+    expect(result.current.selectedResource?.tag).toBe(alias.tag);
+  }
+  act(() => result.current.setFilter("two"));
+  list([...aliases].reverse());
+  await act(async () => result.current.refreshResource());
+  expect(result.current.filteredItems).toEqual([aliases[1]]);
+  expect(result.current.selectedResource?.tag).toBe("two");
+});

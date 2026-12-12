@@ -103,7 +103,7 @@ export function resourceSingular(kind: DockerResourceKind) {
 }
 
 export function resourceKey(kind: DockerResourceKind, item: DockerResource = {}) {
-  if (kind === "images") return item.id || `${item.repository || ""}:${item.tag || ""}`;
+  if (kind === "images") return JSON.stringify([item.id || "", item.repository || "", item.tag || ""]);
   if (kind === "networks") return item.id || item.name;
   if (kind === "volumes") return item.name;
   return item.id || item.name;
