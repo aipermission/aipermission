@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/aipermission/aipermission/backend/internal/connectors/sqlresult"
+	"github.com/aipermission/aipermission/backend/internal/jsonshape"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -55,6 +56,10 @@ func queryRows(ctx context.Context, tx pgx.Tx, sql string, rowLimit int, args ..
 		columns = append(columns, field.Name)
 	}
 	builder := sqlresult.NewBuilder(columns, rowLimit, maxOutputBytes, maxCellBytes, truncatedSuffix)
+	// Keep room for the top-level result, column names and rows array.
+	builder.LimitStructure(jsonshape.Limits{
+		Depth: jsonshape.MaxDepth - 2, Nodes: jsonshape.MaxNodes - len(columns) - 8, StringBytes: jsonshape.MaxStringBytes,
+	})
 	for rows.Next() {
 		values, err := rows.Values()
 		if err != nil {

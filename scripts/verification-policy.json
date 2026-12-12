@@ -494,6 +494,7 @@
     "TestPostgresBinaryFixtureReadOnlyPolicy",
     "TestPostgresMultipartFunctionQualificationRealService",
     "TestPostgresReadonlyLexicalBoundariesRealService",
+    "TestPostgresReadonlyStructureRealService",
     "TestPostgresUnicodeTypedLiteralRealService",
     "TestPostgresProvisionScopePreservesExactPrivilegesRealService",
     "TestPostgresRoleFenceBlocksCrossDatabaseCatalogWriters",
