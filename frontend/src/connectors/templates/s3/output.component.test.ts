@@ -67,6 +67,7 @@ it("bounds version and lifecycle display data without inventing object identitie
         { id: 3 },
         {
           id: "rule",
+          summary_partial: false,
           status: "Enabled",
           prefix: "logs/",
           expire_current_after_days: 4,
@@ -81,6 +82,7 @@ it("bounds version and lifecycle display data without inventing object identitie
     rules: [
       {
         id: "rule",
+        summary_partial: false,
         status: "Enabled",
         prefix: "logs/",
         expire_current_after_days: 4,
@@ -91,6 +93,7 @@ it("bounds version and lifecycle display data without inventing object identitie
   });
   expect(readS3Lifecycle({ rules: [{ id: "empty" }] }).rules[0]).toEqual({
     id: "empty",
+    summary_partial: true,
     status: "",
     prefix: "",
     expire_current_after_days: 0,

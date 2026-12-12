@@ -11,6 +11,7 @@ import { readS3Lifecycle } from "./output";
 import { useRequestGuard } from "../../../lib/request-guard";
 
 type LifecycleRuleData = {
+  summary_partial: boolean;
   id: string;
   status: string;
   prefix: string;
@@ -381,12 +382,18 @@ function LifecycleRule({ rule, borderClass, mutedClass }: { rule: LifecycleRuleD
         <p className="font-mono text-xs font-semibold">{rule.id || "unnamed rule"}</p>
         <Badge tone={rule.status === "Enabled" ? "good" : "neutral"}>{String(rule.status || "unknown").toLowerCase()}</Badge>
       </div>
-      <p className={`text-xs ${mutedClass}`}>Prefix: {rule.prefix || "whole bucket"}</p>
-      <div className="grid grid-cols-3 gap-2 text-xs">
-        <span>Current: {dayLabel(rule.expire_current_after_days)}</span>
-        <span>Noncurrent: {dayLabel(rule.expire_noncurrent_after_days)}</span>
-        <span>Multipart: {dayLabel(rule.abort_incomplete_multipart_days)}</span>
-      </div>
+      {rule.summary_partial ? (
+        <Notice tone="warn">Partial rule summary. See the policy XML for scope and actions.</Notice>
+      ) : (
+        <>
+          <p className={`text-xs ${mutedClass}`}>Prefix: {rule.prefix || "whole bucket"}</p>
+          <div className="grid grid-cols-3 gap-2 text-xs">
+            <span>Current: {dayLabel(rule.expire_current_after_days)}</span>
+            <span>Noncurrent: {dayLabel(rule.expire_noncurrent_after_days)}</span>
+            <span>Multipart: {dayLabel(rule.abort_incomplete_multipart_days)}</span>
+          </div>
+        </>
+      )}
     </div>
   );
 }

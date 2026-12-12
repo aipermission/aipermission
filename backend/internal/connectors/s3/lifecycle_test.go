@@ -35,8 +35,30 @@ func TestExecuteGetBucketLifecycleSummarizesRules(t *testing.T) {
 		t.Fatalf("output = %#v", output)
 	}
 	rule := output["rules"].([]map[string]any)[0]
-	if rule["prefix"] != "archive/" || rule["expire_current_after_days"] != 30 || rule["abort_incomplete_multipart_days"] != 3 {
+	if rule["summary_partial"] != false || rule["prefix"] != "archive/" || rule["expire_current_after_days"] != 30 || rule["abort_incomplete_multipart_days"] != 3 {
 		t.Fatalf("rule = %#v", rule)
+	}
+}
+
+func TestLifecycleFlagsRulesWithUnrepresentedConditions(t *testing.T) {
+	for _, extra := range []string{
+		"<Filter><Tag><Key>class</Key><Value>cold</Value></Tag></Filter>",
+		"<Filter><And><Prefix>logs/</Prefix></And></Filter>",
+		"<Expiration><Date>2027-01-01</Date></Expiration>",
+		"<Transition><Days>60</Days></Transition>",
+		"<NoncurrentVersionExpiration><NewerNoncurrentVersions>2</NewerNoncurrentVersions></NoncurrentVersionExpiration>",
+	} {
+		body := "<LifecycleConfiguration><Rule><Status>Enabled</Status>" + extra + "</Rule></LifecycleConfiguration>"
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _, _ = io.WriteString(w, body) }))
+		res, err := New().ExecuteAction(t.Context(), s3TestRuntime(t, server.URL), connectors.PreparedAction{ActionName: ActionGetLifecycle})
+		server.Close()
+		if err != nil {
+			t.Fatal(err)
+		}
+		out := res.Output.(map[string]any)
+		if out["raw_xml"] != body || out["rules"].([]map[string]any)[0]["summary_partial"] != true {
+			t.Fatalf("unmarked rule: %v", out)
+		}
 	}
 }
 

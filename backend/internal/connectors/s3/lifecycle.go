@@ -30,6 +30,7 @@ type s3LifecycleConfiguration struct {
 }
 
 type s3LifecycleRule struct {
+	Other                       []xml.Name                        `xml:",any"`
 	ID                          string                            `xml:"ID"`
 	Status                      string                            `xml:"Status"`
 	Filter                      s3LifecycleFilter                 `xml:"Filter"`
@@ -40,19 +41,30 @@ type s3LifecycleRule struct {
 }
 
 type s3LifecycleFilter struct {
-	Prefix string `xml:"Prefix"`
+	Other  []xml.Name `xml:",any"`
+	Prefix string     `xml:"Prefix"`
 }
 
 type s3LifecycleExpiration struct {
-	Days int `xml:"Days"`
+	Other []xml.Name `xml:",any"`
+	Days  int        `xml:"Days"`
 }
 
 type s3NoncurrentVersionExpiration struct {
-	Days int `xml:"NoncurrentDays"`
+	Other []xml.Name `xml:",any"`
+	Days  int        `xml:"NoncurrentDays"`
 }
 
 type s3AbortIncompleteMultipartUpload struct {
-	Days int `xml:"DaysAfterInitiation"`
+	Other []xml.Name `xml:",any"`
+	Days  int        `xml:"DaysAfterInitiation"`
+}
+
+func (rule s3LifecycleRule) partialSummary() bool {
+	return len(rule.Other) > 0 || len(rule.Filter.Other) > 0 ||
+		(rule.Expiration != nil && len(rule.Expiration.Other) > 0) ||
+		(rule.NoncurrentVersionExpiration != nil && len(rule.NoncurrentVersionExpiration.Other) > 0) ||
+		(rule.AbortIncompleteMultipart != nil && len(rule.AbortIncompleteMultipart.Other) > 0)
 }
 
 func executeGetBucketLifecycle(ctx context.Context, client *s3Client) (connectors.ActionResult, error) {
@@ -67,6 +79,7 @@ func executeGetBucketLifecycle(ctx context.Context, client *s3Client) (connector
 			prefix = rule.LegacyPrefix
 		}
 		rules = append(rules, map[string]any{
+			"summary_partial":                 rule.partialSummary(),
 			"id":                              rule.ID,
 			"status":                          rule.Status,
 			"prefix":                          prefix,
