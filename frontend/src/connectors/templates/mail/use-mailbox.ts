@@ -79,6 +79,13 @@ export function useMailMailbox({ scopeKey, activeSession, imapEnabled, busy, fol
     { reset = true, cursor = "", unread = unreadOnly, subject = appliedQuery }: SearchOptions = {},
   ) {
     if (!activeSession.active || !folder) return;
+    const changed = folder !== selectedFolder || subject !== appliedQuery || unread !== unreadOnly;
+    if (!reset && (changed || !cursor || cursor !== nextCursor)) return;
+    if (reset && changed) {
+      clearSearchResult();
+      setAppliedQuery(subject);
+      setUnreadOnly(unread);
+    }
     const context = ownCompletion({ folder, reset, cursor, unread, subject });
     try {
       const item = await runMailAction(
@@ -99,10 +106,13 @@ export function useMailMailbox({ scopeKey, activeSession, imapEnabled, busy, fol
     if (folder === selectedFolder || folderSelectionLocked) return;
     viewOwner.current = {};
     setSelectedFolder(folder);
+    await loadMessages(folder, { reset: true });
+  }
+
+  function clearSearchResult() {
     setMessages([]);
     setSelectedMessage(null);
     setNextCursor("");
-    await loadMessages(folder, { reset: true });
   }
 
   async function selectMessage(message: MailMessage) {
@@ -273,13 +283,16 @@ export function useMailMailbox({ scopeKey, activeSession, imapEnabled, busy, fol
     closeDelete: () => setDeleteOpen(false),
     search() {
       const subject = query.trim();
-      setAppliedQuery(subject);
       return loadMessages(selectedFolder, { reset: true, subject });
     },
     setUnreadFilter(value: boolean) {
-      if (value !== unreadOnly) viewOwner.current = {};
-      setUnreadOnly(value);
-      if (!busy) void loadMessages(selectedFolder, { reset: true, unread: value });
+      if (!busy) {
+        void loadMessages(selectedFolder, { reset: true, unread: value });
+      } else if (value !== unreadOnly) {
+        viewOwner.current = {};
+        clearSearchResult();
+        setUnreadOnly(value);
+      }
     },
   };
 }

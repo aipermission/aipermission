@@ -317,7 +317,26 @@ it("does not let an immediate mutation completion reset a filter changed while b
   expect(result.current.unreadOnly).toBe(false);
   expect(result.current.messages).toEqual([]);
   expect(result.current.selectedMessage).toBeNull();
-  expect(result.current.nextCursor).toBe("page-2");
+  expect(result.current.nextCursor).toBe("");
   expect(runMailAction).toHaveBeenCalledTimes(count);
   expect(result.current.folderStats.INBOX).toBeUndefined();
+});
+
+it.each(["failed", "denied", "pending"])("does not carry an older cursor into a %s search", async (outcome) => {
+  const { result, runMailAction } = mailbox();
+  await waitFor(() => expect(result.current.nextCursor).toBe("page-2"));
+  const old = result.current.nextCursor;
+  act(() => result.current.setQuery("new"));
+  if (outcome === "failed") runMailAction.mockRejectedValueOnce(new Error("unavailable"));
+  else if (outcome === "pending") runMailAction.mockResolvedValueOnce({ ...response("search_messages"), status: "approval_pending" });
+  else runMailAction.mockResolvedValueOnce(null);
+  await act(async () => result.current.search());
+  expect(result.current.messages).toEqual([]);
+  expect(result.current.nextCursor).toBe("");
+  const count = runMailAction.mock.calls.length;
+  await act(async () => result.current.loadMessages("INBOX", { reset: false, cursor: old }));
+  expect(runMailAction.mock.calls).toHaveLength(count);
+  await act(async () => result.current.refreshMailbox());
+  expect(runMailAction.mock.calls.at(-1)?.[1]).toMatchObject({ subject: "new", cursor: "" });
+  expect(result.current.messages).toHaveLength(1);
 });
