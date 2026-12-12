@@ -175,6 +175,7 @@ export function useKafkaBrowser({ target, approvals, session, onRefreshActivity 
     setState,
     latestAction,
     mutationLocked: mutationsOwner.locked,
+    unresolvedID: mutationsOwner.unresolved?.id,
     refreshList,
     changeView,
     selectItem,

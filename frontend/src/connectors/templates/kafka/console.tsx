@@ -72,7 +72,9 @@ export function KafkaConnectorConsoleTemplate({
         product={browser.product}
         topic={browser.selectedName}
         partitions={browser.activeDetail?.partitions || []}
-        pending={writes.publishPending || browser.state.state === "writing"}
+        pending={writes.publishPending}
+        submitting={writes.submitting}
+        unresolvedID={browser.unresolvedID}
         actionError={browser.state.error}
         onChange={writes.updatePublishForm}
         onClose={writes.closePublish}
@@ -84,7 +86,9 @@ export function KafkaConnectorConsoleTemplate({
         product={browser.product}
         group={browser.selectedName}
         partitions={writes.offsetPartitions}
-        pending={writes.offsetPending || browser.state.state === "writing"}
+        pending={writes.offsetPending}
+        submitting={writes.submitting}
+        unresolvedID={browser.unresolvedID}
         actionError={browser.state.error}
         onChange={writes.updateOffsetForm}
         onClose={writes.closeOffset}

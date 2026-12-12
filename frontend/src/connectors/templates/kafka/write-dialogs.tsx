@@ -13,6 +13,8 @@ interface WriteDialogProps<Form> {
   product: string;
   partitions: KafkaPartition[];
   pending: boolean;
+  submitting?: boolean;
+  unresolvedID?: number;
   actionError: string;
   onChange: (_form: Form) => void;
   onClose: () => void;
@@ -26,6 +28,8 @@ export function KafkaPublishDialog({
   topic,
   partitions,
   pending,
+  submitting = pending,
+  unresolvedID,
   actionError,
   onChange,
   onClose,
@@ -40,9 +44,9 @@ export function KafkaPublishDialog({
       description="Review this bounded write before publishing."
       onClose={onClose}
       size="lg"
-      closeDisabled={pending}
-      closeOnOverlay={!pending}
-      closeOnEscape={!pending}
+      closeDisabled={submitting}
+      closeOnOverlay={!submitting}
+      closeOnEscape={!submitting}
       className={`grid max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)] ${dark ? "border-stone-700 bg-[#252526] text-stone-100" : ""}`}
       bodyClassName={`min-h-0 overflow-y-auto ${dark ? "bg-[#252526]" : ""}`}
     >
@@ -121,18 +125,19 @@ export function KafkaPublishDialog({
             placeholder='[{"key":"trace-id","value":"abc","encoding":"utf8"}]'
           />
         </FieldBlock>
+        {pending && !submitting ? <WriteLockNotice id={unresolvedID} /> : null}
         {value.error || actionError ? (
           <div id="kafka-publish-error" role="alert" aria-live="assertive">
             <Notice tone="bad">{value.error || actionError}</Notice>
           </div>
         ) : null}
         <div className="flex justify-end gap-2">
-          <Button type="button" variant="outline" onClick={onClose} disabled={pending}>
+          <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
             Cancel
           </Button>
           <Button type="button" onClick={onConfirm} disabled={pending || !topic || partitions.length === 0}>
             <Send className="h-4 w-4" />
-            {pending ? "Publishing..." : "Publish message"}
+            {submitting ? "Publishing..." : "Publish message"}
           </Button>
         </div>
       </div>
@@ -147,6 +152,8 @@ export function KafkaOffsetDialog({
   group,
   partitions,
   pending,
+  submitting = pending,
+  unresolvedID,
   actionError,
   onChange,
   onClose,
@@ -162,9 +169,9 @@ export function KafkaOffsetDialog({
       description="This can replay or skip messages for one partition."
       onClose={onClose}
       size="md"
-      closeDisabled={pending}
-      closeOnOverlay={!pending}
-      closeOnEscape={!pending}
+      closeDisabled={submitting}
+      closeOnOverlay={!submitting}
+      closeOnEscape={!submitting}
       className={`grid max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)] ${dark ? "border-stone-700 bg-[#252526] text-stone-100" : ""}`}
       bodyClassName={`min-h-0 overflow-y-auto ${dark ? "bg-[#252526]" : ""}`}
     >
@@ -218,13 +225,14 @@ export function KafkaOffsetDialog({
             : `${selected.earliest_offset ?? "unknown"} to ${selected.end_offset ?? "unknown"}`}{" "}
           · group {group}
         </p>
+        {pending && !submitting ? <WriteLockNotice id={unresolvedID} /> : null}
         {value.error || actionError ? (
           <div id="kafka-offset-error" role="alert" aria-live="assertive">
             <Notice tone="bad">{value.error || actionError}</Notice>
           </div>
         ) : null}
         <div className="flex justify-end gap-2">
-          <Button type="button" variant="outline" onClick={onClose} disabled={pending}>
+          <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
             Cancel
           </Button>
           <Button
@@ -234,7 +242,7 @@ export function KafkaOffsetDialog({
             disabled={pending || !group || !value.form.selection || !value.form.offset.trim()}
           >
             <Gauge className="h-4 w-4" />
-            {pending ? "Changing..." : "Change offset"}
+            {submitting ? "Changing..." : "Change offset"}
           </Button>
         </div>
       </div>
@@ -248,5 +256,13 @@ function FieldBlock({ label, children }: { label: string; children: ReactNode })
       <span className="uppercase text-stone-500">{label}</span>
       {children}
     </label>
+  );
+}
+
+export function WriteLockNotice({ id }: { id?: number }) {
+  return (
+    <Notice tone="warn">
+      Writes paused. {id ? `Request #${id} is unresolved.` : "Write status is not confirmed."} Check Settings before retrying.
+    </Notice>
   );
 }

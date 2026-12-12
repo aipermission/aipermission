@@ -5,6 +5,7 @@ import { Input, Select } from "../../../components/ui/form";
 import { Notice } from "../../../components/ui/notice";
 import { TerminalBlock } from "../../../components/ui/terminal-block";
 import { connectorActionBusy } from "../_shared/action-state";
+import { WriteLockNotice } from "./write-dialogs";
 import type { useKafkaBrowser } from "./use-kafka-browser";
 import type { useKafkaWrites } from "./use-kafka-writes";
 import type { connectorConsoleTheme } from "../_shared/console-theme";
@@ -12,7 +13,16 @@ import type { connectorConsoleTheme } from "../_shared/console-theme";
 type DetailProps = {
   browser: Pick<
     ReturnType<typeof useKafkaBrowser>,
-    "view" | "selectedName" | "activeDetail" | "messages" | "readForm" | "setReadForm" | "state" | "readMessages"
+    | "mutationLocked"
+    | "unresolvedID"
+    | "view"
+    | "selectedName"
+    | "activeDetail"
+    | "messages"
+    | "readForm"
+    | "setReadForm"
+    | "state"
+    | "readMessages"
   >;
   writes: Pick<ReturnType<typeof useKafkaWrites>, "openPublishDialog" | "openOffsetDialog" | "offsetPartitions">;
   styles: Pick<ReturnType<typeof connectorConsoleTheme>, "border" | "subtlePanel" | "muted" | "input">;
@@ -34,6 +44,7 @@ export function KafkaResourceDetail({ browser, writes, styles }: DetailProps) {
         <DetailOutput browser={browser} styles={styles} />
       </div>
       <div className={`grid gap-2 border-t p-3 ${styles.border}`} aria-live="polite">
+        {browser.unresolvedID ? <WriteLockNotice id={browser.unresolvedID} /> : null}
         <Notice tone="warn">
           Message values, keys, and headers can contain secrets. Samples are bounded and never commit consumer offsets.
         </Notice>
@@ -70,7 +81,7 @@ function DetailHeader({ browser, writes, styles }: DetailProps) {
             variant="outline"
             className="h-8 px-2 text-xs"
             onClick={writes.openPublishDialog}
-            disabled={connectorActionBusy(browser.state)}
+            disabled={browser.mutationLocked || connectorActionBusy(browser.state)}
           >
             <Send className="h-3.5 w-3.5" />
             Publish
@@ -82,7 +93,7 @@ function DetailHeader({ browser, writes, styles }: DetailProps) {
             variant="outline"
             className="h-8 px-2 text-xs"
             onClick={writes.openOffsetDialog}
-            disabled={connectorActionBusy(browser.state)}
+            disabled={browser.mutationLocked || connectorActionBusy(browser.state)}
           >
             <Gauge className="h-3.5 w-3.5" />
             Set offset
