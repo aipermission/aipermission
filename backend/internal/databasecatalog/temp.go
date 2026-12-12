@@ -32,34 +32,33 @@ func ReserveTempPath(databasePath, pattern string) (string, error) {
 }
 
 func ScavengeTempPaths(defaultPath string, now time.Time) {
-	type scavengerDirectory struct {
-		path    string
-		matches func(string) bool
-	}
 	root := filepath.Dir(defaultPath)
-	directories := []scavengerDirectory{
-		{path: root, matches: isLegacyDatabaseTemporaryFile},
-		{path: filepath.Join(root, "databases"), matches: isLegacyDatabaseTemporaryFile},
-		{path: filepath.Join(root, databaseTempDirectoryName), matches: isDatabaseTemporaryFile},
-		{path: filepath.Join(root, "databases", databaseTempDirectoryName), matches: isDatabaseTemporaryFile},
-	}
-	for _, directory := range directories {
-		entries, err := os.ReadDir(directory.path)
+	// Legacy filenames alone cannot distinguish scratch files from user databases.
+	for _, parent := range []string{root, filepath.Join(root, "databases")} {
+		directory := filepath.Join(parent, databaseTempDirectoryName)
+		info, err := os.Lstat(directory)
+		if err != nil || !info.IsDir() {
+			if err != nil && !os.IsNotExist(err) {
+				log.Printf("inspect database temporary directory path=%q error=%v", directory, err)
+			}
+			continue
+		}
+		entries, err := os.ReadDir(directory)
 		if err != nil {
 			if !os.IsNotExist(err) {
-				log.Printf("inspect stale database temporary files path=%q error=%v", directory.path, err)
+				log.Printf("inspect stale database temporary files path=%q error=%v", directory, err)
 			}
 			continue
 		}
 		for _, entry := range entries {
-			if entry.IsDir() || !directory.matches(entry.Name()) {
+			if entry.IsDir() || !isDatabaseTemporaryFile(entry.Name()) {
 				continue
 			}
 			info, err := entry.Info()
 			if err != nil || !info.Mode().IsRegular() || now.Sub(info.ModTime()) < 24*time.Hour {
 				continue
 			}
-			path := filepath.Join(directory.path, entry.Name())
+			path := filepath.Join(directory, entry.Name())
 			if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
 				log.Printf("remove stale database temporary file path=%q error=%v", path, err)
 			}
@@ -72,10 +71,4 @@ func isDatabaseTemporaryFile(name string) bool {
 		strings.HasPrefix(name, "import-") ||
 		strings.HasPrefix(name, "remote-backup-") ||
 		strings.HasPrefix(name, "first-run-restore-")
-}
-
-func isLegacyDatabaseTemporaryFile(name string) bool {
-	return (strings.HasPrefix(name, ".remote-backup-") && strings.HasSuffix(name, ".aipdb")) ||
-		(strings.HasPrefix(name, ".first-run-restore-") && strings.HasSuffix(name, ".aipdb")) ||
-		(strings.HasPrefix(name, ".") && strings.HasSuffix(name, ".backup.aipdb"))
 }
