@@ -489,6 +489,7 @@
     "TestSQLServerRealService",
     "TestSQLServerExecutionRealService",
     "TestPostgresRealService",
+    "TestPostgresExactMetadataRealService",
     "TestPostgresExecutionRealService",
     "TestPostgresBinaryFixtureReadOnlyPolicy",
     "TestPostgresMultipartFunctionQualificationRealService",

@@ -467,7 +467,7 @@ func TestProvisionRoleStatementsGrantOnlyOwnedSequencesForWritableScopes(t *test
 		{
 			name:      "all user schemas",
 			scope:     provisionScope{AllSchemas: true},
-			wantScope: "ns.nspname NOT LIKE 'pg_%' AND ns.nspname <> 'information_schema'",
+			wantScope: "left(ns.nspname, 3) <> 'pg_' AND ns.nspname <> 'information_schema'",
 		},
 		{
 			name:      "one schema",
