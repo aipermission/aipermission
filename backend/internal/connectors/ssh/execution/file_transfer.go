@@ -35,10 +35,7 @@ func StatRemotePath(ctx context.Context, target Target, remotePath string) (Remo
 	if err != nil {
 		return RemotePathStatus{}, err
 	}
-	defer sshClient.Close()
-	defer client.Close()
-	stopContextClose := closeOnContext(ctx, sshClient)
-	defer stopContextClose()
+	defer bindSFTP(ctx, sshClient, client)()
 
 	info, err := client.Stat(remotePath)
 	if err != nil {
@@ -70,9 +67,7 @@ func ListRemoteDirectory(ctx context.Context, target Target, remotePath string) 
 		}
 		return nil, err
 	}
-	stopContextClose := closeOnContext(ctx, sshClient)
-	defer stopContextClose()
-	defer func() { _ = sshClient.Close(); _ = client.Close() }()
+	defer bindSFTP(ctx, sshClient, client)()
 
 	items, err := listRemoteDirectoryWithClient(client, remotePath)
 	if failure := budget.failure(); failure != nil {
@@ -191,10 +186,7 @@ func UploadFileWithOptions(ctx context.Context, target Target, localPath string,
 	if err != nil {
 		return TransferResult{}, err
 	}
-	defer sshClient.Close()
-	defer client.Close()
-	stopContextClose := closeOnContext(ctx, sshClient)
-	defer stopContextClose()
+	defer bindSFTP(ctx, sshClient, client)()
 
 	if err := checkUploadBeforeWriting(ctx, options.AuthorizePublish); err != nil {
 		return TransferResult{}, err
@@ -546,10 +538,7 @@ func CleanupRemoteUploadStaging(ctx context.Context, target Target, tempPath str
 	if err != nil {
 		return fmt.Errorf("reconnect for remote staging cleanup: %w", err)
 	}
-	defer sshClient.Close()
-	defer client.Close()
-	stopContextClose := closeOnContext(ctx, sshClient)
-	defer stopContextClose()
+	defer bindSFTP(ctx, sshClient, client)()
 	if err := removeRemoteUploadTemp(client, tempPath); err != nil {
 		return fmt.Errorf("remove remote staging after reconnect: %w", err)
 	}
@@ -652,6 +641,17 @@ func copyWithProgress(ctx context.Context, dst io.Writer, src io.Reader, total i
 		}
 	}
 	return copied, hex.EncodeToString(hasher.Sum(nil)), nil
+}
+
+func bindSFTP(ctx context.Context, transport, client io.Closer) func() {
+	stop := closeOnContext(ctx, transport)
+	return func() {
+		// SFTP Close waits for the reader. A peer need not send EOF after
+		// CloseWrite, so interrupt the transport before joining the reader.
+		defer stop()
+		_ = transport.Close()
+		_ = client.Close()
+	}
 }
 
 func sftpClient(ctx context.Context, target Target) (*sftp.Client, *ssh.Client, error) {
