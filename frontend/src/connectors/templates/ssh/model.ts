@@ -400,6 +400,24 @@ export async function resumeHostKeyAction(action: SSHHostKeyAction) {
   throw new Error("Unsupported SSH host-key action.");
 }
 
+async function testDraft(payload: SSHPayload) {
+  const result = connectorConnectionTestResponse(
+    await apiPost("/api/connector-targets/test", {
+      connector_kind: "ssh",
+      name: payload.name,
+      config: targetConfigFromPayload(payload),
+      profile: profilePublicFromPayload(payload),
+    }),
+  );
+  if (!result.ok)
+    throw new Error(
+      result.message?.trim() ||
+        result.stderr ||
+        result.stdout ||
+        "SSH connection test failed. Check the connection settings or choose setup later.",
+    );
+}
+
 async function createFromPayload({
   projectID,
   payload,
@@ -409,23 +427,7 @@ async function createFromPayload({
   payload: SSHPayload;
   setupLater: boolean;
 }) {
-  if (!setupLater) {
-    const testResult = connectorConnectionTestResponse(
-      await apiPost("/api/connector-targets/test", {
-        connector_kind: "ssh",
-        name: payload.name,
-        config: targetConfigFromPayload(payload),
-        profile: profilePublicFromPayload(payload),
-      }),
-    );
-    if (!testResult.ok) {
-      throw new Error(
-        testResult.stderr ||
-          testResult.stdout ||
-          "SSH connection test failed. Paste the install command on the server first, or choose setup later.",
-      );
-    }
-  }
+  if (!setupLater) await testDraft(payload);
   await createTargetWithProfile({
     projectID,
     targetPayload: {
@@ -454,23 +456,7 @@ async function saveFromPayload({
   setupLater: boolean;
   previousTarget: SSHModelTarget;
 }) {
-  if (!setupLater) {
-    const testResult = connectorConnectionTestResponse(
-      await apiPost("/api/connector-targets/test", {
-        connector_kind: "ssh",
-        name: payload.name,
-        config: targetConfigFromPayload(payload),
-        profile: profilePublicFromPayload(payload),
-      }),
-    );
-    if (!testResult.ok) {
-      throw new Error(
-        testResult.stderr ||
-          testResult.stdout ||
-          "SSH connection test failed. Paste the install command on the target first, or choose setup later.",
-      );
-    }
-  }
+  if (!setupLater) await testDraft(payload);
   const profile =
     previousTarget?.profiles?.find((item) => Number(item.id) === Number(payload.profile_id)) ||
     (previousTarget?.profiles?.length === 1 ? previousTarget.profiles[0] : null);

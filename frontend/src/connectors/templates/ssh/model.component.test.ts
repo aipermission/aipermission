@@ -121,3 +121,41 @@ describe("SSH model boundaries", () => {
     expect(keyNameFromFilename("a".repeat(100), "imported-key")).toHaveLength(80);
   });
 });
+
+it.each(["create", "edit"] as const)("preserves the SSH gateway failure reason before %s", async (mode) => {
+  const target = { id: 3, name: "Example", connector_kind: "ssh", profiles: [{ id: 9 }] };
+  const form = { ...emptyForm({ firstCredentialID: 7 }), name: "Example", host: "example.test", profile_id: "9", setup_later: false };
+  vi.mocked(apiPost).mockResolvedValueOnce({ ok: false, message: "SSH port refused the connection.", stderr: "secondary" });
+  await expect(save({ mode, form, target })).rejects.toThrow("SSH port refused the connection.");
+  expect(apiPost).toHaveBeenCalledTimes(1);
+  expect(apiPut).not.toHaveBeenCalled();
+});
+
+it.each([
+  [{ ok: false, message: "  ", stderr: "SSH negotiation refused", stdout: "secondary" }, "SSH negotiation refused"],
+  [{ ok: false, stdout: "SSH key rejected" }, "SSH key rejected"],
+  [{ ok: false }, "SSH connection test failed. Check the connection settings or choose setup later."],
+])("preserves draft-test diagnostics before attempting persistence: %s", async (response, message) => {
+  vi.mocked(apiPost).mockResolvedValueOnce(response);
+  await expect(save({ mode: "create", form: { ...emptyForm({ firstCredentialID: 7 }), host: "example.test" } })).rejects.toThrow(message);
+  expect(apiPost).toHaveBeenCalledExactlyOnceWith(
+    "/api/connector-targets/test",
+    expect.objectContaining({ connector_kind: "ssh", config: expect.objectContaining({ host: "example.test" }) }),
+  );
+  expect(apiPut).not.toHaveBeenCalled();
+});
+
+it("does not persist a successful draft test into an ambiguous saved SSH profile", async () => {
+  const target = { id: 3, name: "Example", connector_kind: "ssh", profiles: [{ id: 9 }, { id: 10 }] };
+  const form = { ...emptyForm({ firstCredentialID: 7 }), host: "example.test", profile_id: "99" };
+  vi.mocked(apiPost).mockResolvedValueOnce({ ok: true });
+  await expect(save({ mode: "edit", form, target })).rejects.toThrow("SSH connector profile is not loaded.");
+  expect(apiPost).toHaveBeenCalledOnce();
+  expect(apiPut).not.toHaveBeenCalled();
+});
+
+it("rejects editing an unloaded SSH target before testing or writing", async () => {
+  await expect(save({ mode: "edit", form: emptyForm({ firstCredentialID: 7 }) })).rejects.toThrow("SSH connector target is not loaded.");
+  expect(apiPost).not.toHaveBeenCalled();
+  expect(apiPut).not.toHaveBeenCalled();
+});

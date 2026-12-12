@@ -144,21 +144,10 @@ func (Management) TestCredentialProfile(ctx context.Context, handler connectorap
 			DurationMS:    time.Since(start).Milliseconds(),
 		}, privateKey.PrivateKey), nil
 	}
-	return managementResponse(http.StatusOK, targetTestResponse{
-		TargetID:      target.ID,
-		ProfileID:     profile.ID,
-		ConnectorKind: target.ConnectorKind,
-		OK:            result.ExitCode == 0,
-		Status:        "ok",
-		Message:       strings.TrimSpace(result.Stderr + result.Stdout),
-		Details: map[string]any{
-			"command":   command,
-			"stdout":    result.Stdout,
-			"stderr":    result.Stderr,
-			"exit_code": result.ExitCode,
-		},
-		DurationMS: result.DurationMS,
-	}, privateKey.PrivateKey), nil
+	response := testCommandResult(command, result)
+	response.TargetID = target.ID
+	response.ProfileID = profile.ID
+	return managementResponse(http.StatusOK, response, privateKey.PrivateKey), nil
 }
 
 func (Management) TestDraft(ctx context.Context, handler connectorapi.PeerIdentityGateway, runtime connectorapi.ConnectorDataRuntime, requestValue any) (connectors.ManagementResponse, error) {
@@ -205,19 +194,23 @@ func (Management) TestDraft(ctx context.Context, handler connectorapi.PeerIdenti
 			DurationMS:    time.Since(start).Milliseconds(),
 		}, privateKey.PrivateKey), nil
 	}
-	return managementResponse(http.StatusOK, targetTestResponse{
+	return managementResponse(http.StatusOK, testCommandResult(command, result), privateKey.PrivateKey), nil
+}
+
+func testCommandResult(command string, result execution.Result) targetTestResponse {
+	response := targetTestResponse{
 		ConnectorKind: sshconnector.Kind,
 		OK:            result.ExitCode == 0,
 		Status:        "ok",
 		Message:       strings.TrimSpace(result.Stderr + result.Stdout),
-		Details: map[string]any{
-			"command":   command,
-			"stdout":    result.Stdout,
-			"stderr":    result.Stderr,
-			"exit_code": result.ExitCode,
-		},
-		DurationMS: result.DurationMS,
-	}, privateKey.PrivateKey), nil
+		Details:       map[string]any{"command": command, "stdout": result.Stdout, "stderr": result.Stderr, "exit_code": result.ExitCode},
+		DurationMS:    result.DurationMS,
+	}
+	if !response.OK {
+		response.Status = "command_failed"
+		response.Message = fmt.Sprintf("SSH connected, but the test command exited with code %d.", result.ExitCode)
+	}
+	return response
 }
 
 func (Management) RunTargetOperation(ctx context.Context, handler connectorapi.TargetOperationGateway, runtime connectorapi.ConnectorDataRuntime, target connectorapi.Target, operation string, requestValue any) (connectors.ManagementResponse, error) {
