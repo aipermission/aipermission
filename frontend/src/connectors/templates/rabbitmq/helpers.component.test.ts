@@ -53,6 +53,20 @@ it("normalizes absent counters and excludes malformed record collections", () =>
   expect(readRabbitRecords(null)).toEqual([]);
 });
 
+it("displays counter text without rounding or coercing broker values", () => {
+  expect(
+    queueMetaText({
+      messages_ready: "9007199254740993",
+      messages_unacknowledged: "0.12345678901234567891",
+      consumers: 2,
+      durable: true,
+    }),
+  ).toBe("ready 9007199254740993 · unacked 0.12345678901234567891 · consumers 2 · durable yes");
+  expect(queueMetaText({ messages_ready: null, messages_unacknowledged: "", consumers: 0, durable: false })).toBe(
+    "ready 0 · unacked 0 · consumers 0 · durable no",
+  );
+});
+
 it("deduplicates only exact queue identities without coercing malformed names", () => {
   const input = JSON.parse(
     '[{"name":" jobs "},{"name":"jobs"},{"name":" "},{"name":" jobs "},{"name":""},{"name":42},{"name":true},{"name":{}},{"name":null},{}]',
@@ -64,8 +78,11 @@ it("deduplicates only exact queue identities without coercing malformed names", 
 
 it("formats payloads without treating external message data as instructions", () => {
   const messages = JSON.parse(formatMessages([{ payload: '{"a":1}' }, { payload: "plain" }, { payload: " " }, { payload: 3 }]));
-  expect(messages.map((message: { payload: unknown }) => message.payload)).toEqual([{ a: 1 }, "plain", " ", 3]);
-  expect(parsePublishProperties("")).toEqual({ value: {}, error: "" });
+  expect(messages.map((message: { payload: unknown }) => message.payload)).toEqual(['{"a":1}', "plain", " ", 3]);
+  expect(parsePublishProperties("")).toEqual({ value: "{}", error: "" });
+  const raw = ' {"headers":{"id":9007199254740993,"n":0.12345678901234567891}} ';
+  expect(parsePublishProperties(raw).value).toBe(raw);
+  expect(JSON.parse(formatMessages([{ payload: raw }]))[0].payload).toBe(raw);
   expect(parsePublishProperties('{"content_type":"application/json"}').error).toBe("");
   for (const value of ["null", "[]", "true", "bad"]) expect(parsePublishProperties(value).error).toBe("Properties must be a JSON object.");
 });

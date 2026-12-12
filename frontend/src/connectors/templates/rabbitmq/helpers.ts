@@ -30,7 +30,7 @@ export function formatMessages(messages: readonly RabbitMessage[]) {
   return JSON.stringify(
     messages.map((message, index) => ({
       index: index + 1,
-      payload: formatPayload(message.payload),
+      payload: message.payload,
       payload_encoding: message.payload_encoding,
       redelivered: message.redelivered,
       properties: message.properties,
@@ -52,12 +52,13 @@ export function queueTotals(queues: readonly QueueCounters[] | null | undefined)
   );
 }
 
-export function parsePublishProperties(value: string): { value: Record<string, unknown>; error: "" } | { value: null; error: string } {
-  if (!String(value || "").trim()) return { value: {}, error: "" };
+export function parsePublishProperties(value: string): { value: string; error: "" } | { value: null; error: string } {
+  if (!value.trim()) return { value: "{}", error: "" };
   try {
     const parsed: unknown = JSON.parse(value);
     if (!isRabbitRecord(parsed)) return { value: null, error: "Properties must be a JSON object." };
-    return { value: parsed, error: "" };
+    // Validate shape only. The gateway parses the original number tokens.
+    return { value, error: "" };
   } catch {
     return { value: null, error: "Properties must be a JSON object." };
   }
@@ -95,17 +96,6 @@ export function readRabbitQueueDiscovery(value: unknown, appliedPattern: string)
 
 export function readRabbitRecords(value: unknown): Record<string, unknown>[] {
   return Array.isArray(value) ? value.filter(isRabbitRecord) : [];
-}
-
-function formatPayload(payload: unknown): unknown {
-  if (typeof payload !== "string") return payload;
-  const trimmed = payload.trim();
-  if (!trimmed) return payload;
-  try {
-    return JSON.parse(trimmed);
-  } catch {
-    return payload;
-  }
 }
 
 function numberText(value: unknown) {

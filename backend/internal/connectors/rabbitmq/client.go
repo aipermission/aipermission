@@ -300,11 +300,10 @@ func normalizeJSONMap(values map[string]any, key string) (map[string]any, error)
 		return typed, nil
 	case string:
 		var decoded map[string]any
-		if err := json.Unmarshal([]byte(typed), &decoded); err != nil {
-			return nil, fmt.Errorf("%s must be a JSON object", key)
-		}
-		if decoded == nil {
-			return map[string]any{}, nil
+		decoder := json.NewDecoder(strings.NewReader(typed))
+		decoder.UseNumber()
+		if jsonidentity.Validate([]byte(typed)) != nil || decoder.Decode(&decoded) != nil || decoded == nil {
+			return nil, fmt.Errorf("%s must be a single JSON object", key)
 		}
 		return decoded, nil
 	default:

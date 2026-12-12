@@ -138,7 +138,7 @@ it("publishes edited exchange, queue routing, properties and payload through the
         routing_key: "jobs.ready",
         payload: "New job",
         payload_encoding: "string",
-        properties: { content_type: "text/plain" },
+        properties: '{"content_type":"text/plain"}',
       },
     }),
   );
