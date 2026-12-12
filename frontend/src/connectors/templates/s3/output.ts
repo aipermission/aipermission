@@ -93,6 +93,9 @@ export function readS3Versions(value: unknown) {
 
 export function readS3Lifecycle(value: unknown) {
   const record = s3OutputRecord(value);
+  if (typeof record.configured !== "boolean") return null;
+  if (record.configured && (!Array.isArray(record.rules) || !text(record.raw_xml))) return null;
+  if (record.rules !== undefined && !Array.isArray(record.rules)) return null;
   const rules = Array.isArray(record.rules)
     ? record.rules.flatMap((raw: unknown) => {
         const rule = s3OutputRecord(raw);
@@ -111,5 +114,8 @@ export function readS3Lifecycle(value: unknown) {
         ];
       })
     : [];
-  return { configured: record.configured === true, rules, raw_xml: text(record.raw_xml) || "" };
+  if (Array.isArray(record.rules) && rules.length !== record.rules.length) return null;
+  if (!record.configured && (rules.length > 0 || record.raw_xml)) return null;
+  if (record.rule_count !== undefined && record.rule_count !== rules.length) return null;
+  return { configured: record.configured, rules, raw_xml: text(record.raw_xml) || "" };
 }

@@ -10,21 +10,8 @@ import { TerminalBlock } from "../../../components/ui/terminal-block";
 import { readS3Lifecycle } from "./output";
 import { useRequestGuard } from "../../../lib/request-guard";
 
-type LifecycleRuleData = {
-  summary_partial: boolean;
-  id: string;
-  status: string;
-  prefix: string;
-  expire_current_after_days: number;
-  expire_noncurrent_after_days: number;
-  abort_incomplete_multipart_days: number;
-};
-
-type LifecyclePolicy = {
-  configured?: boolean;
-  rules?: LifecycleRuleData[];
-  raw_xml?: string;
-};
+type LifecyclePolicy = NonNullable<ReturnType<typeof readS3Lifecycle>>;
+type LifecycleRuleData = LifecyclePolicy["rules"][number];
 
 type LifecycleRequest = {
   actionName: "get_bucket_lifecycle" | "replace_bucket_lifecycle" | "delete_bucket_lifecycle";
@@ -85,6 +72,7 @@ export function S3LifecycleDialog({
   const [form, setForm] = useState(initialForm);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const [writeResult, setWriteResult] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const requestGuard = useRequestGuard(JSON.stringify([open, scopeKey, bucket]));
   const loadForEffect = useEffectEvent(() => loadPolicy());
@@ -93,6 +81,7 @@ export function S3LifecycleDialog({
     if (!open) return;
     setPolicy(null);
     setForm(initialForm);
+    setWriteResult("");
     setError("");
     setConfirmDelete(false);
     void loadForEffect();
@@ -100,9 +89,16 @@ export function S3LifecycleDialog({
 
   if (!open) return null;
 
+  function invalidatePolicy() {
+    setPolicy(null);
+    setConfirmDelete(false);
+    setForm((current) => ({ ...current, acknowledged: false }));
+  }
+
   async function loadPolicy(parentRequest?: ReturnType<typeof requestGuard.begin>) {
     const request = parentRequest || requestGuard.begin("lifecycle");
     const ownsRequest = !parentRequest;
+    invalidatePolicy();
     setPending(true);
     setError("");
     try {
@@ -112,8 +108,10 @@ export function S3LifecycleDialog({
         reason: "manual S3 lifecycle review",
         busy: "reading lifecycle",
       });
-      if (!request.isCurrent() || !item) return;
-      setPolicy(readS3Lifecycle(item.output));
+      if (!request.isCurrent()) return;
+      const next = readS3Lifecycle(item?.output);
+      if (!next) throw new Error("Bucket lifecycle response was incomplete.");
+      setPolicy(next);
     } catch (loadError) {
       if (request.isCurrent()) setError(loadError instanceof Error ? loadError.message : "Bucket lifecycle could not be read.");
     } finally {
@@ -126,65 +124,56 @@ export function S3LifecycleDialog({
 
   async function replacePolicy(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending || !form.acknowledged) return;
+    if (pending || !policy || !form.acknowledged) return;
+    setWriteResult("");
     const values = [form.expireCurrentDays, form.expireNoncurrentDays, form.abortMultipartDays].map(Number);
     if (values.some((value) => !Number.isInteger(value) || value < 0 || value > 36500) || values.every((value) => value === 0)) {
       setError("Use whole-day values from 0 to 36500 and configure at least one lifecycle behavior.");
       return;
     }
-    setPending(true);
-    setError("");
-    const request = requestGuard.begin("lifecycle");
-    try {
-      const item = await onRun({
-        actionName: "replace_bucket_lifecycle",
-        input: {
-          rule_id: form.ruleId,
-          prefix: form.prefix,
-          expire_current_after_days: values[0],
-          expire_noncurrent_after_days: values[1],
-          abort_incomplete_multipart_days: values[2],
-          enabled: form.enabled,
-        },
-        reason: "manual S3 lifecycle policy replacement",
-        busy: "replacing lifecycle",
-      });
-      if (!request.isCurrent()) return;
-      if (!item) {
-        setPending(false);
-        return;
-      }
-      setForm((current) => ({ ...current, acknowledged: false }));
-      await loadPolicy(request);
-    } catch (replaceError) {
-      if (request.isCurrent()) setError(replaceError instanceof Error ? replaceError.message : "Bucket lifecycle replacement failed.");
-    } finally {
-      if (request.isCurrent()) setPending(false);
-      request.complete();
-    }
+    await writePolicy({
+      actionName: "replace_bucket_lifecycle",
+      input: {
+        rule_id: form.ruleId,
+        prefix: form.prefix,
+        expire_current_after_days: values[0],
+        expire_noncurrent_after_days: values[1],
+        abort_incomplete_multipart_days: values[2],
+        enabled: form.enabled,
+      },
+      reason: "manual S3 lifecycle policy replacement",
+      busy: "replacing lifecycle",
+    });
   }
 
   async function deletePolicy() {
-    if (pending || !confirmDelete) return;
+    if (pending || !policy?.configured || !confirmDelete) return;
+    setWriteResult("");
+    await writePolicy({
+      actionName: "delete_bucket_lifecycle",
+      input: {},
+      reason: "manual S3 lifecycle policy deletion",
+      busy: "deleting lifecycle",
+    });
+  }
+
+  async function writePolicy(action: LifecycleRequest) {
+    const replacing = action.actionName === "replace_bucket_lifecycle";
     const request = requestGuard.begin("lifecycle");
     setPending(true);
     setError("");
     try {
-      const item = await onRun({
-        actionName: "delete_bucket_lifecycle",
-        input: {},
-        reason: "manual S3 lifecycle policy deletion",
-        busy: "deleting lifecycle",
-      });
+      const item = await onRun(action);
       if (!request.isCurrent()) return;
-      if (!item) {
-        setPending(false);
-        return;
-      }
-      setConfirmDelete(false);
+      if (!item) return invalidatePolicy();
+      setWriteResult(replacing ? "Lifecycle policy replaced." : "Lifecycle policy deleted.");
       await loadPolicy(request);
-    } catch (deleteError) {
-      if (request.isCurrent()) setError(deleteError instanceof Error ? deleteError.message : "Bucket lifecycle deletion failed.");
+    } catch (writeError) {
+      if (request.isCurrent()) {
+        invalidatePolicy();
+        const fallback = replacing ? "Bucket lifecycle replacement failed." : "Bucket lifecycle deletion failed.";
+        setError(writeError instanceof Error ? writeError.message : fallback);
+      }
     } finally {
       if (request.isCurrent()) setPending(false);
       request.complete();
@@ -290,16 +279,17 @@ export function S3LifecycleDialog({
               type="checkbox"
               checked={form.acknowledged}
               onChange={(event) => setForm({ ...form, acknowledged: event.target.checked })}
-              disabled={pending}
+              disabled={pending || !policy}
             />
             I understand that this replaces the complete lifecycle policy.
           </label>
+          {writeResult ? <Notice tone="good">{writeResult}</Notice> : null}
           {error ? <Notice tone="bad">{error}</Notice> : null}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={onClose} disabled={pending}>
               Close
             </Button>
-            <Button type="submit" variant="danger" disabled={pending || !form.acknowledged || !form.ruleId.trim()}>
+            <Button type="submit" variant="danger" disabled={pending || !policy || !form.acknowledged || !form.ruleId.trim()}>
               {pending ? "Working..." : "Replace lifecycle policy"}
             </Button>
           </div>
@@ -338,7 +328,13 @@ function CurrentLifecyclePolicy({
         <div>
           <p className="text-sm font-semibold">Current policy</p>
           <p className={`text-xs ${mutedClass}`}>
-            {policy?.configured ? `${rules.length} lifecycle rule(s)` : "No lifecycle policy configured"}
+            {!policy
+              ? pending
+                ? "Reading policy..."
+                : "Current policy unavailable"
+              : policy.configured
+                ? `${rules.length} lifecycle rule(s)`
+                : "No lifecycle policy configured"}
           </p>
         </div>
         <Button type="button" variant="outline" className="h-8" onClick={loadPolicy} disabled={pending}>
@@ -348,7 +344,9 @@ function CurrentLifecyclePolicy({
       <div className={`grid min-h-48 gap-2 rounded-lg border p-3 ${borderClass} ${panelClass}`}>
         {rules.length === 0 ? (
           <div className="grid min-h-40 place-items-center text-center">
-            <p className={`text-sm ${mutedClass}`}>{pending ? "Reading policy..." : "No rules to display."}</p>
+            <p className={`text-sm ${mutedClass}`}>
+              {policy ? "No rules to display." : pending ? "Waiting for provider" : "Refresh to verify the policy before making changes."}
+            </p>
           </div>
         ) : (
           rules.map((rule) => <LifecycleRule key={rule.id} rule={rule} borderClass={borderClass} mutedClass={mutedClass} />)

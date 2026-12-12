@@ -63,8 +63,6 @@ it("bounds version and lifecycle display data without inventing object identitie
       configured: true,
       raw_xml: "xml",
       rules: [
-        null,
-        { id: 3 },
         {
           id: "rule",
           summary_partial: false,
@@ -91,7 +89,7 @@ it("bounds version and lifecycle display data without inventing object identitie
       },
     ],
   });
-  expect(readS3Lifecycle({ rules: [{ id: "empty" }] }).rules[0]).toEqual({
+  expect(readS3Lifecycle({ configured: true, raw_xml: "xml", rules: [{ id: "empty" }] })?.rules[0]).toEqual({
     id: "empty",
     summary_partial: true,
     status: "",
@@ -100,5 +98,18 @@ it("bounds version and lifecycle display data without inventing object identitie
     expire_noncurrent_after_days: 0,
     abort_incomplete_multipart_days: 0,
   });
-  expect(readS3Lifecycle(null)).toEqual({ configured: false, rules: [], raw_xml: "" });
+  for (const invalid of [
+    null,
+    {},
+    { configured: true, raw_xml: "xml" },
+    { configured: true, rules: [] },
+    { configured: false, rules: {} },
+    { configured: false, raw_xml: "unexpected policy" },
+    { configured: true, rules: [null], raw_xml: "xml" },
+    { configured: false, rules: [{ id: "unexpected" }] },
+    { configured: true, rules: [], rule_count: 1, raw_xml: "xml" },
+  ]) {
+    expect(readS3Lifecycle(invalid)).toBeNull();
+  }
+  expect(readS3Lifecycle({ configured: false })).toEqual({ configured: false, rules: [], raw_xml: "" });
 });

@@ -31,7 +31,7 @@ beforeEach(() => {
       } else if (request.action_name === "get_object_metadata") output = { key: input.key, etag: "etag-current", size: 12 };
       else if (request.action_name === "bucket_info") output = { bucket: "test-bucket" };
       else if (request.action_name === "list_object_versions") output = { versions: [{ version_id: "v1", size: 12 }], next_cursor: "" };
-      else if (request.action_name === "get_bucket_lifecycle") output = { rules: [] };
+      else if (request.action_name === "get_bucket_lifecycle") output = { configured: false, rules: [] };
       else throw new Error(`Unexpected S3 action ${request.action_name}`);
       return connectorActionFixture({
         target_ref: request.target_ref,

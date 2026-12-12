@@ -2272,10 +2272,10 @@
       "lines": 90.56
     },
     "src/connectors/templates/s3/lifecycle-dialog.tsx": {
-      "statements": 58.58,
-      "branches": 52.74,
-      "functions": 50,
-      "lines": 59.75
+      "statements": 86.59,
+      "branches": 80,
+      "functions": 73.07,
+      "lines": 87.8
     },
     "src/connectors/templates/s3/list-item.ts": {
       "statements": 100,
