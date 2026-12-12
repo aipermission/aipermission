@@ -169,7 +169,7 @@ func normalizeAndValidateSearchPayload(payload map[string]any) error {
 			if err != nil {
 				return fmt.Errorf("%s must be an RFC3339 timestamp", field)
 			}
-			payload[field] = parsed.UTC().Format(time.RFC3339)
+			payload[field] = parsed.UTC().Format(time.RFC3339Nano)
 		}
 	}
 	for field, maximum := range map[string]int{"sender": maxAddressBytes, "recipient": maxAddressBytes, "subject": maxSearchTextBytes} {

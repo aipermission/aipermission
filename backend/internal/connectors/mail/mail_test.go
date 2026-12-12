@@ -177,6 +177,41 @@ func TestPrepareSearchRejectsMalformedLimitAndUsesActionDefault(t *testing.T) {
 	}
 }
 
+func TestSearchPreservesFractionalBoundsAndCursorIdentity(t *testing.T) {
+	req := connectors.ActionRequest{
+		Target:     connectors.TargetView{ID: 1, Ref: "mail:1:2", ConnectorKind: Kind, Config: validTargetConfig()},
+		Profile:    connectors.CredentialProfileView{ID: 2, TargetID: 1, ConnectorKind: Kind, Kind: "password", Public: validProfilePublic()},
+		ActionName: ActionSearchMessages,
+		Input:      map[string]any{"folder": "INBOX", "since": "2026-08-02T12:00:00.250+02:00", "before": "2026-08-02T10:00:00.750000001Z"},
+	}
+	action, err := New().PrepareAction(t.Context(), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	search, _, _, err := normalizedSearchFrom(action)
+	if err != nil || search.Since != "2026-08-02T10:00:00.25Z" || search.Before != req.Input["before"] {
+		t.Fatalf("bounds: %+v %v", search, err)
+	}
+	start := search.sinceTime
+	end := search.beforeTime
+	if search.includes(start.Add(-time.Nanosecond)) || !search.includes(start) || !search.includes(end.Add(-time.Nanosecond)) || search.includes(end) {
+		t.Fatal("expected half-open interval")
+	}
+	first, err := searchFingerprint(search)
+	if err != nil {
+		t.Fatal(err)
+	}
+	action.Payload["since"] = "2026-08-02T10:00:00.251Z"
+	second, _, _, err := normalizedSearchFrom(action)
+	if err != nil {
+		t.Fatal(err)
+	}
+	next, err := searchFingerprint(second)
+	if err != nil || first == next {
+		t.Fatalf("fractional filters shared cursor: %v", err)
+	}
+}
+
 func TestExecuteSearchNormalizationRejectsInvalidDates(t *testing.T) {
 	_, _, _, err := normalizedSearchFrom(connectors.PreparedAction{
 		ActionName: ActionSearchMessages,
