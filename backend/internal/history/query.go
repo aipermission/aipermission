@@ -62,6 +62,8 @@ type Entry struct {
 	OutputJSON       string  `json:"output_json,omitempty"`
 	Error            string  `json:"error,omitempty"`
 	RetryPolicyJSON  string  `json:"retry_policy_json,omitempty"`
+	OutputTruncated  bool    `json:"output_truncated,omitempty"`
+	TrackingReason   string  `json:"tracking_reason,omitempty"`
 	ExitCode         *int    `json:"exit_code,omitempty"`
 	ProgressCurrent  int64   `json:"progress_current"`
 	ProgressTotal    int64   `json:"progress_total"`
@@ -151,6 +153,14 @@ func (s *QueryStore) List(ctx context.Context, filter QueryFilter) ([]Entry, boo
 	return (&QueryStore{database: tx}).list(ctx, filter)
 }
 
+const entryMetadataSQL = `he.progress_total, he.bytes_done, he.bytes_total, he.approval_required,
+		       he.user_note, he.created_at, he.started_at, he.completed_at, he.updated_at,
+		       COALESCE(cr.output_truncated, 0), COALESCE(cr.tracking_reason, '')
+		FROM history_entries he
+		LEFT JOIN api_tokens tok ON tok.id = he.token_id
+		LEFT JOIN projects project ON project.id = he.project_id
+		LEFT JOIN command_requests cr ON he.source_ref_type = '` + SourceCommandRequest + `' AND cr.id = he.source_ref_id`
+
 func (s *QueryStore) list(ctx context.Context, filter QueryFilter) ([]Entry, bool, error) {
 	where, args := queryWhere(filter)
 	queryArgs := append(append([]any{}, args...), filter.Limit+1)
@@ -160,11 +170,7 @@ func (s *QueryStore) list(ctx context.Context, filter QueryFilter) ([]Entry, boo
 		       he.target_name, he.profile_label, he.source, he.status, he.action_name,
 		       he.title, he.summary, he.preview_json, he.input_text, he.input_json, '' AS output_text,
 		       '{}' AS output_json, he.error, he.retry_policy_json, he.exit_code, he.progress_current,
-		       he.progress_total, he.bytes_done, he.bytes_total, he.approval_required,
-		       he.user_note, he.created_at, he.started_at, he.completed_at, he.updated_at
-		FROM history_entries he
-		LEFT JOIN api_tokens tok ON tok.id = he.token_id
-		LEFT JOIN projects project ON project.id = he.project_id
+		       `+entryMetadataSQL+`
 		WHERE `+where+`
 		ORDER BY he.created_at DESC, he.id DESC
 		LIMIT ?`, queryArgs...)
@@ -209,11 +215,7 @@ func (s *QueryStore) get(ctx context.Context, id int64) (Entry, error) {
 		       he.target_name, he.profile_label, he.source, he.status, he.action_name,
 		       he.title, he.summary, he.preview_json, he.input_text, he.input_json, he.output_text,
 		       he.output_json, he.error, he.retry_policy_json, he.exit_code, he.progress_current,
-		       he.progress_total, he.bytes_done, he.bytes_total, he.approval_required,
-		       he.user_note, he.created_at, he.started_at, he.completed_at, he.updated_at
-		FROM history_entries he
-		LEFT JOIN api_tokens tok ON tok.id = he.token_id
-		LEFT JOIN projects project ON project.id = he.project_id
+		       `+entryMetadataSQL+`
 		WHERE he.id = ?`, id)
 	item, err := scanEntry(row)
 	if err != nil {
@@ -294,7 +296,7 @@ func scanEntry(scanner interface{ Scan(...any) error }) (Entry, error) {
 		&item.ActionName, &item.Title, &item.Summary, &item.PreviewJSON, &item.InputText, &item.InputJSON,
 		&item.OutputText, &item.OutputJSON, &item.Error, &item.RetryPolicyJSON, &exitCode,
 		&item.ProgressCurrent, &item.ProgressTotal, &item.BytesDone, &item.BytesTotal, &approvalRequired,
-		&item.UserNote, &item.CreatedAt, &startedAt, &completedAt, &item.UpdatedAt)
+		&item.UserNote, &item.CreatedAt, &startedAt, &completedAt, &item.UpdatedAt, &item.OutputTruncated, &item.TrackingReason)
 	if err != nil {
 		return Entry{}, err
 	}

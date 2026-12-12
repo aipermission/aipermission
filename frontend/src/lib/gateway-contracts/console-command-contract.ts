@@ -9,6 +9,7 @@ export type CommandBatchItem = CommandBatchIdentity & {
   stderr?: string;
   error?: string;
   exit_code?: number;
+  output_truncated?: boolean;
 };
 export type ConsoleCommandDetail = {
   id: number;
@@ -18,6 +19,7 @@ export type ConsoleCommandDetail = {
   stderr?: string;
   error?: string;
   exit_code?: number;
+  output_truncated?: boolean;
 };
 const statuses: ReadonlySet<string> = new Set([...connectorActionStatuses, "untracked"]);
 const maximumBatchSize = 25;
@@ -94,6 +96,7 @@ function validOutput(value: CommandBatchIdentity | Record<string, unknown>) {
   return Boolean(
     row &&
     ["stdout", "stderr", "error"].every((field) => row[field] === undefined || typeof row[field] === "string") &&
+    (row.output_truncated === undefined || typeof row.output_truncated === "boolean") &&
     (row.exit_code === undefined || (typeof row.exit_code === "number" && Number.isSafeInteger(row.exit_code))),
   );
 }

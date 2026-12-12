@@ -4,7 +4,7 @@ import { apiGet, apiPost } from "../../../lib/api";
 import { Badge } from "../../../components/ui/badge";
 import { Button } from "../../../components/ui/button";
 import { Dialog } from "../../../components/ui/dialog";
-import { TerminalBlock } from "../../../components/ui/terminal-block";
+import { TerminalBlock, OutputTruncatedNotice } from "../../../components/ui/terminal-block";
 import { useRequestGuard } from "../../../lib/request-guard";
 import { errorMessage } from "../../../lib/errors";
 import { isDefinitiveConsoleCommandStatus, isUnknownConsoleCommandStatus } from "../../../lib/gateway-contracts/console-command-contract";
@@ -414,6 +414,7 @@ function BulkCommandResultDetail({ item }: { item?: BulkCommandItem }) {
         </div>
       </div>
       <div className="min-h-0 space-y-3 overflow-auto">
+        {item.output_truncated ? <OutputTruncatedNotice /> : null}
         {outputs.length ? (
           outputs.map((output) => (
             <section key={output.label}>

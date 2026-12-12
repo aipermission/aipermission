@@ -3,19 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { apiPost } from "../../../lib/api";
 import { cleanupFixture, cleanupTargetID } from "./cleanup-test-fixtures";
 import { useCleanupReconciliation } from "./use-cleanup-reconciliation";
+import { deferredResponse as deferred } from "../../../test/deferred-response";
 
 const workspace = vi.hoisted(() => ({ value: "workspace-a" }));
 vi.mock("../../../lib/api", () => ({ apiPost: vi.fn(), currentWorkspaceBinding: () => workspace.value }));
-
-function deferred() {
-  let resolve!: (_value: unknown) => void;
-  let reject!: (_error: Error) => void;
-  const promise = new Promise<unknown>((done, fail) => {
-    resolve = done;
-    reject = fail;
-  });
-  return { promise, resolve, reject };
-}
 
 function wireFor(targetID: number) {
   return { ...cleanupFixture().wire, target_id: targetID };

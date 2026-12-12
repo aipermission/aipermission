@@ -1,3 +1,4 @@
+import { Notice } from "./notice";
 import { cn } from "../../lib/utils";
 import { forwardRef, type ComponentPropsWithRef } from "react";
 
@@ -21,3 +22,7 @@ export const TerminalBlock = forwardRef<HTMLPreElement, Props>(function Terminal
     </pre>
   );
 });
+
+export function OutputTruncatedNotice() {
+  return <Notice tone="warn">Output truncated. Only the retained part of the command output is shown.</Notice>;
+}

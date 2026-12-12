@@ -94,6 +94,7 @@ export function historyEntryResponse(value: unknown, expectedID?: number): Histo
     "output_json",
     "error",
     "retry_policy_json",
+    "tracking_reason",
     "user_note",
     "started_at",
     "completed_at",
@@ -102,6 +103,7 @@ export function historyEntryResponse(value: unknown, expectedID?: number): Histo
   }
   for (const field of ["token_id", "project_id", "runtime_id", "target_id", "profile_id"]) if (!optionalID(row[field])) throw invalid();
   for (const field of ["progress_current", "progress_total", "bytes_done", "bytes_total"]) if (!integer(row[field])) throw invalid();
+  if (row.output_truncated !== undefined && typeof row.output_truncated !== "boolean") throw invalid();
   if (row.exit_code !== undefined && (typeof row.exit_code !== "number" || !Number.isSafeInteger(row.exit_code))) throw invalid();
   return { ...row, labels: historyLabelsResponse(row.labels) } as HistoryEntry;
 }

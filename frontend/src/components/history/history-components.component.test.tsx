@@ -72,6 +72,20 @@ describe("native connector history labels", () => {
 });
 
 describe("history outcome uncertainty", () => {
+  it.each([{ output_truncated: true }, { output_json: '{"output_truncated":true}' }])(
+    "warns about incomplete console output: %j",
+    (flags) => {
+      render(
+        <HistoryDialog
+          item={{ id: 44, connector_kind: "ssh", status: "completed", output_text: "last line", ...flags }}
+          onClose={() => {}}
+          onAttachLabel={async () => {}}
+          onDetachLabel={async () => {}}
+        />,
+      );
+      expect(screen.getByText(/Output truncated/)).toBeVisible();
+    },
+  );
   it("uses a visible warning status and persisted retry guidance", () => {
     const guidance = "Inspect the object metadata before submitting another mutation.";
     render(
@@ -148,6 +162,8 @@ it("allows history label suggestions to be selected with the keyboard", async ()
   );
 
   const input = screen.getByRole("textbox", { name: "Add history label" });
+  expect(fireEvent.submit(input.closest("form")!)).toBe(false);
+  expect(onAttachLabel).not.toHaveBeenCalled();
   await user.click(input);
   await user.type(input, "Invest");
   await user.tab();

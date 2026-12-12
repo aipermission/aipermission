@@ -9,7 +9,7 @@ import { CopyButton } from "../ui/copy-button";
 import { Dialog } from "../ui/dialog";
 import { Notice } from "../ui/notice";
 import { ProgressBar } from "../ui/progress-bar";
-import { TerminalBlock } from "../ui/terminal-block";
+import { TerminalBlock, OutputTruncatedNotice } from "../ui/terminal-block";
 import { useHistoryTransferDownload } from "./use-history-transfer-download";
 import type { ComponentProps, KeyboardEvent, ReactNode, RefObject } from "react";
 import type { components } from "../../../types/generated-openapi";
@@ -80,6 +80,7 @@ function HistoryDialog({ item, labels = [], onClose, onAttachLabel, onDetachLabe
   const showSuggestions = suggestionsOpen && suggestions.length > 0;
   const input = entryInput(item);
   const output = entryOutput(item);
+  const metadata = historyOutputFlags(item);
 
   function focusLabelInput() {
     cancelTimer(focusTimerRef);
@@ -167,6 +168,7 @@ function HistoryDialog({ item, labels = [], onClose, onAttachLabel, onDetachLabe
             </div>
           </div>
 
+          {metadata.truncated ? <OutputTruncatedNotice /> : null}
           {item.status === "untracked" ? (
             <p className="truncate rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950">
               <span className="font-semibold">Not tracked:</span> output or exit status was not captured for this manual terminal command.
@@ -177,7 +179,7 @@ function HistoryDialog({ item, labels = [], onClose, onAttachLabel, onDetachLabe
               <span className="font-semibold">Remote outcome unknown.</span> {retryPolicyGuidance(item)}
             </Notice>
           ) : null}
-          {item.status !== "outcome_unknown" && historyErrorCode(item) === "precondition_failed" ? (
+          {item.status !== "outcome_unknown" && metadata.code === "precondition_failed" ? (
             <Notice tone="warn">
               <span className="font-semibold">Precondition failed.</span> {retryPolicyGuidance(item)}
             </Notice>
@@ -481,12 +483,20 @@ function retryPolicyGuidance(item: Pick<HistoryItem, "retry_policy_json">): stri
   return "Inspect the target state before deciding whether to submit a new request.";
 }
 
-function historyErrorCode(item: Pick<HistoryItem, "output_json">) {
+function historyOutputFlags(item: Pick<HistoryItem, "output_json" | "output_truncated">) {
+  const metadata = outputMetadata(item);
+  return {
+    code: typeof metadata?.code === "string" ? metadata.code : "",
+    truncated: item.output_truncated || metadata?.output_truncated === true,
+  };
+}
+
+function outputMetadata(item: Pick<HistoryItem, "output_json">): Record<string, unknown> | null {
   try {
     const output: unknown = JSON.parse(item?.output_json || "{}");
-    return output && typeof output === "object" && "code" in output && typeof output.code === "string" ? output.code : "";
+    return output && typeof output === "object" && !Array.isArray(output) ? (output as Record<string, unknown>) : null;
   } catch {
-    return "";
+    return null;
   }
 }
 
@@ -523,7 +533,6 @@ export {
   StatusBadge,
   entrySummary,
   formatShortTime,
-  historyErrorCode,
   retryPolicyGuidance,
   targetOptionLabel,
 };
