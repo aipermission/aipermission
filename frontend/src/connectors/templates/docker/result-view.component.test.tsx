@@ -71,6 +71,19 @@ it("renders untrusted logs as text and preserves raw scalar results", () => {
   expect(screen.getByText("finished")).toBeVisible();
 });
 
+it.each(["networks", "volumes"] as const)("distinguishes unknown %s usage from measured counts", (resourceView) => {
+  const detail = (containers?: number) => (
+    <DockerResourceDetail {...searchProps} resourceView={resourceView} item={{ name: "resource", containers }} />
+  );
+  const { rerender } = render(detail());
+  expect(screen.queryByText("Visible containers")).not.toBeInTheDocument();
+  for (const count of [0, 3]) {
+    rerender(detail(count));
+    expect(screen.getByText("Visible containers")).toBeVisible();
+    expect(screen.getByText(String(count))).toBeVisible();
+  }
+});
+
 it.each<[DockerResourceKind, string]>([
   ["images", "image metadata"],
   ["networks", "network metadata"],

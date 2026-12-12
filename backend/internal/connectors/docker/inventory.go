@@ -222,6 +222,7 @@ func (client *dockerClient) scopedVolumesFromInspect(ctx context.Context) ([]Doc
 	}
 	byName := map[string]DockerVolume{}
 	for _, item := range inspect {
+		seen := map[string]bool{}
 		mounts, _ := item["Mounts"].([]any)
 		for _, raw := range mounts {
 			mount, _ := raw.(map[string]any)
@@ -229,9 +230,10 @@ func (client *dockerClient) scopedVolumesFromInspect(ctx context.Context) ([]Doc
 				continue
 			}
 			name := strings.TrimSpace(stringValue(mount, "Name"))
-			if name == "" {
+			if name == "" || seen[name] {
 				continue
 			}
+			seen[name] = true
 			volume := byName[name]
 			volume.Name = name
 			volume.Driver = strings.TrimSpace(stringValue(mount, "Driver"))
@@ -488,13 +490,22 @@ func imagesDisplay(images []DockerImage) string {
 	return strings.Join(lines, "\n")
 }
 
+func resourceUsage(name, driver, scope string, containers int) string {
+	line := strings.Join([]string{name, driver, scope}, "\t")
+	// Only inspected, referenced resources carry a usage count.
+	if containers > 0 {
+		return line + fmt.Sprintf("\tcontainers=%d", containers)
+	}
+	return line
+}
+
 func networksDisplay(networks []DockerNetwork) string {
 	if len(networks) == 0 {
 		return "No Docker networks matched this profile scope."
 	}
 	lines := make([]string, 0, len(networks))
 	for _, network := range networks {
-		lines = append(lines, fmt.Sprintf("%s\t%s\t%s\tcontainers=%d", network.Name, network.Driver, network.Scope, network.Containers))
+		lines = append(lines, resourceUsage(network.Name, network.Driver, network.Scope, network.Containers))
 	}
 	return strings.Join(lines, "\n")
 }
@@ -505,7 +516,7 @@ func volumesDisplay(volumes []DockerVolume) string {
 	}
 	lines := make([]string, 0, len(volumes))
 	for _, volume := range volumes {
-		lines = append(lines, fmt.Sprintf("%s\t%s\t%s\tcontainers=%d", volume.Name, volume.Driver, volume.Scope, volume.Containers))
+		lines = append(lines, resourceUsage(volume.Name, volume.Driver, volume.Scope, volume.Containers))
 	}
 	return strings.Join(lines, "\n")
 }
