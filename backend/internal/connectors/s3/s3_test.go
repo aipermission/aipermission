@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/aipermission/aipermission/backend/internal/connectors"
+	"github.com/aipermission/aipermission/backend/internal/connectors/s3/searchcursor"
 	"github.com/aipermission/aipermission/backend/internal/connectors/s3/sigv4"
 )
 
@@ -192,6 +193,32 @@ func TestExecuteListObjectsSearchScansSubsequentPages(t *testing.T) {
 	}
 }
 
+func TestSearchCursorRejectsChangedConsumedKeys(t *testing.T) {
+	for _, keys := range [][]string{{"b", "c", "d"}, {"a", "aa", "b", "c"}, {"a"}, {"ab", "c", "d"}} {
+		cursor, _, err := nextS3SearchCursor("", "c", "", 2, s3ListBucketResult{
+			Contents: []s3Object{{Key: "a"}, {Key: "bc"}, {Key: "c"}},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			_, _ = w.Write([]byte("<ListBucketResult>"))
+			for _, key := range keys {
+				_, _ = w.Write([]byte("<Contents><Key>" + key + "</Key></Contents>"))
+			}
+			_, _ = w.Write([]byte("</ListBucketResult>"))
+		}))
+		_, err = New().ExecuteAction(t.Context(), s3TestRuntime(t, server.URL), connectors.PreparedAction{
+			ActionName: ActionListObjects,
+			Payload:    map[string]any{"search": "c", "limit": 1, "cursor": cursor},
+		})
+		server.Close()
+		if err == nil || !strings.Contains(err.Error(), "restart the search") {
+			t.Fatalf("keys %q: %v", keys, err)
+		}
+	}
+}
+
 func TestExecuteListObjectsSearchCursorResumesInsideProviderPage(t *testing.T) {
 	requests := 0
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -268,7 +295,7 @@ func TestPrepareListObjectsRejectsMalformedOrMismatchedSearchCursor(t *testing.T
 	}); err == nil || !strings.Contains(err.Error(), "invalid S3 search cursor") {
 		t.Fatalf("malformed cursor error = %v", err)
 	}
-	cursor, err := encodeS3SearchCursor(s3SearchCursor{Prefix: "one/", Search: "match"})
+	cursor, err := searchcursor.Encode(searchcursor.Position{Prefix: "one/", Search: "match"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -362,7 +389,7 @@ func TestExecuteListObjectsReturnsNextPageInput(t *testing.T) {
 
 func TestPrepareListObjectsUsesNonSecretCursorPayload(t *testing.T) {
 	connector := New()
-	cursor, err := encodeS3SearchCursor(s3SearchCursor{Prefix: "daily/", Search: "app"})
+	cursor, err := searchcursor.Encode(searchcursor.Position{Prefix: "daily/", Search: "app"})
 	if err != nil {
 		t.Fatal(err)
 	}

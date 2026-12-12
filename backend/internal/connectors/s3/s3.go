@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/aipermission/aipermission/backend/internal/connectors"
+	"github.com/aipermission/aipermission/backend/internal/connectors/s3/searchcursor"
 )
 
 const (
@@ -93,7 +94,7 @@ func (Connector) PrepareAction(_ context.Context, req connectors.ActionRequest) 
 		search := strings.TrimSpace(stringValue(input, "search"))
 		cursor := stringValue(input, "cursor")
 		if search != "" {
-			if _, err := decodeS3SearchCursor(cursor, prefix, strings.ToLower(search)); err != nil {
+			if _, err := searchcursor.Decode(cursor, prefix, strings.ToLower(search), maxS3ListLimit); err != nil {
 				return connectors.PreparedAction{}, err
 			}
 		}

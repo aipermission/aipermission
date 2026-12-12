@@ -2,28 +2,26 @@ package s3connector
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/base64"
-	"encoding/json"
 	"fmt"
 	"strings"
 
 	"github.com/aipermission/aipermission/backend/internal/connectors"
+	"github.com/aipermission/aipermission/backend/internal/connectors/s3/searchcursor"
 )
 
-const (
-	s3SearchCursorPrefix   = "s3-search-v1."
-	maxS3SearchCursorBytes = 16 << 10
-)
-
-type s3SearchCursor struct {
-	Prefix    string `json:"prefix"`
-	Search    string `json:"search"`
-	PageToken string `json:"page_token,omitempty"`
-	Offset    int    `json:"offset,omitempty"`
+// Length framing keeps different sequences of arbitrary keys distinct.
+func consumedKeys(objects []s3Object) string {
+	hash := sha256.New()
+	for _, object := range objects {
+		fmt.Fprintf(hash, "%d:%s", len(object.Key), object.Key)
+	}
+	return base64.RawURLEncoding.EncodeToString(hash.Sum(nil))
 }
 
 func executeSearchObjects(ctx context.Context, client *s3Client, prefix string, search string, cursor string, limit int) (connectors.ActionResult, error) {
-	position, err := decodeS3SearchCursor(cursor, prefix, search)
+	position, err := searchcursor.Decode(cursor, prefix, search, maxS3ListLimit)
 	if err != nil {
 		return connectors.ActionResult{}, err
 	}
@@ -43,8 +41,8 @@ func executeSearchObjects(ctx context.Context, client *s3Client, prefix string, 
 				return connectors.ActionResult{}, err
 			}
 		}
-		if offset > len(result.Contents) {
-			return connectors.ActionResult{}, fmt.Errorf("invalid S3 search cursor offset")
+		if offset > len(result.Contents) || (offset > 0 && consumedKeys(result.Contents[:offset]) != position.Consumed) {
+			return connectors.ActionResult{}, fmt.Errorf("S3 search results changed or cursor expired; restart the search")
 		}
 		for index := offset; index < len(result.Contents); index++ {
 			object := result.Contents[index]
@@ -68,7 +66,7 @@ func executeSearchObjects(ctx context.Context, client *s3Client, prefix string, 
 		offset = 0
 	}
 
-	nextCursor, err := encodeS3SearchCursor(s3SearchCursor{Prefix: prefix, Search: search, PageToken: pageToken})
+	nextCursor, err := searchcursor.Encode(searchcursor.Position{Prefix: prefix, Search: search, PageToken: pageToken})
 	if err != nil {
 		return connectors.ActionResult{}, err
 	}
@@ -76,48 +74,19 @@ func executeSearchObjects(ctx context.Context, client *s3Client, prefix string, 
 }
 
 func nextS3SearchCursor(prefix string, search string, pageToken string, nextOffset int, result s3ListBucketResult) (string, bool, error) {
-	position := s3SearchCursor{Prefix: prefix, Search: search}
+	position := searchcursor.Position{Prefix: prefix, Search: search}
 	if nextOffset < len(result.Contents) {
 		position.PageToken = pageToken
 		position.Offset = nextOffset
+		position.Consumed = consumedKeys(result.Contents[:nextOffset])
 	} else if result.IsTruncated {
 		position.PageToken = result.NextContinuationToken
 	} else {
 		return "", false, nil
 	}
-	cursor, err := encodeS3SearchCursor(position)
+	cursor, err := searchcursor.Encode(position)
 	if err != nil {
 		return "", false, err
 	}
 	return cursor, true, nil
-}
-
-func encodeS3SearchCursor(cursor s3SearchCursor) (string, error) {
-	data, err := json.Marshal(cursor)
-	if err != nil {
-		return "", fmt.Errorf("encode S3 search cursor: %w", err)
-	}
-	return s3SearchCursorPrefix + base64.RawURLEncoding.EncodeToString(data), nil
-}
-
-func decodeS3SearchCursor(value string, prefix string, search string) (s3SearchCursor, error) {
-	value = strings.TrimSpace(value)
-	if value == "" {
-		return s3SearchCursor{Prefix: prefix, Search: search}, nil
-	}
-	if len(value) > maxS3SearchCursorBytes || !strings.HasPrefix(value, s3SearchCursorPrefix) {
-		return s3SearchCursor{}, fmt.Errorf("invalid S3 search cursor")
-	}
-	data, err := base64.RawURLEncoding.DecodeString(strings.TrimPrefix(value, s3SearchCursorPrefix))
-	if err != nil {
-		return s3SearchCursor{}, fmt.Errorf("invalid S3 search cursor")
-	}
-	var cursor s3SearchCursor
-	if err := json.Unmarshal(data, &cursor); err != nil {
-		return s3SearchCursor{}, fmt.Errorf("invalid S3 search cursor")
-	}
-	if cursor.Prefix != prefix || cursor.Search != search || cursor.Offset < 0 || cursor.Offset > maxS3ListLimit || len(cursor.PageToken) > maxS3SearchCursorBytes {
-		return s3SearchCursor{}, fmt.Errorf("invalid S3 search cursor scope")
-	}
-	return cursor, nil
 }
