@@ -52,6 +52,9 @@ func Open(ctx context.Context, input OpenInput) (_ State, resultErr error) {
 			resultErr = errors.Join(resultErr, resources.Close())
 		}
 	}()
+	if err := workspacelifecycle.CheckReopenSource(ctx, input.Path); err != nil {
+		return State{}, err
+	}
 	existingDatabase := db.Exists(input.Path)
 	snapshotsBeforeOpen := preMigrationSnapshotSet(input.Path)
 	if existingDatabase {

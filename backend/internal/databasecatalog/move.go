@@ -49,6 +49,10 @@ func defaultDatabaseMoveOps() databaseMoveOps {
 	}
 }
 
+// ErrMoveRecoveryRequired means that the journal, not either basename alone,
+// must determine the authoritative database before a runtime can be opened.
+var ErrMoveRecoveryRequired = errors.New("database move requires recovery")
+
 func moveDatabaseWithOps(currentPath string, targetPath string, ops databaseMoveOps) error {
 	var err error
 	currentPath, err = filepath.Abs(filepath.Clean(currentPath))
@@ -116,12 +120,12 @@ func moveDatabaseWithOps(currentPath string, targetPath string, ops databaseMove
 		if err := ops.remove(markerPath); err != nil && !os.IsNotExist(err) {
 			// The marker may already be durable. Preserve the artifact state and
 			// let startup recovery decide whether the target is authoritative.
-			return errors.Join(cause, fmt.Errorf("remove database move completion marker: %w", err))
+			return errors.Join(ErrMoveRecoveryRequired, cause, fmt.Errorf("remove database move completion marker: %w", err))
 		}
 		// Recovery must durably see an incomplete move before any artifact returns
 		// to its source basename, including retained migration snapshots.
 		if err := ops.syncDir(journalDir); err != nil {
-			return errors.Join(cause, fmt.Errorf("sync removed database move completion marker: %w", err))
+			return errors.Join(ErrMoveRecoveryRequired, cause, fmt.Errorf("sync removed database move completion marker: %w", err))
 		}
 		for index := len(moved) - 1; index >= 0; index-- {
 			item := moved[index]
@@ -143,6 +147,8 @@ func moveDatabaseWithOps(currentPath string, targetPath string, ops databaseMove
 		}
 		if len(errs) == 1 {
 			cleanupIncompleteJournal()
+		} else {
+			errs = append(errs, ErrMoveRecoveryRequired)
 		}
 		return errors.Join(errs...)
 	}

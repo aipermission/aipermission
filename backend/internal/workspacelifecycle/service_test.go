@@ -834,6 +834,82 @@ func TestServiceUnlockCancelsRuntimeOpeningWithCaller(t *testing.T) {
 	}
 }
 
+func TestReopenChecksOriginalIdentityAfterOwnershipAcquisition(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "original.db")
+	if err := os.WriteFile(path, []byte("original"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	source, err := os.Lstat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.WithValue(t.Context(), reopenSourceKey{}, source)
+	if err := CheckReopenSource(ctx, path); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(path, path+".moved"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte("different"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if !errors.Is(CheckReopenSource(ctx, path), ErrNotInitialized) {
+		t.Fatal("accepted replacement database")
+	}
+}
+
+func TestRenameFailureMustNotRecreateMissingSource(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "aipermission.db")
+	const password = "DatabasePassword123"
+	database, err := db.OpenEncrypted(path, password)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := database.Exec("CREATE TABLE original (id INTEGER)"); err != nil {
+		t.Fatal(err)
+	}
+	runtime := &serviceRuntime{identity: Identity{ID: "default", Path: path}, database: database}
+	registry := NewRegistry(path, "default", func(runtime *serviceRuntime) Identity { return runtime.identity })
+	registry.Activate(runtime)
+	var moved string
+	service, err := NewService(Dependencies[*serviceRuntime]{
+		DataPath: path, Registry: registry,
+		Open: func(_ context.Context, path, id, password string) (*serviceRuntime, error) {
+			t.Error("attempted to open a missing source")
+			return nil, os.ErrNotExist
+		},
+		Close: func(runtime *serviceRuntime) error { return runtime.database.Close() },
+		Move: func(source, target string) error {
+			if err := os.MkdirAll(filepath.Dir(target), 0o700); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Rename(source, target); err != nil {
+				t.Fatal(err)
+			}
+			moved = target
+			return errors.New("sync and rollback failed")
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = service.Rename(t.Context(), "Renamed", password)
+	if id, detached := SessionInvalidationDatabase(err); !detached || id != "default" || service.IsUnlocked() {
+		t.Fatalf("expected detached runtime, got %v", err)
+	}
+	if _, err := os.Stat(path); !os.IsNotExist(err) || !db.Exists(moved) {
+		t.Fatalf("expected only moved database, got %v", err)
+	}
+	recovered, err := db.OpenEncrypted(moved, password)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer recovered.Close()
+	if _, err := recovered.Exec("SELECT id FROM original"); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestServiceRenameFailureReopensOriginalRuntime(t *testing.T) {
 	root := t.TempDir()
 	path := filepath.Join(root, "aipermission.db")

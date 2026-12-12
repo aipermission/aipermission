@@ -30,6 +30,7 @@ func (h *Handlers) Rename(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	transition, err := h.dependencies.Lifecycle.Rename(r.Context(), request.DatabaseName, request.CurrentPassword)
+	h.invalidateDetached(w, err)
 	if !h.handleMutationResult(w, attempt, err, "invalid current database password") {
 		if !h.dependencies.Lifecycle.IsUnlocked() && h.dependencies.ClearSessions != nil {
 			h.dependencies.ClearSessions(w)
@@ -167,6 +168,17 @@ func (h *Handlers) ChangePassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	err := h.dependencies.Lifecycle.ChangePassword(r.Context(), request.CurrentPassword, request.NewPassword)
+	h.invalidateDetached(w, err)
+	if !h.handleMutationResult(w, attempt, err, "invalid current database password") {
+		return
+	}
+	httptransport.WriteJSON(w, http.StatusOK, map[string]any{
+		"status": "password_changed", "state": "unlocked",
+		"changed_at": h.now().UTC().Format(time.RFC3339),
+	})
+}
+
+func (h *Handlers) invalidateDetached(w http.ResponseWriter, err error) {
 	if databaseID, invalidate := workspacelifecycle.SessionInvalidationDatabase(err); invalidate {
 		if h.dependencies.InvalidateSessions != nil {
 			h.dependencies.InvalidateSessions(databaseID)
@@ -175,13 +187,6 @@ func (h *Handlers) ChangePassword(w http.ResponseWriter, r *http.Request) {
 			h.dependencies.ExpireSession(w)
 		}
 	}
-	if !h.handleMutationResult(w, attempt, err, "invalid current database password") {
-		return
-	}
-	httptransport.WriteJSON(w, http.StatusOK, map[string]any{
-		"status": "password_changed", "state": "unlocked",
-		"changed_at": h.now().UTC().Format(time.RFC3339),
-	})
 }
 
 func (h *Handlers) handleMutationResult(w http.ResponseWriter, attempt PasswordAttempt, err error, credentialMessage string) bool {
