@@ -519,18 +519,24 @@ func (s *Service[T]) Rename(ctx context.Context, databaseName, currentPassword s
 	if err := db.CheckpointForFilesystemMutation(ctx, runtime.WorkspaceDatabase()); err != nil {
 		return Transition{}, afterCredential(err)
 	}
+	source, err := os.Lstat(identity.Path)
+	if err != nil || !source.Mode().IsRegular() || source.Size() == 0 {
+		return Transition{}, afterCredential(ErrNotInitialized)
+	}
 	closeErr := s.close(runtime)
 	s.registry.Remove(identity.ID, false)
 	if err := s.waitForDeferredClose(ctx, runtime, closeErr); err != nil {
 		s.registry.Select(identity)
-		if !closeWasDeferred(closeErr) {
-			s.reopenBestEffort(identity, currentPassword)
+		if closeWasDeferred(closeErr) || !s.reopenBestEffort(identity, currentPassword, source) {
+			return Transition{}, afterRuntimeDetached(identity.ID, err)
 		}
 		return Transition{}, afterCredential(err)
 	}
 	if err := s.move(identity.Path, newPath); err != nil {
 		s.registry.Select(identity)
-		s.reopenBestEffort(identity, currentPassword)
+		if errors.Is(err, databasecatalog.ErrMoveRecoveryRequired) || !s.reopenBestEffort(identity, currentPassword, source) {
+			return Transition{}, afterRuntimeDetached(identity.ID, err)
+		}
 		return Transition{}, afterCredential(err)
 	}
 	identity = Identity{ID: newID, Path: newPath}
@@ -697,20 +703,39 @@ func (s *Service[T]) databaseNameLocked(identity Identity) string {
 	return identity.ID
 }
 
-func (s *Service[T]) reopenBestEffort(identity Identity, password string) {
+type reopenSourceKey struct{}
+
+// CheckReopenSource runs again under database ownership. A competing move
+// between the lifecycle failure and acquiring ownership must not create a DB.
+func CheckReopenSource(ctx context.Context, path string) error {
+	source, ok := ctx.Value(reopenSourceKey{}).(os.FileInfo)
+	if !ok {
+		return nil
+	}
+	current, err := os.Lstat(path)
+	if err != nil || !os.SameFile(current, source) || current.Size() == 0 {
+		return ErrNotInitialized
+	}
+	return nil
+}
+
+func (s *Service[T]) reopenBestEffort(identity Identity, password string, source os.FileInfo) bool {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
-	runtime, err := s.open(ctx, identity.Path, identity.ID, password)
-	if err != nil {
-		return
+	ctx = context.WithValue(ctx, reopenSourceKey{}, source)
+	if CheckReopenSource(ctx, identity.Path) != nil {
+		return false
 	}
-	s.activateLocked(runtime)
-	if s.onOpened != nil {
-		s.onOpened(runtime)
-	}
+	_, err := s.openAndActivateLocked(ctx, identity, password, "unlocked")
+	return err == nil
 }
 
 func (s *Service[T]) setupTarget(databaseID, databaseName string) (Identity, error) {
+	// Direct API callers need the same journal recovery as the catalog UI
+	// before deciding a missing path is available for creation.
+	if _, err := databasecatalog.ListDatabases(s.dataPath, ""); err != nil {
+		return Identity{}, err
+	}
 	databaseID, databaseName = strings.TrimSpace(databaseID), strings.TrimSpace(databaseName)
 	if databaseName != "" {
 		id, path, err := databasecatalog.NewDatabasePath(s.dataPath, databaseName)
@@ -724,6 +749,9 @@ func (s *Service[T]) setupTarget(databaseID, databaseName string) (Identity, err
 }
 
 func (s *Service[T]) unlockTarget(databaseID string) (Identity, error) {
+	if _, err := databasecatalog.ListDatabases(s.dataPath, ""); err != nil {
+		return Identity{}, err
+	}
 	databaseID = strings.TrimSpace(databaseID)
 	if databaseID == "" {
 		databaseID = s.registry.Selection().ID

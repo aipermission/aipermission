@@ -184,7 +184,7 @@ func TestMoveRollbackRecoversFailureBeforeEveryReverseRename(t *testing.T) {
 				return rename(source, target)
 			}
 			err := moveDatabaseWithOps(fixture.source, fixture.target, ops)
-			if !errors.Is(err, errMoveFixtureFinalSync) || !errors.Is(err, reverseErr) {
+			if !errors.Is(err, errMoveFixtureFinalSync) || !errors.Is(err, reverseErr) || !errors.Is(err, ErrMoveRecoveryRequired) {
 				t.Fatalf("reverse rename failure lost: %v", err)
 			}
 			if reverseCount != len(fixture.suffixes) || !fixture.markerRemovalSynced {
