@@ -49,6 +49,24 @@ func TestConsoleOutputRemovesBusyBoxInlineContinuationPrompts(t *testing.T) {
 	}
 }
 
+func TestLegacyTailAtSplitRuneBoundary(t *testing.T) {
+	for _, runeText := range []string{"ç", "\u20ac", "\U00010348"} {
+		full := runeText + "end"
+		for split := 1; split < len(runeText); split++ {
+			tail := full[split:]
+			if got := TailStringByBytes(tail, len(tail)); got != "end" {
+				t.Errorf("split %d of %q: %q", split, full, got)
+			}
+			if got := TailStringByBytes(full, len(full)-split); got != "end" {
+				t.Errorf("boundary %d of %q: %q", split, full, got)
+			}
+		}
+		if got := TailStringByBytes(full, len(full)); got != full {
+			t.Errorf("complete %q: %q", full, got)
+		}
+	}
+}
+
 func TestTailStringByBytesKeepsUTF8Boundary(t *testing.T) {
 	value := "abcé🙂def"
 	got := TailStringByBytes(value, 7)

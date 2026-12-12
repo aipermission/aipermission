@@ -86,7 +86,7 @@ func TailStringByBytes(value string, maxBytes int) string {
 	if maxBytes <= 0 {
 		return ""
 	}
-	if len(value) <= maxBytes {
+	if len(value) < maxBytes {
 		return value
 	}
 	start := len(value) - maxBytes

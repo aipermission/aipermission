@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"unicode/utf8"
 
 	"github.com/aipermission/aipermission/backend/internal/transactionstate"
 )
@@ -24,10 +25,7 @@ func PersistTranscript(ctx context.Context, database *sql.DB, sessionID int64, s
 				return err
 			}
 			for len(pending) > 0 {
-				chunk := pending
-				if len(chunk) > MaxChunkLength {
-					chunk = pending[:MaxChunkLength]
-				}
+				chunk := pending[:chunkSize(pending, MaxChunkLength)]
 				if _, err := tx.ExecContext(ctx,
 					`INSERT INTO console_session_chunks (session_id, seq, data, created_at) VALUES (?, ?, ?, ?)`,
 					sessionID, nextSeq, chunk, now,
@@ -58,4 +56,17 @@ func nextChunkSequence(ctx context.Context, tx *sql.Tx, sessionID int64) (int64,
 		return 1, nil
 	}
 	return next.Int64, nil
+}
+
+// Back up to a rune boundary. A small remaining buffer can fit zero runes;
+// a full-size chunk must make progress even with malformed PTY output.
+func chunkSize(data string, room int) int {
+	if len(data) <= room {
+		return len(data)
+	}
+	end := room
+	for end > 0 && end > room-utf8.UTFMax && !utf8.RuneStart(data[end]) {
+		end--
+	}
+	return end
 }
