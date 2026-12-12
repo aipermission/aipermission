@@ -43,6 +43,7 @@ func (Connector) TargetSchema() connectors.Schema {
 		},
 		{
 			Name:        "port",
+			Bounds:      connectors.TCPPortBounds(),
 			Label:       "Endpoint port",
 			Type:        connectors.FieldInteger,
 			Required:    true,

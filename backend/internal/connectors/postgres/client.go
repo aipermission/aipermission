@@ -41,6 +41,10 @@ func (c postgresDeadlineConn) SetDeadline(deadline time.Time) error {
 }
 
 func connect(ctx context.Context, runtime connectors.RuntimeContext, options ...postgresSessionOptions) (*pgx.Conn, error) {
+	port, err := connectors.TargetPort(runtime.Target.Config, 5432)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrInvalidConfig, err)
+	}
 	username := strings.TrimSpace(publicString(runtime.Profile.Public, "username"))
 	if username == "" {
 		return nil, fmt.Errorf("%w: username", ErrMissingSecret)
@@ -68,7 +72,7 @@ func connect(ctx context.Context, runtime connectors.RuntimeContext, options ...
 	connURL := url.URL{
 		Scheme: "postgres",
 		User:   url.UserPassword(username, password),
-		Host:   net.JoinHostPort(host, strconv.Itoa(targetPort(runtime.Target.Config))),
+		Host:   net.JoinHostPort(host, strconv.Itoa(port)),
 		Path:   "/" + database,
 	}
 	query := connURL.Query()
@@ -90,7 +94,7 @@ func connect(ctx context.Context, runtime connectors.RuntimeContext, options ...
 	if err != nil {
 		return nil, err
 	}
-	dialRequest := postgresNetworkDialRequest(runtime.Target)
+	dialRequest := postgresNetworkDialRequest(runtime.Target, port)
 	lifetime := ctx
 	var established atomic.Bool
 	config.Config.DialFunc = func(dialCtx context.Context, network string, address string) (net.Conn, error) {
@@ -138,23 +142,23 @@ func postgresNetworkTransport(runtime connectors.RuntimeContext) (connectors.Net
 	return transport, nil
 }
 
-func postgresNetworkDialRequest(target connectors.TargetView) connectors.NetworkDialRequest {
+func postgresNetworkDialRequest(target connectors.TargetView, port int) connectors.NetworkDialRequest {
 	return connectors.NetworkDialRequest{
 		SourceTargetRef:    target.Ref,
 		SourceProjectID:    target.ProjectID,
 		Mode:               connectionMode(target),
 		Host:               targetString(target.Config, "host"),
-		Port:               targetPort(target.Config),
+		Port:               port,
 		TransportTargetRef: strings.TrimSpace(targetString(target.Config, "transport_target_ref")),
 	}
 }
 
-func startPostgresTunnel(ctx context.Context, runtime connectors.RuntimeContext) (string, int, func(), error) {
+func startPostgresTunnel(ctx context.Context, runtime connectors.RuntimeContext, port int) (string, int, func(), error) {
 	transport, err := postgresNetworkTransport(runtime)
 	if err != nil {
 		return "", 0, nil, err
 	}
-	request := postgresNetworkDialRequest(runtime.Target)
+	request := postgresNetworkDialRequest(runtime.Target, port)
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		return "", 0, nil, fmt.Errorf("start postgres local tunnel: %w", err)

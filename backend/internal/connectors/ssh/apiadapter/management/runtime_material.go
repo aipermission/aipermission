@@ -27,9 +27,13 @@ func targetConfigFromConnectorConfig(config map[string]any) (map[string]any, err
 			return nil, connectortargets.ValidationError("unsupported SSH connector field " + key)
 		}
 	}
+	port, err := connectors.TargetPort(config, 22)
+	if err != nil {
+		return nil, connectortargets.ValidationError(err.Error())
+	}
 	return map[string]any{
 		"host":                        config["host"],
-		"port":                        config["port"],
+		"port":                        port,
 		"description":                 config["description"],
 		"startup_input_after_connect": config["startup_input_after_connect"],
 		"force_shell_command":         config["force_shell_command"],
@@ -103,7 +107,10 @@ func TargetMaterialForRuntime(ctx context.Context, runtime connectorapi.LiveCons
 		return TargetMaterial{}, sshkeys.PrivateKey{}, connectortargets.ErrRuntimeSurfaceNotFound
 	}
 	host := strings.TrimSpace(stringConfigValue(target.Config, "host"))
-	port := intConfigValue(target.Config, "port", 22)
+	port, err := connectors.TargetPort(target.Config, 22)
+	if err != nil {
+		return TargetMaterial{}, sshkeys.PrivateKey{}, err
+	}
 	username := strings.TrimSpace(stringConfigValue(profile.Public, "username"))
 	keyID := int64ConfigValue(profile.Public, "ssh_key_id")
 	if host == "" || username == "" || keyID < 1 {

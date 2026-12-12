@@ -33,16 +33,17 @@ type FieldOption struct {
 
 // Field describes one connector target, credential, or action input field.
 type Field struct {
-	Name               string        `json:"name"`
-	Label              string        `json:"label"`
-	Type               FieldType     `json:"type"`
-	Required           bool          `json:"required,omitempty"`
-	PreserveWhitespace bool          `json:"preserve_whitespace,omitempty"`
-	AllowEmpty         bool          `json:"allow_empty,omitempty"`
-	Secret             bool          `json:"secret,omitempty"`
-	Description        string        `json:"description,omitempty"`
-	Default            any           `json:"default,omitempty"`
-	Options            []FieldOption `json:"options,omitempty"`
+	Name               string         `json:"name"`
+	Label              string         `json:"label"`
+	Type               FieldType      `json:"type"`
+	Required           bool           `json:"required,omitempty"`
+	PreserveWhitespace bool           `json:"preserve_whitespace,omitempty"`
+	AllowEmpty         bool           `json:"allow_empty,omitempty"`
+	Secret             bool           `json:"secret,omitempty"`
+	Description        string         `json:"description,omitempty"`
+	Default            any            `json:"default,omitempty"`
+	Options            []FieldOption  `json:"options,omitempty"`
+	Bounds             *IntegerBounds `json:"-"`
 }
 
 // Schema is a small declarative shape used for target forms, credential forms,
@@ -103,6 +104,9 @@ func NormalizeSchemaValues(schema Schema, values map[string]any) (map[string]any
 	normalized := map[string]any{}
 	for _, field := range schema.Fields {
 		value, ok := values[field.Name]
+		if ok && field.Bounds != nil && emptyFieldValue(field, value) {
+			return nil, fmt.Errorf("%s must be an integer", field.Name)
+		}
 		if (!ok || emptyFieldValue(field, value)) && field.Required && field.Default == nil {
 			return nil, fmt.Errorf("%s is required", field.Name)
 		}
@@ -392,8 +396,12 @@ func validateFieldValue(field Field, value any) error {
 			return fmt.Errorf("%s must be a number", field.Name)
 		}
 	case FieldInteger:
-		if _, ok := normalizeIntegerValue(value); !ok {
+		number, ok := normalizeIntegerValue(value)
+		if !ok {
 			return fmt.Errorf("%s must be an exact integer in the supported range", field.Name)
+		}
+		if field.Bounds != nil {
+			return field.Bounds.check(field.Name, number)
 		}
 	case FieldBoolean:
 		if _, ok := value.(bool); !ok {

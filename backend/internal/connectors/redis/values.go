@@ -235,11 +235,11 @@ func redisHost(target connectors.TargetView) string {
 }
 
 func redisPort(target connectors.TargetView) int {
-	return normalizeInt(target.Config, "port", defaultRedisPort, 1, 65535)
+	return connectors.IntMapValue(target.Config, "port", defaultRedisPort)
 }
 
 func redisDatabase(target connectors.TargetView) int {
-	return normalizeInt(target.Config, "database", 0, 0, 1023)
+	return connectors.IntMapValue(target.Config, "database", 0)
 }
 
 func normalizeStringDefault(input map[string]any, key string, fallback string) string {

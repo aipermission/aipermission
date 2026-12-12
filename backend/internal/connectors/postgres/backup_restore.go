@@ -604,12 +604,15 @@ func postgresCLIConnection(ctx context.Context, runtime connectors.RuntimeContex
 	if database == "" {
 		return postgresCLIInvocation{}, fmt.Errorf("%w: database is required", ErrInvalidConfig)
 	}
-	port := targetPort(runtime.Target.Config)
+	port, err := connectors.TargetPort(runtime.Target.Config, 5432)
+	if err != nil {
+		return postgresCLIInvocation{}, fmt.Errorf("%w: %w", ErrInvalidConfig, err)
+	}
 	tlsPlan := postgresTLSPlanForTarget(runtime.Target)
 	networkHost := ""
 	cleanup := func() {}
 	if connectionMode(runtime.Target) == "over_ssh" {
-		localHost, localPort, stop, err := startPostgresTunnel(ctx, runtime)
+		localHost, localPort, stop, err := startPostgresTunnel(ctx, runtime, port)
 		if err != nil {
 			return postgresCLIInvocation{}, err
 		}
