@@ -490,6 +490,7 @@ func TestUploadRetryStopsAfterRemoteOperationTombstoneExpires(t *testing.T) {
 
 func TestCompletedUploadReplayExpiresAfterRemoteRetention(t *testing.T) {
 	var listCalls atomic.Int64
+	var page atomic.Value
 	service := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case r.URL.Path == "/v1/info":
@@ -497,7 +498,11 @@ func TestCompletedUploadReplayExpiresAfterRemoteRetention(t *testing.T) {
 		case r.Method == http.MethodGet && r.URL.Path == "/v1/streams/workspace-test/backups":
 			listCalls.Add(1)
 			w.Header().Set("Content-Type", "application/json")
-			_, _ = w.Write([]byte(`{"items":[],"next_cursor":""}`))
+			if r.URL.Query().Get("cursor") == "next" {
+				_, _ = w.Write([]byte(`{}`))
+				return
+			}
+			_, _ = w.Write([]byte(page.Load().(string)))
 		default:
 			t.Errorf("unexpected remote request: %s %s", r.Method, r.URL.Path)
 			http.NotFound(w, r)
@@ -535,12 +540,38 @@ func TestCompletedUploadReplayExpiresAfterRemoteRetention(t *testing.T) {
 		return DatabaseSnapshot{}, errors.New("completed replay must not create a snapshot")
 	}
 	handlers := NewHTTPHandlers(func(http.ResponseWriter) (HTTPScope, bool) { return scope, true }, providerTestOperationScope(scope, nil))
-	request := httptest.NewRequest(http.MethodPost, "/api/backup/providers/1/upload", strings.NewReader(`{"idempotency_key":"retained-response"}`))
-	request.Header.Set("Content-Type", "application/json")
-	request.SetPathValue("id", strconv.FormatInt(provider.ID, 10))
-	response := httptest.NewRecorder()
-	handlers.UploadProviderBackup(response, request)
-
+	replay := func(payload string) *httptest.ResponseRecorder {
+		page.Store(payload)
+		request := httptest.NewRequest(http.MethodPost, "/api/backup/providers/1/upload", strings.NewReader(`{"idempotency_key":"retained-response"}`))
+		request.Header.Set("Content-Type", "application/json")
+		request.SetPathValue("id", strconv.FormatInt(provider.ID, 10))
+		response := httptest.NewRecorder()
+		handlers.UploadProviderBackup(response, request)
+		return response
+	}
+	for _, invalid := range []string{`{}`, `null`, `{"items":null}`, `{"items":{}}`, `{"items":[],"next_cursor":"next"}`} {
+		response := replay(invalid)
+		op, err := uploadoperation.NewStore(database).Get(t.Context(), "retained-response")
+		if response.Code != http.StatusBadGateway || err != nil || op.Status != "completed" {
+			t.Fatalf("malformed page %s: response=%d %s op=%+v err=%v", invalid, response.Code, response.Body, op, err)
+		}
+	}
+	if listCalls.Load() != 6 {
+		t.Fatal("missing malformed second page")
+	}
+	healthy, err := json.Marshal(servicePage[ServiceBackup]{Items: []ServiceBackup{{
+		ID: "backup-retained", StreamID: "workspace-test", DatabaseName: "Test Database",
+		SourceInstallationID: sourceInstallationID, Filename: "database.aipdb",
+		SizeBytes: 12, SHA256: strings.Repeat("a", 64), CreatedAt: "2026-09-10T10:00:00Z",
+	}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res := replay(string(healthy)); res.Code != http.StatusOK || !strings.Contains(res.Body.String(), "backup-retained") {
+		t.Fatalf("healthy replay: %d %s", res.Code, res.Body)
+	}
+	listCalls.Store(0)
+	response := replay(`{"items":[],"next_cursor":""}`)
 	operation, readErr := uploadoperation.NewStore(database).Get(t.Context(), "retained-response")
 	if response.Code != http.StatusGone || !strings.Contains(response.Body.String(), `"code":"operation_expired"`) ||
 		readErr != nil || operation.Status != "expired" || listCalls.Load() != 1 || snapshots.Load() != 0 {
