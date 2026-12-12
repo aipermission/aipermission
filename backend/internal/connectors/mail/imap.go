@@ -253,15 +253,8 @@ func fetchEnvelopeRows(ctx context.Context, imapClient *client.Client, folder st
 		if message == nil || message.Uid == 0 || message.Envelope == nil {
 			continue
 		}
-		if !search.sinceTime.IsZero() {
-			if message.InternalDate.Before(search.sinceTime) {
-				continue
-			}
-		}
-		if !search.beforeTime.IsZero() {
-			if !message.InternalDate.Before(search.beforeTime) {
-				continue
-			}
+		if !search.includes(message.InternalDate) {
+			continue
 		}
 		byUID[message.Uid] = envelopeRow(folder, uidValidity, message)
 	}
@@ -390,6 +383,11 @@ func fetchOneMessage(ctx context.Context, imapClient *client.Client, uid uint32,
 	return found, nil
 }
 
+func (search normalizedSearch) includes(date time.Time) bool {
+	return (search.sinceTime.IsZero() || !date.Before(search.sinceTime)) &&
+		(search.beforeTime.IsZero() || date.Before(search.beforeTime))
+}
+
 func normalizedSearchFrom(action connectors.PreparedAction) (normalizedSearch, int, string, error) {
 	payload := action.Payload
 	if err := normalizeAndValidateSearchPayload(payload); err != nil {
@@ -404,17 +402,9 @@ func normalizedSearchFrom(action connectors.PreparedAction) (normalizedSearch, i
 		Since:      stringValue(payload, "since"),
 		Before:     stringValue(payload, "before"),
 	}
-	for label, value := range map[string]string{"since": search.Since, "before": search.Before} {
-		if value == "" {
-			continue
-		}
-		parsed, _ := time.Parse(time.RFC3339, value)
-		if label == "since" {
-			search.sinceTime = parsed
-		} else {
-			search.beforeTime = parsed
-		}
-	}
+	// Both nonempty bounds have already been validated and normalized to UTC.
+	search.sinceTime, _ = time.Parse(time.RFC3339, search.Since)
+	search.beforeTime, _ = time.Parse(time.RFC3339, search.Before)
 	fallback := defaultMessageRows
 	if action.ActionName == ActionCheckMailbox {
 		fallback = defaultMailboxRows
