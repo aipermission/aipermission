@@ -35,6 +35,7 @@ func TestNativeNetworkProjectIdentityPrecedesAdapterLookup(t *testing.T) {
 			allow := name == "source" || name == "project" || name == "source-over-project"
 			switch name {
 			case "project":
+				request.Host = "host.docker.internal"
 				request.SourceTargetRef, request.SourceProjectID = "", fixture.project
 			case "source-over-project":
 				request.SourceProjectID = other.ID
@@ -58,7 +59,7 @@ func TestNativeNetworkProjectIdentityPrecedesAdapterLookup(t *testing.T) {
 			adapter := tcpAdapterFunc(func(ctx context.Context, peer connectorapi.PeerIdentityGateway, runtime connectorapi.LiveConsoleRuntime, ref, network, address string) (net.Conn, error) {
 				calls++
 				fixture.requireDeliveryHeld(t)
-				if ref != fixture.carrier || network != "tcp" || address != "127.0.0.1:4321" || peer.ConnectorTrustStorePath() != "fixture-trust" {
+				if ref != fixture.carrier || network != "tcp" || address != request.Host+":4321" || peer.ConnectorTrustStorePath() != "fixture-trust" {
 					t.Errorf("adapter routing = %q %q %q trust=%q", ref, network, address, peer.ConnectorTrustStorePath())
 				}
 				deadline, ok := ctx.Deadline()
