@@ -232,6 +232,7 @@ export function useKubernetesBrowser(props: KubernetesBrowserProps) {
 
   function clearDetail() {
     requestGuard.invalidate("detail");
+    setState((current) => (current.state === "reading" ? { state: "idle", error: "", message: "" } : current));
     setDetail(null);
     setLogs("");
     setResultSearch("");
