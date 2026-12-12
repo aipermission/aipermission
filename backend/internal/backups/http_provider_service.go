@@ -336,7 +336,7 @@ func handleBackupServiceError(w http.ResponseWriter, err error) {
 			httptransport.WriteError(w, http.StatusBadGateway, "backup service rejected its access token")
 		case http.StatusNotFound:
 			if serviceError.Code == "backup_not_found" || serviceError.Code == "stream_not_found" {
-				httptransport.WriteError(w, http.StatusNotFound, "backup service stream or version was not found")
+				httptransport.WriteError(w, http.StatusNotFound, "backup service stream or version was not found; refresh the backup list and select an available version")
 			} else {
 				httptransport.WriteError(w, http.StatusConflict, "backup service does not support this operation; upgrade AIPermission Backup")
 			}

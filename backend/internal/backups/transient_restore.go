@@ -146,7 +146,7 @@ func findTransientRemoteBackup(ctx context.Context, client *ServiceClient, strea
 				return stream, version, nil
 			}
 		}
-		return ServiceStream{}, ServiceBackup{}, ServiceError{StatusCode: http.StatusNotFound}
+		return ServiceStream{}, ServiceBackup{}, ServiceError{StatusCode: http.StatusNotFound, Code: "backup_not_found"}
 	}
-	return ServiceStream{}, ServiceBackup{}, ServiceError{StatusCode: http.StatusNotFound}
+	return ServiceStream{}, ServiceBackup{}, ServiceError{StatusCode: http.StatusNotFound, Code: "stream_not_found"}
 }

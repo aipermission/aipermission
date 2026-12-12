@@ -34,12 +34,40 @@ func TestTransientErrorsPreserveRestoreSemantics(t *testing.T) {
 	}{
 		{ErrTransientBackupTooLarge, http.StatusRequestEntityTooLarge, ErrTransientBackupTooLarge.Error()},
 		{ErrTransientBackupChanged, http.StatusBadGateway, ErrTransientBackupChanged.Error()},
+		{ServiceError{StatusCode: http.StatusNotFound}, http.StatusConflict, "upgrade"},
 	}
 	for _, test := range tests {
 		response := httptest.NewRecorder()
 		WriteServiceHTTPError(response, test.err)
 		if response.Code != test.status || !strings.Contains(response.Body.String(), test.text) {
 			t.Fatalf("response = %d %s, want %d containing %q", response.Code, response.Body.String(), test.status, test.text)
+		}
+	}
+}
+
+func TestTransientSelectionMissingFromValidListing(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/v1/streams" {
+			_, _ = w.Write([]byte(`{"items":[{"id":"available","database_name":"Example"}]}`))
+			return
+		}
+		_, _ = w.Write([]byte(`{"items":[]}`))
+	}))
+	defer server.Close()
+	client, err := NewServiceClient(server.URL, serviceTestToken)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for stream, code := range map[string]string{"available": "backup_not_found", "removed": "stream_not_found"} {
+		_, _, err := findTransientRemoteBackup(t.Context(), client, stream, "gone")
+		var remote ServiceError
+		if !errors.As(err, &remote) || remote.Code != code {
+			t.Fatalf("stream %s: %v", stream, err)
+		}
+		res := httptest.NewRecorder()
+		WriteServiceHTTPError(res, err)
+		if res.Code != http.StatusNotFound || !strings.Contains(res.Body.String(), "refresh") {
+			t.Fatalf("response: %d %s", res.Code, res.Body)
 		}
 	}
 }
