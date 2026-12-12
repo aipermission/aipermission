@@ -598,12 +598,15 @@ func executeUploadObject(ctx context.Context, client *s3Client, input map[string
 		contentType = "application/octet-stream"
 	}
 	headers := http.Header{}
+	var overwritten any // Unknown for unconditional PUT; a prior HEAD would race.
 	if !overwrite {
 		headers.Set("If-None-Match", "*")
+		overwritten = false
 	} else if expectedETag, err := normalizeOptionalETag(input); err != nil {
 		return connectors.ActionResult{}, err
 	} else if expectedETag != "" {
 		headers.Set("If-Match", quoteETag(expectedETag))
+		overwritten = true
 	}
 	if err := client.PutObject(ctx, key, data, contentType, headers); err != nil {
 		return connectors.ActionResult{}, err
@@ -611,11 +614,12 @@ func executeUploadObject(ctx context.Context, client *s3Client, input map[string
 	return connectors.ActionResult{
 		Status: connectors.ResultCompleted,
 		Output: map[string]any{
-			"bucket":       client.bucket,
-			"key":          key,
-			"bytes":        len(data),
-			"content_type": contentType,
-			"overwritten":  overwrite,
+			"bucket":            client.bucket,
+			"key":               key,
+			"bytes":             len(data),
+			"content_type":      contentType,
+			"overwrite_allowed": overwrite,
+			"overwritten":       overwritten,
 		},
 		DisplayText: fmt.Sprintf("Uploaded %d byte(s) to %s.", len(data), key),
 	}, nil

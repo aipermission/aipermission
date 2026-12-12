@@ -416,6 +416,35 @@ func TestPrepareListObjectsUsesNonSecretCursorPayload(t *testing.T) {
 	}
 }
 
+func TestUploadDistinguishesPermissionFromObservedOverwrite(t *testing.T) {
+	for _, tc := range []struct {
+		allow bool
+		etag  string
+		want  any
+	}{{true, "", nil}, {true, "v1", true}, {false, "", false}} {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Method == http.MethodHead && !tc.allow {
+				w.WriteHeader(http.StatusNotFound)
+				return
+			}
+			if r.Method != http.MethodPut || (r.Header.Get("If-None-Match") == "*") != !tc.allow || (r.Header.Get("If-Match") != "") != (tc.etag != "") {
+				t.Errorf("unexpected request %s", r.Method)
+			}
+		}))
+		result, err := New().ExecuteAction(t.Context(), s3TestRuntime(t, server.URL), connectors.PreparedAction{
+			ActionName: ActionUploadObject, Payload: map[string]any{"key": "k", "overwrite": tc.allow, "expected_etag": tc.etag, "content_base64": "eA=="},
+		})
+		server.Close()
+		if err != nil {
+			t.Fatal(err)
+		}
+		out := result.Output.(map[string]any)
+		if value, ok := out["overwritten"]; !ok || value != tc.want || out["overwrite_allowed"] != tc.allow {
+			t.Fatalf("output: %v", out)
+		}
+	}
+}
+
 func TestExecuteUploadRejectsExistingObjectWithoutOverwrite(t *testing.T) {
 	putCalled := false
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
