@@ -248,7 +248,7 @@ func observedCompletion(requestID int64, result console.ExecResult) Completion {
 	}
 	return Completion{
 		ID: requestID, Status: status, SessionID: result.SessionID,
-		Stdout: result.Output, ExitCode: &result.ExitCode,
+		Stdout: result.Output, OutputTruncated: result.OutputTruncated, ExitCode: &result.ExitCode,
 	}
 }
 

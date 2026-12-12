@@ -305,7 +305,8 @@ func TestCheckCommandResultFiltersConsolePreludeNoise(t *testing.T) {
 		rawTranscript: "__aipermission_saved_stty=$(stty -g 2>/dev/null || true)\nuseful output\n__AIPERMISSION_EXIT_1:0\nroot@worker:~# ",
 	}
 
-	output, exitCode, completed, err := session.checkCommandResult(0, "__AIPERMISSION_EXIT_1")
+	observed, exitCode, completed, err := session.checkCommandResult(0, "__AIPERMISSION_EXIT_1")
+	output := observed.text
 	if err != nil {
 		t.Fatalf("check command result: %v", err)
 	}
@@ -366,11 +367,12 @@ func TestAutomationCompletionSurvivesTranscriptTrimming(t *testing.T) {
 	session.appendSafeOutput("\n" + strings.Repeat("y", maxConsoleTranscriptLength+17))
 	session.appendSafeOutput("\nuseful output\n" + marker + ":42\n")
 
-	output, exitCode, completed, err := session.checkCommandResult(startOffset, marker)
+	observed, exitCode, completed, err := session.checkCommandResult(startOffset, marker)
+	output := observed.text
 	if err != nil {
 		t.Fatalf("check command result: %v", err)
 	}
-	if !completed || exitCode != 42 {
+	if !completed || !observed.truncated || exitCode != 42 {
 		t.Fatalf("expected completed exit 42, got completed=%v exit=%d", completed, exitCode)
 	}
 	if !strings.Contains(output, "useful output") {
@@ -394,7 +396,8 @@ func TestAutomationCompletionWaitsForEntireExitMarkerFrame(t *testing.T) {
 			}
 
 			session.appendSafeOutput(frame[split:])
-			output, exitCode, completed, err := session.checkCommandResult(0, marker)
+			observed, exitCode, completed, err := session.checkCommandResult(0, marker)
+			output := observed.text
 			if err != nil {
 				t.Fatalf("complete frame returned error: %v", err)
 			}
@@ -414,7 +417,8 @@ func TestAutomationTranscriptOffsetsPreserveUTF8Boundaries(t *testing.T) {
 	startOffset := session.rawStreamPositionLocked()
 	marker := "__AIPERMISSION_EXIT_UTF8__"
 	session.appendSafeOutput("\nçalıştı\n" + marker + ":0\n")
-	output, exitCode, completed, err := session.checkCommandResult(startOffset, marker)
+	observed, exitCode, completed, err := session.checkCommandResult(startOffset, marker)
+	output := observed.text
 	if err != nil || !completed || exitCode != 0 || strings.TrimSpace(output) != "çalıştı" {
 		t.Fatalf("unexpected UTF-8 result completed=%v exit=%d output=%q err=%v", completed, exitCode, output, err)
 	}
@@ -427,7 +431,8 @@ func TestAutomationCompletionAcceptsMarkerAtTrimmedBufferBoundary(t *testing.T) 
 		rawTranscript: marker + ":0\n",
 		rawBaseOffset: 25,
 	}
-	output, exitCode, completed, err := session.checkCommandResult(0, marker)
+	observed, exitCode, completed, err := session.checkCommandResult(0, marker)
+	output := observed.text
 	if err != nil || !completed || exitCode != 0 || output != "" {
 		t.Fatalf("unexpected boundary result completed=%v exit=%d output=%q err=%v", completed, exitCode, output, err)
 	}

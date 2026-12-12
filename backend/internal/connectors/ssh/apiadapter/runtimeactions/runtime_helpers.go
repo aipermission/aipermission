@@ -10,7 +10,7 @@ import (
 )
 
 func ExecOutput(result connectorapi.ConsoleExecResult) map[string]any {
-	return map[string]any{
+	output := map[string]any{
 		"command":     result.Command,
 		"stdout":      console.PlainOutput(result.Output),
 		"stderr":      "",
@@ -19,6 +19,10 @@ func ExecOutput(result connectorapi.ConsoleExecResult) map[string]any {
 		"session_id":  result.SessionID,
 		"duration_ms": result.DurationMS,
 	}
+	if result.OutputTruncated {
+		output["output_truncated"] = true
+	}
+	return output
 }
 
 func ExactSessionHandle(id, generation int64) connectorapi.ConsoleSessionHandle {

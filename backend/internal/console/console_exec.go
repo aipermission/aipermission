@@ -43,7 +43,7 @@ func (s *managedConsoleSession) execCommand(
 				SessionID:  s.id,
 				Generation: s.generation,
 				Command:    active.Command,
-				Output:     output,
+				Output:     output.text, OutputTruncated: output.truncated,
 				ExitCode:   exitCode,
 				DurationMS: time.Since(active.Started).Milliseconds(),
 			}, ErrCommandActive
@@ -52,7 +52,7 @@ func (s *managedConsoleSession) execCommand(
 			SessionID:  s.id,
 			Generation: s.generation,
 			Command:    active.Command,
-			Output:     output,
+			Output:     output.text, OutputTruncated: output.truncated,
 			Running:    true,
 			DurationMS: time.Since(active.Started).Milliseconds(),
 		}, ErrCommandActive
@@ -125,7 +125,7 @@ func (s *managedConsoleSession) execCommand(
 				SessionID:  s.id,
 				Generation: s.generation,
 				Command:    command,
-				Output:     output,
+				Output:     output.text, OutputTruncated: output.truncated,
 				Running:    true,
 				DurationMS: time.Since(started).Milliseconds(),
 			}, nil
@@ -138,7 +138,7 @@ func (s *managedConsoleSession) execCommand(
 		SessionID:  s.id,
 		Generation: s.generation,
 		Command:    command,
-		Output:     output,
+		Output:     output.text, OutputTruncated: output.truncated,
 		ExitCode:   exitCode,
 		DurationMS: time.Since(started).Milliseconds(),
 	}, nil
@@ -158,7 +158,7 @@ func (s *managedConsoleSession) waitActiveCommand(ctx context.Context) (ExecResu
 		SessionID:  s.id,
 		Generation: s.generation,
 		Command:    active.Command,
-		Output:     output,
+		Output:     output.text, OutputTruncated: output.truncated,
 		ExitCode:   exitCode,
 		DurationMS: time.Since(active.Started).Milliseconds(),
 	}, nil
@@ -275,7 +275,12 @@ func (s *managedConsoleSession) readinessError(fallback string) error {
 	return errors.New(errText)
 }
 
-func (s *managedConsoleSession) waitForCommandResult(ctx context.Context, startOffset int64, marker string) (string, int, error) {
+type commandOutput struct {
+	text      string
+	truncated bool
+}
+
+func (s *managedConsoleSession) waitForCommandResult(ctx context.Context, startOffset int64, marker string) (commandOutput, int, error) {
 	ticker := time.NewTicker(80 * time.Millisecond)
 	defer ticker.Stop()
 	for {
@@ -296,7 +301,7 @@ func (s *managedConsoleSession) waitForCommandResult(ctx context.Context, startO
 	}
 }
 
-func (s *managedConsoleSession) checkCommandResult(startOffset int64, marker string) (string, int, bool, error) {
+func (s *managedConsoleSession) checkCommandResult(startOffset int64, marker string) (commandOutput, int, bool, error) {
 	s.mu.Lock()
 	transcript := s.rawTranscript
 	baseOffset := s.rawBaseOffset
@@ -306,13 +311,13 @@ func (s *managedConsoleSession) checkCommandResult(startOffset int64, marker str
 	segment, truncated := rawTranscriptSegment(transcript, baseOffset, startOffset)
 	output, exitCode, found, complete, err := terminaltext.CommandExitMarker(segment, marker, truncated)
 	if found {
-		return output, exitCode, complete, err
+		return commandOutput{output, truncated}, exitCode, complete, err
 	}
 	if status == "error" || status == "closed" {
 		if errText == "" {
 			errText = "console session closed before command completed"
 		}
-		return segment, 1, false, errors.New(errText)
+		return commandOutput{segment, truncated}, 1, false, errors.New(errText)
 	}
-	return segment, 1, false, nil
+	return commandOutput{segment, truncated}, 1, false, nil
 }
