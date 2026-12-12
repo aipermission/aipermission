@@ -418,6 +418,7 @@
     "internal/connectors/redis": 62,
     "internal/connectors/s3": 75,
     "internal/connectors/s3/apiadapter": 42,
+    "internal/connectors/s3/searchcursor": 95,
     "internal/connectors/s3/sigv4": 59,
     "internal/connectors/sqlexecute": 90,
     "internal/connectors/sqlresult": 58,
