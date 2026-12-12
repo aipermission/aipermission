@@ -94,6 +94,9 @@ func listRemoteDirectoryWithClient(client remoteDirectoryClient, remotePath stri
 	metadataBytes := 0
 	for _, entry := range entries {
 		name := entry.Name()
+		if !utf8.ValidString(name) {
+			return nil, fmt.Errorf("remote directory contains a filename that cannot be represented as UTF-8")
+		}
 		if name == "." || name == ".." {
 			continue
 		}
