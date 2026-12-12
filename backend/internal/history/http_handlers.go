@@ -1,6 +1,7 @@
 package history
 
 import (
+	"context"
 	"database/sql"
 	"encoding/base64"
 	"errors"
@@ -110,29 +111,41 @@ func (h *Handlers) ListEntries(w http.ResponseWriter, r *http.Request) {
 		}
 		field.set(id)
 	}
-	store := NewQueryStore(scope.Database)
-	var total *int
-	if page.IncludeTotal {
-		countFilter := filter
-		countFilter.BeforeTime, countFilter.BeforeID = "", 0
-		count, err := store.Count(r.Context(), countFilter)
-		if err != nil {
-			httptransport.WriteInternalError(w)
-			return
-		}
-		total = &count
-	}
-	items, hasMore, err := store.List(r.Context(), filter)
+	response, err := readHistoryPage(r.Context(), scope.Database, filter, page.IncludeTotal)
 	if err != nil {
 		httptransport.WriteInternalError(w)
 		return
 	}
-	response := PageResponse{Items: items, Total: total, Limit: page.Limit, HasMore: hasMore}
+	httptransport.WriteJSON(w, http.StatusOK, response)
+}
+
+func readHistoryPage(ctx context.Context, database *sql.DB, filter QueryFilter, includeTotal bool) (PageResponse, error) {
+	tx, err := database.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+	if err != nil {
+		return PageResponse{}, err
+	}
+	defer tx.Rollback()
+	store := &QueryStore{database: tx}
+	var total *int
+	if includeTotal {
+		countFilter := filter
+		countFilter.BeforeTime, countFilter.BeforeID = "", 0
+		count, err := store.Count(ctx, countFilter)
+		if err != nil {
+			return PageResponse{}, err
+		}
+		total = &count
+	}
+	items, hasMore, err := store.list(ctx, filter)
+	if err != nil {
+		return PageResponse{}, err
+	}
+	response := PageResponse{Items: items, Total: total, Limit: filter.Limit, HasMore: hasMore}
 	if hasMore && len(items) > 0 {
 		last := items[len(items)-1]
 		response.NextCursor = encodeCursor(cursor{CreatedAt: last.CreatedAt, ID: last.ID})
 	}
-	httptransport.WriteJSON(w, http.StatusOK, response)
+	return response, nil
 }
 
 func (h *Handlers) GetEntry(w http.ResponseWriter, r *http.Request) {

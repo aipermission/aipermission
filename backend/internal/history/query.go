@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/aipermission/aipermission/backend/internal/connectors"
+	"github.com/aipermission/aipermission/backend/internal/sqldb"
 )
 
 type QueryFilter struct {
@@ -88,7 +89,7 @@ type TargetFacet struct {
 	LastSeenAt    string `json:"last_seen_at"`
 }
 
-type QueryStore struct{ database *sql.DB }
+type QueryStore struct{ database sqldb.Executor }
 
 func NewQueryStore(database *sql.DB) *QueryStore { return &QueryStore{database: database} }
 
@@ -142,6 +143,15 @@ func (s *QueryStore) Count(ctx context.Context, filter QueryFilter) (int, error)
 }
 
 func (s *QueryStore) List(ctx context.Context, filter QueryFilter) ([]Entry, bool, error) {
+	tx, _, release, err := sqldb.Transaction(ctx, s.database, &sql.TxOptions{ReadOnly: true}, "history list")
+	if err != nil {
+		return nil, false, err
+	}
+	defer release()
+	return (&QueryStore{database: tx}).list(ctx, filter)
+}
+
+func (s *QueryStore) list(ctx context.Context, filter QueryFilter) ([]Entry, bool, error) {
 	where, args := queryWhere(filter)
 	queryArgs := append(append([]any{}, args...), filter.Limit+1)
 	rows, err := s.database.QueryContext(ctx, `
@@ -184,6 +194,15 @@ func (s *QueryStore) List(ctx context.Context, filter QueryFilter) ([]Entry, boo
 }
 
 func (s *QueryStore) Get(ctx context.Context, id int64) (Entry, error) {
+	tx, _, release, err := sqldb.Transaction(ctx, s.database, &sql.TxOptions{ReadOnly: true}, "history entry")
+	if err != nil {
+		return Entry{}, err
+	}
+	defer release()
+	return (&QueryStore{database: tx}).get(ctx, id)
+}
+
+func (s *QueryStore) get(ctx context.Context, id int64) (Entry, error) {
 	row := s.database.QueryRowContext(ctx, `
 		SELECT he.id, he.source_ref_type, he.source_ref_id, he.connector_kind, he.activity_type,
 		       he.token_id, COALESCE(tok.name, ''), he.project_id, COALESCE(project.name, ''), he.runtime_id, he.target_id, he.profile_id,
