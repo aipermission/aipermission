@@ -59,6 +59,7 @@ func (s *managedConsoleSession) run() {
 		return
 	}
 	if !s.publishRuntime(runtime) {
+		s.finish("closed", "")
 		s.markStarted(ErrSessionClosing)
 		return
 	}

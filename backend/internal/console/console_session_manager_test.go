@@ -613,11 +613,10 @@ func TestClosingBeforeRuntimePublicationClosesPublishedTransportOnce(t *testing.
 	t.Cleanup(func() { _ = database.Close() })
 	runtimeID := insertConsoleTestSSHProfile(t, database, "worker-publication-race", "127.0.0.1", 22)
 	openStarted := make(chan struct{})
-	releaseOpen := make(chan struct{})
 	var closeCalls atomic.Int32
-	manager := NewManager(database, func(context.Context, RuntimeOpenRequest) (*RuntimeSession, error) {
+	manager := NewManager(database, func(ctx context.Context, _ RuntimeOpenRequest) (*RuntimeSession, error) {
 		close(openStarted)
-		<-releaseOpen
+		<-ctx.Done()
 		return &RuntimeSession{
 			Stdin: &recordingWriteCloser{}, Output: testRuntimeOutput(), Done: make(chan error),
 			Close: func() error { closeCalls.Add(1); return nil },
@@ -632,7 +631,6 @@ func TestClosingBeforeRuntimePublicationClosesPublishedTransportOnce(t *testing.
 	<-openStarted
 	closed := make(chan error, 1)
 	go func() { closed <- manager.Close(t.Context(), testExecutionPrincipal(), record.ID) }()
-	close(releaseOpen)
 	select {
 	case err := <-closed:
 		if err != nil {
@@ -640,6 +638,10 @@ func TestClosingBeforeRuntimePublicationClosesPublishedTransportOnce(t *testing.
 		}
 	case <-time.After(time.Second):
 		t.Fatal("close did not complete after runtime publication")
+	}
+	stored, err := manager.Get(t.Context(), record.ID)
+	if err != nil || stored.Status != "closed" || stored.ClosedAt == nil || manager.active(record.ID) != nil {
+		t.Fatalf("late open left session active: %+v %v", stored, err)
 	}
 	if closeCalls.Load() != 1 {
 		t.Fatalf("transport close calls = %d, want 1", closeCalls.Load())
