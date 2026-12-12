@@ -1104,7 +1104,10 @@ deletion. This does not turn a canceled or failed transfer back into a success.
 `GET /api/file-transfer-batches` returns a paginated batch list with `items`,
 `total`, `limit`, `offset`, and `next_offset` when more batches remain. It accepts
 `direction`, `status`, connector transfer `runtime_id`, and `q` filters; `q`
-matches archive names or target names. The default limit is 50 and the maximum
+matches archive names or target names. On this batch endpoint `status=active`
+groups pending approval, pending, running, and paused queues. The Transfer
+Center uses this filter when the recent list has additional pages.
+The default limit is 50 and the maximum
 is 100. Batches are ordered by creation time descending, then id descending.
 Each returned batch includes its per-file items ordered by queue index, then
 id ascending (the batch's `items` field is omitted if it has no files); only

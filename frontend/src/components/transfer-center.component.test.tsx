@@ -64,6 +64,25 @@ it("declines a batch with its note without calling approval", async () => {
   expect(onApprove).not.toHaveBeenCalled();
 });
 
+it("submits only selected files and permits reselecting a file", async () => {
+  const user = userEvent.setup();
+  const onApprove = vi.fn().mockResolvedValue(undefined);
+  render(<TransferCenter open batches={[batch]} state="ready" onApprove={onApprove} />);
+
+  const first = screen.getAllByRole("checkbox")[0];
+  await user.click(first);
+  await user.click(screen.getByRole("button", { name: "Approve selected (1)" }));
+  expect(onApprove).toHaveBeenCalledWith(batch.id, [102], "");
+  await waitFor(() => expect(screen.getByRole("button", { name: "Approve selected (1)" })).toBeEnabled());
+
+  await user.click(first);
+  expect(first).toBeChecked();
+  expect(screen.getByRole("button", { name: "Approve selected (2)" })).toBeEnabled();
+  await user.click(screen.getByRole("button", { name: "Approve selected (2)" }));
+  expect(onApprove).toHaveBeenNthCalledWith(2, batch.id, expect.arrayContaining([101, 102]), "");
+  expect(onApprove.mock.calls[1][1]).toHaveLength(2);
+});
+
 it("keeps an in-flight approval fenced when polling changes pending items", async () => {
   const approval = deferred();
   const onApprove = vi.fn(() => approval.promise);

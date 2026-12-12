@@ -1,9 +1,33 @@
 import { describe, expect, it, vi } from "vitest";
-import { createFileTransferListState, fileTransferListBatchResponse, loadCurrentFileTransferBatches } from "./file-transfer-list-state";
+import {
+  createFileTransferListState,
+  fileTransferListBatchResponse,
+  fileTransferListResponse,
+  loadCurrentFileTransferBatches,
+} from "./file-transfer-list-state";
 import type { FileTransferListBatch, FileTransferListState } from "./file-transfer-list-state";
 import { errorMessage } from "../../lib/errors";
 
 describe("file transfer list state", () => {
+  it.each([
+    { next_offset: "1", total: 3 },
+    { next_offset: 1.5, total: 3 },
+    { next_offset: Number.MAX_SAFE_INTEGER + 1, total: 3 },
+    { next_offset: 1, total: "3" },
+    { next_offset: 1, total: Infinity },
+    { next_offset: 3, total: 3 },
+    { next_offset: 0, total: 3 },
+    { next_offset: 1, total: 3, items: [] },
+  ])("rejects invalid or empty advancing pagination: %j", (page) => {
+    expect(() => fileTransferListResponse({ items: [{ id: 1, status: "completed" }], ...page })).toThrow("Invalid transfer pagination");
+  });
+
+  it("preserves valid pagination and accepts an explicit terminal cursor", () => {
+    const items = [{ id: 1, status: "completed" }];
+    expect(fileTransferListResponse({ items, next_offset: 2, total: 3 })).toEqual({ items, next: 2, total: 3 });
+    expect(fileTransferListResponse({ items, next_offset: null, total: 3 })).toEqual({ items });
+  });
+
   it.each([
     { direction: {} },
     { source: false },

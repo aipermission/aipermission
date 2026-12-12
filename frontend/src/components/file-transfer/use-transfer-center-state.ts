@@ -12,6 +12,42 @@ import {
   type FileTransferListState,
 } from "./file-transfer-list-state";
 
+async function transferCenterPage(path: string, generation?: number) {
+  const raw: unknown = await apiGet(path, pollReadOptions(undefined, generation));
+  return fileTransferListResponse(raw);
+}
+
+async function transferCenterQueues(
+  generation: number | undefined,
+  pollIsCurrent: (_generation?: number) => boolean,
+  retry = true,
+): Promise<{ items: FileTransferListState["data"] }> {
+  const recent = await transferCenterPage("/api/file-transfer-batches?limit=30", generation);
+  if (recent.next == null) return recent;
+  const queues = new Map(recent.items.map((batch) => [batch.id, batch]));
+  let offset = 0;
+  // Bound this refresh by its first snapshot even if new transfers keep arriving.
+  let limit = recent.total;
+  let activeTotal: number | undefined;
+  while (offset < limit && pollIsCurrent(generation)) {
+    const page = await transferCenterPage(`/api/file-transfer-batches?status=active&limit=100&offset=${offset}`, generation);
+    // A completion can shift an unseen approval behind this offset.
+    const total = page.total ?? offset + page.items.length;
+    if (retry && activeTotal !== undefined && activeTotal !== total && pollIsCurrent(generation)) {
+      return transferCenterQueues(generation, pollIsCurrent, false);
+    }
+    activeTotal = total;
+    for (const batch of page.items) queues.set(batch.id, batch);
+    if (page.next == null) break;
+    if (page.next !== offset + page.items.length) {
+      throw new Error("Invalid active transfer pagination.");
+    }
+    limit = Math.min(limit, page.total);
+    offset = page.next;
+  }
+  return { items: [...queues.values()] };
+}
+
 export function useTransferCenterState({ pollIsCurrent }: { pollIsCurrent: (_generation: number | undefined) => boolean }) {
   const [open, setOpen] = useState(false);
   const [batches, setBatches] = useState<FileTransferListState>({ state: "loading", data: [], error: null });
@@ -21,10 +57,7 @@ export function useTransferCenterState({ pollIsCurrent }: { pollIsCurrent: (_gen
   const loadBatches = useCallback(
     async (options: { keepData?: boolean } = {}, generation?: number) =>
       loadCurrentFileTransferBatches({
-        request: async () => {
-          const response: unknown = await apiGet("/api/file-transfer-batches?limit=30", pollReadOptions(undefined, generation));
-          return fileTransferListResponse(response);
-        },
+        request: () => transferCenterQueues(generation, pollIsCurrent),
         pollGeneration: generation,
         pollIsCurrent,
         listState,

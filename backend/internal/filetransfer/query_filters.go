@@ -34,6 +34,9 @@ func listWhere(filter ListFilter) (string, []any) {
 	return " WHERE " + strings.Join(clauses, " AND "), args
 }
 
+// BatchFilterActive is a list selector, never a persisted transfer status.
+const BatchFilterActive = "active"
+
 func batchListWhere(filter BatchListFilter) (string, []any) {
 	clauses := []string{}
 	args := []any{}
@@ -41,7 +44,10 @@ func batchListWhere(filter BatchListFilter) (string, []any) {
 		clauses = append(clauses, "b.direction = ?")
 		args = append(args, filter.Direction)
 	}
-	if filter.Status != "" {
+	if filter.Status == BatchFilterActive {
+		clauses = append(clauses, "b.status IN (?, ?, ?, ?)")
+		args = append(args, StatusPendingApproval, StatusPending, StatusRunning, StatusPaused)
+	} else if filter.Status != "" {
 		clauses = append(clauses, "b.status = ?")
 		args = append(args, filter.Status)
 	}
