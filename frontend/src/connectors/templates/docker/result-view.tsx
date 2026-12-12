@@ -195,7 +195,7 @@ function resourceDetailRows(kind: DockerResourceKind, item: DockerResource = {})
       ["Scope", item.scope],
       ["IPv6", item.ipv6],
       ["Internal", item.internal],
-      ["Visible containers", item.containers ?? 0],
+      ["Visible containers", item.containers],
       ["Labels", item.labels],
     ];
     return visibleSummaryRows(rows);
@@ -206,7 +206,7 @@ function resourceDetailRows(kind: DockerResourceKind, item: DockerResource = {})
       ["Driver", item.driver],
       ["Scope", item.scope],
       ["Mountpoint", item.mountpoint],
-      ["Visible containers", item.containers ?? 0],
+      ["Visible containers", item.containers],
       ["Labels", item.labels],
     ];
     return visibleSummaryRows(rows);

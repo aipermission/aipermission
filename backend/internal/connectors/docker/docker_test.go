@@ -367,7 +367,7 @@ func TestListNetworksAndVolumesUseScopedInspect(t *testing.T) {
 			}, "\n")},
 			"docker inspect -- '111111111111'": {Stdout: `[{
 				"NetworkSettings":{"Networks":{"frontend":{"NetworkID":"net1","Driver":"bridge"}}},
-				"Mounts":[{"Type":"volume","Name":"api-data","Driver":"local","Source":"/var/lib/docker/volumes/api-data/_data"}]
+				"Mounts":[{"Type":"volume","Name":"api-data","Driver":"local","Source":"/var/lib/docker/volumes/api-data/_data"},{"Type":"volume","Name":"api-data","Driver":"local","Source":"/var/lib/docker/volumes/api-data/_data"}]
 			}]`},
 		},
 	}
@@ -382,7 +382,7 @@ func TestListNetworksAndVolumesUseScopedInspect(t *testing.T) {
 	}
 	networkOutput, _ := networkResult.Output.(map[string]any)
 	networks, _ := networkOutput["networks"].([]DockerNetwork)
-	if len(networks) != 1 || networks[0].Name != "frontend" || networks[0].Containers != 1 {
+	if len(networks) != 1 || networks[0].Name != "frontend" || networks[0].Containers != 1 || !strings.Contains(networkResult.DisplayText, "containers=1") {
 		t.Fatalf("unexpected scoped networks: %#v", networks)
 	}
 
@@ -392,7 +392,7 @@ func TestListNetworksAndVolumesUseScopedInspect(t *testing.T) {
 	}
 	volumeOutput, _ := volumeResult.Output.(map[string]any)
 	volumes, _ := volumeOutput["volumes"].([]DockerVolume)
-	if len(volumes) != 1 || volumes[0].Name != "api-data" || volumes[0].Containers != 1 {
+	if len(volumes) != 1 || volumes[0].Name != "api-data" || volumes[0].Containers != 1 || !strings.Contains(volumeResult.DisplayText, "containers=1") {
 		t.Fatalf("unexpected scoped volumes: %#v", volumes)
 	}
 
@@ -531,4 +531,22 @@ func toJSON(t *testing.T, value any) string {
 		t.Fatalf("json marshal: %v", err)
 	}
 	return string(data)
+}
+
+func TestDockerUnmeasuredUsageIsNotZero(t *testing.T) {
+	transport := &fakeCommandTransport{results: map[string]connectors.CommandRunResult{
+		"docker network ls --no-trunc --format '{{json .}}'": {Stdout: `{"Name":"app","Driver":"bridge","Scope":"local"}`},
+		"docker volume ls --format '{{json .}}'":             {Stdout: `{"Name":"data","Driver":"local","Scope":"local"}`},
+	}}
+	runtime := connectors.RuntimeContext{Target: dockerTarget(), Profile: dockerProfile("all"), Capabilities: fakeCapabilities{transport: transport}}
+	for _, action := range []string{ActionListNetworks, ActionListVolumes} {
+		result, err := New().ExecuteAction(t.Context(), runtime, connectors.PreparedAction{ActionName: action, Payload: map[string]any{}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		data, err := json.Marshal(result.Output)
+		if err != nil || strings.Contains(string(data), `"containers":`) || strings.Contains(result.DisplayText, "containers=") || !strings.Contains(result.DisplayText, "local") {
+			t.Fatal(string(data), result.DisplayText, err)
+		}
+	}
 }
