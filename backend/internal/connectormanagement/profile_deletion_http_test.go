@@ -62,6 +62,27 @@ func TestProfileDeletionOwnsCleanupAuditAndInvalidationOrder(t *testing.T) {
 	mux.HandleFunc("DELETE /connector-targets/{id}/profiles/{profile_id}", handler.Delete)
 	request := httptest.NewRequest(http.MethodDelete,
 		"/connector-targets/"+strconv.FormatInt(fixture.target.ID, 10)+"/profiles/"+strconv.FormatInt(fixture.profile.ID, 10), nil)
+	surface, err := connectortargets.NewStore(fixture.database).EnsureRuntimeSurface(t.Context(), connectortargets.EnsureRuntimeSurfaceInput{
+		ConnectorKind: fixture.target.ConnectorKind, TargetID: fixture.target.ID, ProfileID: fixture.profile.ID,
+		CapabilityKind: connectortargets.RuntimeCapabilityFileTransfer, Label: fixture.profile.Label,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := fixture.database.Exec(`INSERT INTO file_transfers
+		(runtime_id, direction, source, status, remote_path, created_at, updated_at)
+		VALUES (?, 'download', 'ui', 'paused', '/file', datetime('now'), datetime('now'))`, surface.ID); err != nil {
+		t.Fatal(err)
+	}
+	blocked := httptest.NewRecorder()
+	mux.ServeHTTP(blocked, request.Clone(t.Context()))
+	if blocked.Code != http.StatusConflict || len(steps) != 2 || steps[0] != "acquire" || steps[1] != "release" {
+		t.Fatalf("blocked deletion: status=%d steps=%v", blocked.Code, steps)
+	}
+	if _, err := fixture.database.Exec("UPDATE file_transfers SET status='canceled' WHERE runtime_id=?", surface.ID); err != nil {
+		t.Fatal(err)
+	}
+	steps = nil
 	response := httptest.NewRecorder()
 	mux.ServeHTTP(response, request)
 	if response.Code != http.StatusNoContent {

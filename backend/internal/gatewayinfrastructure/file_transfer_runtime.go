@@ -12,6 +12,7 @@ import (
 )
 
 type FileTransferConnectorPorts struct {
+	AcquireDelivery    func(context.Context) (context.Context, func(), error)
 	ConnectorKind      string
 	Gateway            connectorapi.FileTransferGateway
 	Runtime            connectorapi.TransferRuntime
@@ -64,6 +65,9 @@ func (application *ConnectorManagementApplication) FileTransferPorts(
 		return connectorSecretAccessor{values: secrets, boundary: boundary}
 	})
 	return FileTransferConnectorPorts{
+		AcquireDelivery: func(ctx context.Context) (context.Context, func(), error) {
+			return connectorports.AcquireDeliveryAdmission(ctx, workspace)
+		},
 		ConnectorKind:      target.ConnectorKind,
 		Gateway:            application.runtime.ports.FileTransferGateway(workspace, target.ConnectorKind),
 		Runtime:            runtime,

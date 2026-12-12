@@ -437,6 +437,11 @@ archival even when this attempt removes no new entries. A successful response
 can therefore contain `remote_key_removed: false` and `remote_keys_removed: 0`;
 the removal count is not proof that archival failed.
 
+Active transfers and outstanding remote staging cleanup block deletion of the
+owning target or profile with `409 Conflict`, before closing its consoles or
+attempting remote key removal. Wait for completion or cleanup and retry.
+Transfer creation rechecks the target and profile after preflight.
+
 `POST /api/connector-targets/{id}/profiles` creates one credential profile:
 
 ```json

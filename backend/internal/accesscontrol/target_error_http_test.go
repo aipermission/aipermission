@@ -36,7 +36,7 @@ func TestPermissionHTTPPreservesSharedTargetErrorPolicy(t *testing.T) {
 		{"invalid ref", connectortargets.ErrInvalidTargetRef, 400, "invalid connector target ref"},
 		{"validation", connectortargets.ValidationError("invalid permission"), 400, "invalid permission"},
 		{"internal", errors.New("private database detail"), 500, "internal server error"},
-		{"cleanup pending", connectortargets.ErrRemoteCleanupPending, 500, "internal server error"},
+		{"cleanup pending", connectortargets.ErrRemoteCleanupPending, 409, connectortargets.ErrRemoteCleanupPending.Error()},
 	} {
 		t.Run(scenario.name, func(t *testing.T) {
 			failure := fmt.Errorf("private wrapper: %w", scenario.err)
@@ -54,7 +54,7 @@ func TestPermissionHTTPPreservesSharedTargetErrorPolicy(t *testing.T) {
 			response := httptest.NewRecorder()
 			handlers.UpdateConnectorPermissions(response, request)
 			message := scenario.message
-			if scenario.status == http.StatusConflict {
+			if scenario.status == http.StatusConflict && message == "" {
 				message = failure.Error()
 			}
 			if response.Code != scenario.status || response.Body.String() != fmt.Sprintf("{\"error\":%q}\n", message) {

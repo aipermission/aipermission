@@ -16,14 +16,15 @@ import (
 var errTransferExecutionStale = errors.New("file transfer credential or target changed after execution was accepted")
 
 type transferExecution struct {
-	runtimeID     int64
-	connectorKind string
-	target        connectors.TargetView
-	profile       connectors.CredentialProfileView
-	adapter       connectorapi.FileTransferAdapter
-	gateway       connectorapi.FileTransferGateway
-	runtime       connectorapi.TransferRuntime
-	boundary      actionresult.CredentialBoundary
+	acquireDelivery func(context.Context) (context.Context, func(), error)
+	runtimeID       int64
+	connectorKind   string
+	target          connectors.TargetView
+	profile         connectors.CredentialProfileView
+	adapter         connectorapi.FileTransferAdapter
+	gateway         connectorapi.FileTransferGateway
+	runtime         connectorapi.TransferRuntime
+	boundary        actionresult.CredentialBoundary
 }
 
 func (h FileTransferHTTPHandlers) resolveTransferExecution(ctx context.Context, runtime *transferapp.Runtime, runtimeID int64) (transferExecution, error) {
@@ -44,13 +45,14 @@ func (h FileTransferHTTPHandlers) resolveTransferExecution(ctx context.Context, 
 		return transferExecution{}, connectortargets.ErrRuntimeSurfaceNotFound
 	}
 	execution := transferExecution{
-		runtimeID:     runtimeID,
-		connectorKind: ports.ConnectorKind,
-		target:        target,
-		profile:       profile,
-		adapter:       adapter,
-		gateway:       ports.Gateway,
-		boundary:      ports.CredentialBoundary,
+		acquireDelivery: ports.AcquireDelivery,
+		runtimeID:       runtimeID,
+		connectorKind:   ports.ConnectorKind,
+		target:          target,
+		profile:         profile,
+		adapter:         adapter,
+		gateway:         ports.Gateway,
+		boundary:        ports.CredentialBoundary,
 	}
 	execution.runtime = boundTransferRuntime{
 		delegate:  ports.Runtime,

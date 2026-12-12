@@ -67,6 +67,10 @@ func (h *ProfileDeletionHTTPHandler) Delete(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
+	if err := store.CheckTransferCleanup(r.Context(), targetID, profileID); err != nil {
+		writeTargetError(w, err)
+		return
+	}
 	cleanup, err := scope.Cleanup(r.Context(), target, profile)
 	if err != nil {
 		writeTargetError(w, err)

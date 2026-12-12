@@ -28,6 +28,10 @@ func WriteError(w http.ResponseWriter, err error) {
 // WriteManagementError retains target/profile conflict precedence for local
 // management and permission handlers, while sharing all other presentation.
 func WriteManagementError(w http.ResponseWriter, err error) {
+	if errors.Is(err, connectortargets.ErrRemoteCleanupPending) {
+		httptransport.WriteError(w, http.StatusConflict, connectortargets.ErrRemoteCleanupPending.Error())
+		return
+	}
 	if errors.Is(err, connectortargets.ErrTargetUpdateConflict) || errors.Is(err, connectortargets.ErrCredentialProfileUpdateConflict) {
 		httptransport.WriteError(w, http.StatusConflict, err.Error())
 		return

@@ -44,6 +44,7 @@ func (boundary CredentialBoundary) AddStructured(value any) {
 func (boundary CredentialBoundary) Valid() bool { return boundary.value.Valid() }
 
 type FileTransferConnectorPorts struct {
+	AcquireDelivery    func(context.Context) (context.Context, func(), error)
 	ConnectorKind      string
 	Gateway            connectorapi.FileTransferGateway
 	Runtime            connectorapi.TransferRuntime
@@ -89,7 +90,8 @@ func (component *Component) InitializeWorkspace(
 			return transferapp.ConnectorPorts{}, err
 		}
 		return transferapp.ConnectorPorts{
-			ConnectorKind: ports.ConnectorKind, Gateway: ports.Gateway, Runtime: ports.Runtime,
+			AcquireDelivery: ports.AcquireDelivery,
+			ConnectorKind:   ports.ConnectorKind, Gateway: ports.Gateway, Runtime: ports.Runtime,
 			CredentialBoundary: ports.CredentialBoundary.value,
 		}, nil
 	}); err != nil {

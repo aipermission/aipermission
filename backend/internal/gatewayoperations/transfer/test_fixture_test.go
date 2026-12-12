@@ -104,7 +104,8 @@ func newTransferTestFixtureWithAdapter(t *testing.T, transferAdapter connectorap
 	resolver := &testConnectorPortsResolver{}
 	resolver.resolve = func(context.Context, int64) (transferapp.ConnectorPorts, error) {
 		return transferapp.ConnectorPorts{
-			ConnectorKind: target.ConnectorKind, Gateway: testTransferGateway{},
+			AcquireDelivery: func(ctx context.Context) (context.Context, func(), error) { return ctx, func() {}, nil },
+			ConnectorKind:   target.ConnectorKind, Gateway: testTransferGateway{},
 			Runtime: connectorScope.TransferRuntime(), CredentialBoundary: actionresult.NewCredentialBoundary(nil),
 		}, nil
 	}

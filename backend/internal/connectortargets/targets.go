@@ -141,7 +141,7 @@ func (s *Store) UpdateTarget(ctx context.Context, input UpdateTargetInput) (Targ
 		return Target{}, err
 	}
 	if affected == 0 {
-		if cleanupErr := s.requireNoRemoteCleanup(ctx, input.ID, 0); cleanupErr != nil {
+		if cleanupErr := s.CheckTransferCleanup(ctx, input.ID, 0); cleanupErr != nil {
 			return Target{}, cleanupErr
 		}
 		if strings.TrimSpace(input.ExpectedUpdatedAt) != "" {
@@ -182,7 +182,7 @@ func (s *Store) DeleteTarget(ctx context.Context, id int64) error {
 		return err
 	}
 	if affected == 0 {
-		if cleanupErr := (&Store{db: tx}).requireNoRemoteCleanup(ctx, id, 0); cleanupErr != nil {
+		if cleanupErr := (&Store{db: tx}).CheckTransferCleanup(ctx, id, 0); cleanupErr != nil {
 			return cleanupErr
 		}
 		return ErrTargetNotFound

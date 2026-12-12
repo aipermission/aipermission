@@ -41,6 +41,21 @@ func (uploads WorkspaceUploads) Stage(ctx context.Context, tokenID int64, reques
 		return err
 	}
 	// The multipart reader checks EOF after its file part before returning EOF.
+	if uploads.handlers == nil {
+		return errTransferExecutionStale
+	}
+	execution, err := uploads.handlers.resolveTransferExecution(ctx, runtime, request.RuntimeID)
+	if err != nil {
+		return err
+	}
+	if execution.target.Ref != request.TargetRef {
+		return errTransferExecutionStale
+	}
+	ctx, release, err := execution.admitCreation(ctx)
+	if err != nil {
+		return err
+	}
+	defer release()
 	var item filetransfer.Record
 	item, owned, err = runtime.Storage().CreateMCPUpload(ctx, filetransfer.MCPUploadStage{
 		TokenID: tokenID, IdempotencyKey: request.Ref, Identity: identity, RuntimeID: request.RuntimeID, TempPath: staged,

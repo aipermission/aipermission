@@ -140,6 +140,8 @@ func writeInternalError(w http.ResponseWriter) {
 func handleTargetError(w http.ResponseWriter, err error) {
 	var validation connectortargets.ValidationError
 	switch {
+	case errors.Is(err, connectortargets.ErrRemoteCleanupPending):
+		writeError(w, http.StatusConflict, connectortargets.ErrRemoteCleanupPending.Error())
 	case errors.As(err, &validation):
 		writeError(w, http.StatusBadRequest, validation.Error())
 	case errors.Is(err, connectortargets.ErrTargetNotFound), errors.Is(err, connectortargets.ErrTargetProfileNotFound):

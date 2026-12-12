@@ -95,7 +95,7 @@ func (s FileTransferHTTPHandlers) StartUpload(w http.ResponseWriter, r *http.Req
 	if ok := s.checkUploadOverwrite(w, r, execution, remotePath, overwrite, tempPath); !ok {
 		return
 	}
-	record, created, err := runtime.Storage().CreateIdempotent(r.Context(), filetransfer.CreateRequest{
+	record, created, err := execution.createTransfer(r.Context(), runtime, filetransfer.CreateRequest{
 		RuntimeID:      runtimeID,
 		Direction:      filetransfer.DirectionUpload,
 		Source:         filetransfer.SourceUI,
@@ -278,13 +278,7 @@ func (s FileTransferHTTPHandlers) createUploadBatchFromMultipart(w http.Response
 		Overwrite: overwrite,
 		Items:     requests,
 	}
-	var batch filetransfer.BatchRecord
-	created := true
-	if source == filetransfer.SourceUI {
-		batch, created, err = runtime.Storage().CreateBatchIdempotent(r.Context(), createRequest, claim)
-	} else {
-		batch, err = runtime.Storage().CreateBatch(r.Context(), createRequest)
-	}
+	batch, created, err := plan.execution.createBatch(r.Context(), runtime, createRequest, claim)
 	if err != nil {
 		cleanupTempPaths(tempPaths)
 		if writeFileTransferIdempotencyError(w, err) {
@@ -462,7 +456,7 @@ func (s FileTransferHTTPHandlers) StartDownload(w http.ResponseWriter, r *http.R
 		return
 	}
 	fileName := safeFileName(path.Base(remotePath))
-	record, created, err := runtime.Storage().CreateIdempotent(r.Context(), filetransfer.CreateRequest{
+	record, created, err := execution.createTransfer(r.Context(), runtime, filetransfer.CreateRequest{
 		RuntimeID:  request.RuntimeID,
 		Direction:  filetransfer.DirectionDownload,
 		Source:     filetransfer.SourceUI,
@@ -589,13 +583,7 @@ func (s FileTransferHTTPHandlers) createDownloadBatch(ctx context.Context, runti
 		ArchiveName: plan.archiveName,
 		Items:       items,
 	}
-	var batch filetransfer.BatchRecord
-	created := true
-	if source == filetransfer.SourceUI {
-		batch, created, err = runtime.Storage().CreateBatchIdempotent(ctx, createRequest, claim)
-	} else {
-		batch, err = runtime.Storage().CreateBatch(ctx, createRequest)
-	}
+	batch, created, err := execution.createBatch(ctx, runtime, createRequest, claim)
 	if err != nil {
 		cleanupTempPaths(tempPaths)
 		return filetransfer.BatchRecord{}, false, err
