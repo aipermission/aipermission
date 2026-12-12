@@ -186,12 +186,13 @@ func (Connector) GetActionList(context.Context, connectors.TargetView, connector
 		{
 			Name:        ActionSetString,
 			Label:       "Set string",
-			Description: "Set a string value with optional TTL.",
+			Description: "Set a string value with optional TTL. Use create_only to keep any existing key unchanged.",
 			Category:    "write",
 			Risk:        connectors.RiskWrite,
 			InputSchema: connectors.Schema{Fields: []connectors.Field{
 				{Name: "key", Label: "Key", Type: connectors.FieldString, PreserveWhitespace: true, Required: true},
 				{Name: "value", Label: "Value", Type: connectors.FieldMultiline, PreserveWhitespace: true, Required: true},
+				{Name: "create_only", Label: "Create only", Type: connectors.FieldBoolean, Description: "Fail if the key already exists (SET NX)."},
 				{Name: "ttl_seconds", Label: "TTL seconds", Type: connectors.FieldInteger, Description: "Optional positive TTL."},
 			}},
 			SensitiveInputFields: []string{"value"},
@@ -273,6 +274,10 @@ func (Connector) PrepareAction(_ context.Context, req connectors.ActionRequest) 
 		input["ttl_seconds"] = normalizeInt(input, "ttl_seconds", 0, 0, 31_536_000)
 		title = "Set " + product + " string"
 		summary = fmt.Sprintf("%q", key)
+		if input["create_only"] == true {
+			title = "Create " + product + " string"
+			summary += " only if absent"
+		}
 	case ActionExpireKey:
 		risk = connectors.RiskWrite
 		key, err := exactRedisKey(input, "key")

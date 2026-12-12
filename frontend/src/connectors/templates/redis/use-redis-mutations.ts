@@ -72,7 +72,7 @@ export function useRedisMutations(options: RedisMutationOptions) {
       onConfirm: async (isCurrent) => {
         const written = await runAction({
           actionName: "set_string",
-          input: { key, value, ttl_seconds: ttlSeconds },
+          input: { key, value, ttl_seconds: ttlSeconds, ...(!activeKey && { create_only: true }) },
           reason: `manual ${product} browser string write`,
           busy: "writing",
         });

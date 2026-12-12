@@ -249,12 +249,19 @@ func executeSetString(client *redisClient, input map[string]any) (connectors.Act
 	}
 	value := fmt.Sprint(input["value"])
 	args := []string{"SET", key, value}
+	createOnly := input["create_only"] == true
+	if createOnly {
+		args = append(args, "NX")
+	}
 	if ttl := normalizeInt(input, "ttl_seconds", 0, 0, 31_536_000); ttl > 0 {
 		args = append(args, "EX", strconv.Itoa(ttl))
 	}
 	response, err := client.DoMutation(args...)
 	if err != nil {
 		return connectors.ActionResult{}, classifyRedisMutationError("set string", err)
+	}
+	if createOnly && response.kind == respBulkString && response.null {
+		return connectors.ActionResult{}, fmt.Errorf("key already exists; no changes made")
 	}
 	if response.kind != respSimpleString || response.text != "OK" {
 		return connectors.ActionResult{}, invalidRedisMutationResponse("set string", "simple-string OK")
