@@ -319,14 +319,7 @@ func (runtime *BulkHTTPRuntime) runOne(workerContext context.Context, item BulkH
 		})
 		return
 	}
-	status := "completed"
-	if result.ExitCode != 0 {
-		status = "failed"
-	}
-	runtime.finish(Completion{
-		ID: item.RequestID, Status: status, SessionID: result.SessionID,
-		Stdout: result.Output, ExitCode: result.ExitCode,
-	})
+	runtime.finish(observedCompletion(item.RequestID, result))
 }
 
 func (runtime *BulkHTTPRuntime) finish(completion Completion) {

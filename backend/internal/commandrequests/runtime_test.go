@@ -102,7 +102,7 @@ func TestRuntimeRedactsTerminalResultsBeforePersistence(t *testing.T) {
 	}
 	if err := owner.Finish(t.Context(), Completion{
 		ID: id, Status: "error", Stdout: "\x1b[31msecret output", Stderr: "secret stderr",
-		ExitCode: 1, Error: "secret failure",
+		ExitCode: new(1), Error: "secret failure",
 	}); err != nil {
 		t.Fatal(err)
 	}

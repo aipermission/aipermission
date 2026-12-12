@@ -76,7 +76,7 @@ func TestDispatchRecoveryMatchesHistoryAndAudit(t *testing.T) {
 					}
 				}
 				if item.finished {
-					if err := store.Finish(t.Context(), projection, Completion{ID: id, Status: "completed", Stdout: "known reply"}); err != nil {
+					if err := store.Finish(t.Context(), projection, Completion{ID: id, Status: "completed", ExitCode: new(0), Stdout: "known reply"}); err != nil {
 						t.Fatal(err)
 					}
 				}
