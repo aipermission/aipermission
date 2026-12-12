@@ -23,9 +23,21 @@ import (
 const maxProtocolMessageBytes = 4 << 20
 
 type postgresSessionOptions struct {
-	timeout      time.Duration
-	onNotice     pgconn.NoticeHandler
-	bindLifetime bool
+	timeout  time.Duration
+	onNotice pgconn.NoticeHandler
+}
+
+// pgx interrupts startup, queries and detached cleanup by setting a socket
+// deadline. SSH channels can reject deadlines. A connection that cannot
+// honor a requested bound must be discarded, not reused or left blocked.
+type postgresDeadlineConn struct{ net.Conn }
+
+func (c postgresDeadlineConn) SetDeadline(deadline time.Time) error {
+	err := c.Conn.SetDeadline(deadline)
+	if err != nil && !deadline.IsZero() {
+		_ = c.Close()
+	}
+	return err
 }
 
 func connect(ctx context.Context, runtime connectors.RuntimeContext, options ...postgresSessionOptions) (*pgx.Conn, error) {
@@ -83,15 +95,15 @@ func connect(ctx context.Context, runtime connectors.RuntimeContext, options ...
 	var established atomic.Bool
 	config.Config.DialFunc = func(dialCtx context.Context, network string, address string) (net.Conn, error) {
 		conn, err := transport.DialConnectorTCP(dialCtx, dialRequest)
-		if err == nil && len(options) > 0 && options[0].bindLifetime {
-			boundContext := lifetime
-			// pgx opens a separate cancellation socket after the action ends.
-			if established.Load() {
-				boundContext = dialCtx
-			}
-			conn = connectors.BindNetworkConnectionContext(boundContext, conn)
+		if err != nil {
+			return nil, err
 		}
-		return conn, err
+		boundContext := lifetime
+		// pgx opens a separate cancellation socket after the action ends.
+		if established.Load() {
+			boundContext = dialCtx
+		}
+		return postgresDeadlineConn{connectors.BindNetworkConnectionContext(boundContext, conn)}, nil
 	}
 
 	conn, err := pgx.ConnectConfig(ctx, config)

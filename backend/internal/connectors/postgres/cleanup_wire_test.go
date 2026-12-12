@@ -4,12 +4,43 @@ import (
 	"context"
 	"errors"
 	"io"
+	"net"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/aipermission/aipermission/backend/internal/connectors"
+	"github.com/jackc/pgx/v5/pgproto3"
 )
+
+func TestConnectionCancellationInterruptsSilentTunnelStartup(t *testing.T) {
+	client, peer := net.Pipe()
+	defer client.Close()
+	defer peer.Close()
+	fixture := &cleanupWireFixture{client: noDeadlineExecutionConn{client}}
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	result := make(chan connectors.TestResult, 1)
+	go func() {
+		value, _ := New().TestConnection(ctx, cleanupFixtureRuntime(fixture))
+		result <- value
+	}()
+	if err := peer.SetReadDeadline(time.Now().Add(3 * time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pgproto3.NewBackend(peer, peer).ReceiveStartupMessage(); err != nil {
+		t.Fatal(err)
+	}
+	cancel()
+	select {
+	case value := <-result:
+		if value.Status == connectors.TestOK {
+			t.Fatal("canceled startup reported success")
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("cancellation left a reader waiting for a startup reply")
+	}
+}
 
 func TestQueryFailureBoundsSilentRollbackAndClosesSocket(t *testing.T) {
 	for _, cancelMode := range []string{"cancel", "deadline"} {
@@ -20,6 +51,9 @@ func TestQueryFailureBoundsSilentRollbackAndClosesSocket(t *testing.T) {
 func assertSilentRollbackBounded(t *testing.T, cancelMode string) {
 	t.Helper()
 	fixture := newCleanupWireFixture(t, "silent-rollback")
+	if cancelMode == "cancel" {
+		fixture.client = noDeadlineExecutionConn{fixture.client}
+	}
 	ctx, cancel := context.WithCancel(t.Context())
 	if cancelMode == "deadline" {
 		cancel()
@@ -63,7 +97,17 @@ func assertSilentRollbackBounded(t *testing.T, cancelMode string) {
 }
 
 func TestConnectionSuccessBoundsSilentClose(t *testing.T) {
+	for _, tunnel := range []bool{false, true} {
+		assertSilentClose(t, tunnel)
+	}
+}
+
+func assertSilentClose(t *testing.T, tunnel bool) {
+	t.Helper()
 	fixture := newCleanupWireFixture(t, "silent-close")
+	if tunnel {
+		fixture.client = noDeadlineExecutionConn{fixture.client}
+	}
 	result := make(chan connectors.TestResult, 1)
 	go func() {
 		value, _ := New().TestConnection(t.Context(), cleanupFixtureRuntime(fixture))

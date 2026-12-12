@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"io"
+	"net"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -16,6 +17,30 @@ type orderedCloser struct {
 	name  string
 	order *[]string
 	err   error
+}
+
+type closePacketConn struct{ net.Conn }
+
+func (conn closePacketConn) Close() error {
+	// An SSH channel close can itself block trying to write its close packet.
+	_, _ = conn.Write([]byte("close"))
+	return nil
+}
+
+func TestTunnelCloseDoesNotWaitForPeerToReadChannelClose(t *testing.T) {
+	wire, peer := net.Pipe()
+	defer peer.Close()
+	tunnel := sshTCPConn{Conn: closePacketConn{wire}, client: wire}
+	done := make(chan error, 1)
+	go func() { done <- tunnel.Close() }()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatal(err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("blocked on channel close before transport shutdown")
+	}
 }
 
 func (closer orderedCloser) Close() error {
