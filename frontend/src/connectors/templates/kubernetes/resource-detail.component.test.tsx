@@ -23,6 +23,7 @@ it.each<[KubernetesResourceKind, string]>([
     message: "placed",
     class: "nginx",
     hosts: "example.test",
+    paths: "example.test/api",
     age: "2d",
     roles: "worker",
     version: "v1",
@@ -42,6 +43,7 @@ it.each<[KubernetesResourceKind, string]>([
     />,
   );
   expect(screen.getByText(title)).toBeVisible();
+  if (tab === "ingress") expect(screen.getByText("example.test/api")).toBeVisible();
   expect(screen.getByText("Kubernetes raw data")).toBeVisible();
   expect(screen.getByText(/"apiVersion": "v1"/)).toBeVisible();
   if (tab === "nodes") expect(screen.getByText(/do not expose pod-style logs/)).toBeVisible();

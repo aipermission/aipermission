@@ -106,6 +106,7 @@ type IngressSummary struct {
 	Name      string `json:"name"`
 	Class     string `json:"class,omitempty"`
 	Hosts     string `json:"hosts,omitempty"`
+	Paths     string `json:"paths,omitempty"`
 	Age       string `json:"age,omitempty"`
 }
 
@@ -161,7 +162,7 @@ func workloadReplicaCounts(kind string, spec map[string]any, status map[string]a
 func podSummaryFromItem(item map[string]any) PodSummary {
 	metadata := mapValue(item, "metadata")
 	status := mapValue(item, "status")
-	ready, restarts := podReadyRestarts(status)
+	ready, restarts := podReadyRestarts(mapValue(item, "spec"), status)
 	return PodSummary{Namespace: stringValue(metadata, "namespace"), Name: stringValue(metadata, "name"), Phase: stringValue(status, "phase"), Ready: ready, Restarts: restarts, Node: stringValue(mapValue(item, "spec"), "nodeName"), Age: ageText(stringValue(metadata, "creationTimestamp"))}
 }
 
@@ -174,7 +175,8 @@ func serviceSummaryFromItem(item map[string]any) ServiceSummary {
 func ingressSummaryFromItem(item map[string]any) IngressSummary {
 	metadata := mapValue(item, "metadata")
 	spec := mapValue(item, "spec")
-	return IngressSummary{Namespace: stringValue(metadata, "namespace"), Name: stringValue(metadata, "name"), Class: stringValue(spec, "ingressClassName"), Hosts: ingressHosts(spec), Age: ageText(stringValue(metadata, "creationTimestamp"))}
+	hosts, paths := ingressRoutes(spec)
+	return IngressSummary{Namespace: stringValue(metadata, "namespace"), Name: stringValue(metadata, "name"), Class: stringValue(spec, "ingressClassName"), Hosts: hosts, Paths: paths, Age: ageText(stringValue(metadata, "creationTimestamp"))}
 }
 
 func nodeSummaryFromItem(item map[string]any) NodeSummary {
@@ -208,17 +210,41 @@ func firstContainerImage(item map[string]any) string {
 	return stringValue(containers[0], "image")
 }
 
-func podReadyRestarts(status map[string]any) (string, int) {
+func podReadyRestarts(spec, status map[string]any) (string, int) {
 	statuses := sliceValue(status, "containerStatuses")
+	containers := sliceValue(spec, "containers")
+	expected := make(map[string]bool, len(containers))
+	for _, container := range containers {
+		expected[stringValue(container, "name")] = true
+	}
+	total := len(containers)
+	if total == 0 {
+		total = len(statuses)
+	} else {
+		for _, init := range sliceValue(spec, "initContainers") {
+			if stringValue(init, "restartPolicy") == "Always" {
+				expected[stringValue(init, "name")] = true
+				total++
+			}
+		}
+		statuses = append(statuses, sliceValue(status, "initContainerStatuses")...)
+	}
 	ready := 0
 	restarts := 0
 	for _, container := range statuses {
+		if len(containers) > 0 {
+			name := stringValue(container, "name")
+			if !expected[name] {
+				continue
+			}
+			delete(expected, name)
+		}
 		if boolValue(container, "ready") {
 			ready++
 		}
 		restarts += intValue(container, "restartCount")
 	}
-	return fmt.Sprintf("%d/%d", ready, len(statuses)), restarts
+	return fmt.Sprintf("%d/%d", ready, total), restarts
 }
 
 func servicePorts(spec map[string]any) string {
@@ -233,14 +259,20 @@ func servicePorts(spec map[string]any) string {
 	return strings.Join(parts, ", ")
 }
 
-func ingressHosts(spec map[string]any) string {
-	var hosts []string
+func ingressRoutes(spec map[string]any) (string, string) {
+	var hosts, paths []string
 	for _, rule := range sliceValue(spec, "rules") {
-		if host := stringValue(rule, "host"); host != "" {
+		host := stringValue(rule, "host")
+		if host != "" {
 			hosts = append(hosts, host)
 		}
+		for _, route := range sliceValue(mapValue(rule, "http"), "paths") {
+			if path := stringValue(route, "path"); path != "" {
+				paths = append(paths, host+path)
+			}
+		}
 	}
-	return strings.Join(hosts, ", ")
+	return strings.Join(hosts, ", "), strings.Join(paths, ", ")
 }
 
 func nodeReady(status map[string]any) string {

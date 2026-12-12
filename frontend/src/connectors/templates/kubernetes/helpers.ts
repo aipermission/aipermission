@@ -94,6 +94,7 @@ export function resourceSearchValues(tab: KubernetesResourceKind, item: Kubernet
     item.reason,
     item.message,
     item.hosts,
+    item.paths,
     item.image,
     item.node,
   ];

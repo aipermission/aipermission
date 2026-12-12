@@ -53,6 +53,12 @@ func TestKubernetesAPIRealService(t *testing.T) {
 		if err != nil || output["count"] != 1 || !strings.Contains(string(encoded), "fixture-allowed") || strings.Contains(string(encoded), "fixture-denied") {
 			t.Fatalf("real Kubernetes %s did not preserve namespace scope: %#v / %v", action, output, err)
 		}
+		if action == kubernetes.ActionListPods {
+			pods := output["pods"].([]kubernetes.PodSummary)
+			if len(pods) != 1 || pods[0].Name != "owned-pending" || pods[0].Ready != "0/1" {
+				t.Fatalf("unexpected pending pod: %+v", pods)
+			}
+		}
 	}
 	assertKubeConditionalRestart(t, ctx, connector, runtime, observer)
 	assertKubeServerPatchWitnesses(t, ctx)

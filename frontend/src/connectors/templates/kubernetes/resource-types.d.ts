@@ -16,6 +16,7 @@ export interface KubernetesResource {
   cluster_ip?: string;
   ports?: string;
   hosts?: string;
+  paths?: string;
   class?: string;
   roles?: string;
   version?: string;
