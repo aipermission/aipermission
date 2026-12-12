@@ -100,6 +100,7 @@ export function readS3Lifecycle(value: unknown) {
         return [
           {
             id: rule.id,
+            summary_partial: rule.summary_partial !== false,
             status: text(rule.status) || "",
             prefix: text(rule.prefix) || "",
             expire_current_after_days: typeof rule.expire_current_after_days === "number" ? rule.expire_current_after_days : 0,

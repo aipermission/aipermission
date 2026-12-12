@@ -3,6 +3,18 @@ import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 import { S3LifecycleDialog } from "./lifecycle-dialog";
 
+it("does not claim a partial rule covers the entire bucket or has no expiry", async () => {
+  const onRun = vi.fn(async () => ({
+    output: { configured: true, rules: [{ id: "tagged", status: "Enabled", summary_partial: true }], raw_xml: "<Filter/>" },
+  }));
+  render(
+    <S3LifecycleDialog open bucket="test-bucket" theme="dark" inputClass="" borderClass="" mutedClass="" onClose={vi.fn()} onRun={onRun} />,
+  );
+  await screen.findByText(/Partial rule summary/);
+  expect(screen.queryByText(/Prefix: whole bucket/)).toBeNull();
+  expect(screen.queryByText(/Current: off/)).toBeNull();
+});
+
 it("requires explicit acknowledgement before replacing the complete lifecycle policy", async () => {
   const user = userEvent.setup();
   const onRun = vi.fn(async ({ actionName }: { actionName: string }) =>
