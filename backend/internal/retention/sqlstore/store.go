@@ -133,6 +133,8 @@ func purgeExpiredVaultActionIdempotency(ctx context.Context, executor sqldb.Exec
 
 // Retention emits one audited summary for the purge transaction. The normal
 // trigger remains authoritative for individual user-driven removals.
+// Deleting an expired batch above detaches its children via ON DELETE SET NULL.
+// Until then the entire item list belongs to the retained batch totals.
 func purgeFileTransfersWithoutPerRowAudit(ctx context.Context, executor sqldb.Executor, cutoff string) (int64, error) {
 	var outboxWatermark int64
 	if err := executor.QueryRowContext(ctx, `SELECT COALESCE(MAX(id), 0) FROM audit_outbox`).Scan(&outboxWatermark); err != nil {
@@ -141,6 +143,7 @@ func purgeFileTransfersWithoutPerRowAudit(ctx context.Context, executor sqldb.Ex
 	deleted, err := deleteWithCutoff(ctx, executor,
 		`DELETE FROM file_transfers
 		 WHERE completed_at IS NOT NULL
+		   AND batch_id IS NULL
 		   AND remote_staging_ref = ''
 		   AND temp_path = ''
 		   AND julianday(completed_at) < julianday('now', ?)`, cutoff)
