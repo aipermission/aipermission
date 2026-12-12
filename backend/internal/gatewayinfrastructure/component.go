@@ -329,11 +329,11 @@ func (component *WorkspaceOwner) PublishDatabase(sourcePath, targetPath string) 
 	return component.workspace.Publish(sourcePath, targetPath)
 }
 
-func (component *WorkspaceOwner) DeleteDatabase(path string) error {
+func (component *WorkspaceOwner) DeleteDatabase(path, dataPath, password string) error {
 	if component == nil || component.workspace == nil {
 		return InitializationError()
 	}
-	return component.workspace.Delete(path)
+	return component.workspace.Delete(path, dataPath, password)
 }
 
 func (component *WorkspaceOwner) LooksPlaintext(path string) bool {

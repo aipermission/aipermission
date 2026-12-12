@@ -12,7 +12,9 @@ func DefaultID(path string) string        { return databasecatalog.DefaultDataba
 func Move(currentPath, targetPath string) error {
 	return databasecatalog.MoveDatabase(currentPath, targetPath)
 }
-func Delete(path string) error { return databasecatalog.DeleteDatabase(path) }
+func Delete(path, dataPath, password string) error {
+	return databasecatalog.DeleteWorkspaceDatabase(path, dataPath, password)
+}
 func Publish(sourcePath, targetPath string) error {
 	return db.PublishFileNoReplace(sourcePath, targetPath)
 }

@@ -1041,42 +1041,53 @@ func TestServiceDeleteConfirmationFailsBeforeClosingRuntime(t *testing.T) {
 }
 
 func TestServiceDeleteCloseFailureStillPromotesRemainingRuntime(t *testing.T) {
-	root := t.TempDir()
-	defaultPath := filepath.Join(root, "aipermission.db")
-	firstDB, err := db.OpenEncrypted(defaultPath, "Password123456")
-	if err != nil {
-		t.Fatal(err)
-	}
-	secondPath := filepath.Join(root, "databases", "second.db")
-	secondDB, err := db.OpenEncrypted(secondPath, "Password123456")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer firstDB.Close()
-	defer secondDB.Close()
-	registry := NewRegistry(defaultPath, "default", func(runtime *serviceRuntime) Identity { return runtime.identity })
-	first := &serviceRuntime{identity: Identity{ID: "default", Path: defaultPath}, database: firstDB}
-	second := &serviceRuntime{identity: Identity{ID: "second", Path: secondPath}, database: secondDB}
-	registry.Activate(second)
-	registry.Activate(first)
-	var activated *serviceRuntime
-	service, err := NewService(Dependencies[*serviceRuntime]{
-		DataPath: defaultPath, Registry: registry,
-		Open: func(context.Context, string, string, string) (*serviceRuntime, error) {
-			return nil, errors.New("unused")
-		},
-		Close:       func(*serviceRuntime) error { return errors.New("close failed") },
-		Validate:    func(string, string) error { return nil },
-		OnActivated: func(runtime *serviceRuntime) { activated = runtime },
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := service.DeleteCurrent(t.Context(), "Default", "Password123456"); err == nil {
-		t.Fatal("expected close failure")
-	}
-	if active, ok := service.Active(); !ok || active != second || activated != second {
-		t.Fatalf("remaining runtime was not fully promoted: active=%#v activated=%#v", active, activated)
+	for _, step := range []string{"close", "cleanup"} {
+		t.Run(step, func(t *testing.T) {
+			root := t.TempDir()
+			defaultPath := filepath.Join(root, "aipermission.db")
+			firstDB, err := db.OpenEncrypted(defaultPath, "Password123456")
+			if err != nil {
+				t.Fatal(err)
+			}
+			secondPath := filepath.Join(root, "databases", "second.db")
+			secondDB, err := db.OpenEncrypted(secondPath, "Password123456")
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer firstDB.Close()
+			defer secondDB.Close()
+			registry := NewRegistry(defaultPath, "default", func(runtime *serviceRuntime) Identity { return runtime.identity })
+			first := &serviceRuntime{identity: Identity{ID: "default", Path: defaultPath}, database: firstDB}
+			second := &serviceRuntime{identity: Identity{ID: "second", Path: secondPath}, database: secondDB}
+			registry.Activate(second)
+			registry.Activate(first)
+			var activated *serviceRuntime
+			service, err := NewService(Dependencies[*serviceRuntime]{
+				DataPath: defaultPath, Registry: registry,
+				Open: func(context.Context, string, string, string) (*serviceRuntime, error) {
+					return nil, errors.New("unused")
+				},
+				Close: func(runtime *serviceRuntime) error {
+					if step == "close" {
+						return errors.New("close failed")
+					}
+					return runtime.database.Close()
+				},
+				Delete:      func(string, string, string) error { return errors.New("cleanup failed") },
+				Validate:    func(string, string) error { return nil },
+				OnActivated: func(runtime *serviceRuntime) { activated = runtime },
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, err = service.DeleteCurrent(t.Context(), "Default", "Password123456")
+			if id, detach := SessionInvalidationDatabase(err); !detach || id != "default" || err.Error() != step+" failed" {
+				t.Fatalf("expected %s failure to invalidate the removed runtime, got %q: %v", step, id, err)
+			}
+			if active, ok := service.Active(); !ok || active != second || activated != second {
+				t.Fatalf("remaining runtime was not fully promoted: active=%#v activated=%#v", active, activated)
+			}
+		})
 	}
 }
 
@@ -1114,7 +1125,7 @@ func TestServiceDeleteCurrentWaitsForDeferredCloseBeforeDeletingFile(t *testing.
 				return ctx.Err()
 			}
 		},
-		Delete: func(string) error {
+		Delete: func(string, string, string) error {
 			select {
 			case <-closed:
 			default:
@@ -1167,7 +1178,7 @@ func TestServiceDeleteLockedRejectsDatabaseOwnedByDeferredTeardown(t *testing.T)
 			return identity.ID == "default" && identity.Path == path
 		},
 		Validate: func(string, string) error { validated = true; return nil },
-		Delete:   func(string) error { deleted = true; return nil },
+		Delete:   func(string, string, string) error { deleted = true; return nil },
 	})
 	if err != nil {
 		t.Fatal(err)

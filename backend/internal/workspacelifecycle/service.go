@@ -48,7 +48,7 @@ type Dependencies[T Runtime] struct {
 	OnOpened            func(T)
 	Validate            func(path, password string) error
 	Move                func(currentPath, targetPath string) error
-	Delete              func(path string) error
+	Delete              func(path, dataPath, password string) error
 	ValidateNewPassword func(context.Context, T, string, string) error
 	Publish             func(sourcePath, targetPath string) error
 	GatewaySecret       func() string
@@ -69,7 +69,7 @@ type Service[T Runtime] struct {
 	onOpened            func(T)
 	validate            func(path, password string) error
 	move                func(currentPath, targetPath string) error
-	delete              func(path string) error
+	delete              func(path, dataPath, password string) error
 	validateNewPassword func(context.Context, T, string, string) error
 	publish             func(sourcePath, targetPath string) error
 	gatewaySecret       func() string
@@ -203,7 +203,7 @@ func NewService[T Runtime](dependencies Dependencies[T]) (*Service[T], error) {
 	}
 	deleteDatabase := dependencies.Delete
 	if deleteDatabase == nil {
-		deleteDatabase = databasecatalog.DeleteDatabase
+		deleteDatabase = databasecatalog.DeleteWorkspaceDatabase
 	}
 	publish := dependencies.Publish
 	if publish == nil {
@@ -570,10 +570,10 @@ func (s *Service[T]) DeleteCurrent(ctx context.Context, confirmName, currentPass
 		s.activateLocked(promoted)
 	}
 	if err := s.waitForDeferredClose(ctx, runtime, closeErr); err != nil {
-		return Transition{}, afterCredential(err)
+		return Transition{}, afterRuntimeDetached(identity.ID, err)
 	}
-	if err := s.delete(identity.Path); err != nil {
-		return Transition{}, afterCredential(err)
+	if err := s.delete(identity.Path, s.dataPath, currentPassword); err != nil {
+		return Transition{}, afterRuntimeDetached(identity.ID, err)
 	}
 	if promotedOK {
 		return s.transition("deleted", promoted, false), nil
@@ -610,7 +610,7 @@ func (s *Service[T]) DeleteLocked(databaseID, password string) (Transition, erro
 	if err := s.validate(identity.Path, password); err != nil {
 		return Transition{}, fmt.Errorf("%w: %v", ErrCredential, err)
 	}
-	if err := s.delete(identity.Path); err != nil {
+	if err := s.delete(identity.Path, s.dataPath, password); err != nil {
 		return Transition{}, afterCredential(err)
 	}
 	if s.registry.Selection().ID == identity.ID {

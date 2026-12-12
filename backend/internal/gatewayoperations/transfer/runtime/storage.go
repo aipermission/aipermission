@@ -2,8 +2,6 @@ package transferruntime
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -15,6 +13,7 @@ import (
 
 	"github.com/aipermission/aipermission/backend/internal/connectors"
 	"github.com/aipermission/aipermission/backend/internal/filetransfer"
+	"github.com/aipermission/aipermission/backend/internal/filetransfer/transferstorage"
 	connectorapi "github.com/aipermission/aipermission/backend/internal/gatewayconnectorapi"
 )
 
@@ -182,12 +181,7 @@ func (s Runner) workspaceTempRoot(runtime *Runtime) (string, error) {
 	if runtime == nil || strings.TrimSpace(runtime.storageID) == "" {
 		return "", fmt.Errorf("file transfer storage identity is unavailable")
 	}
-	digest := sha256.Sum256([]byte(runtime.storageID))
-	return filepath.Join(s.fileTransferTempRoot(), hex.EncodeToString(digest[:16])), nil
-}
-
-func (s Runner) fileTransferTempRoot() string {
-	return filepath.Join(filepath.Dir(s.dataPath), "file-transfers")
+	return transferstorage.Directory(s.dataPath, runtime.storageID), nil
 }
 
 func (s Runner) TempPathAllowed(runtime *Runtime, value string) bool {
