@@ -17,6 +17,7 @@ export function useConsoleConnections<T extends Session>({
   const connectionsRef = useRef<Record<number, WebSocket>>({});
   const expectedClosuresRef = useRef<WeakSet<WebSocket>>(new WeakSet());
   const pendingClosuresRef = useRef<WeakSet<WebSocket>>(new WeakSet());
+  const dimensions = useRef<Record<number, string>>({});
   const pendingInputRef = useRef<Record<number, PendingInput>>({});
 
   const closeExpected = useCallback((connection: WebSocket | undefined) => {
@@ -42,11 +43,13 @@ export function useConsoleConnections<T extends Session>({
     Object.values(connectionsRef.current).forEach(closeExpected);
     connectionsRef.current = {};
     pendingInputRef.current = {};
+    dimensions.current = {};
   }, [closeExpected]);
 
   const disconnectSessions = useCallback(
     (sessionIDs: number[]) => {
       for (const sessionID of sessionIDs) {
+        delete dimensions.current[sessionID];
         const connection = connectionsRef.current[sessionID];
         if (!connection) continue;
         closeExpected(connection);
@@ -75,6 +78,8 @@ export function useConsoleConnections<T extends Session>({
 
       socket.onopen = () => {
         if (connectionsRef.current[sessionID] !== socket) return;
+        const size = dimensions.current[sessionID];
+        if (size) socket.send(size);
         const pending = pendingInputRef.current[sessionID];
         if (!pending || pending.socket !== socket) return;
         delete pendingInputRef.current[sessionID];
@@ -118,6 +123,7 @@ export function useConsoleConnections<T extends Session>({
           }));
         }
         if (message.type === "exit") {
+          delete dimensions.current[sessionID];
           expectedClosuresRef.current.add(socket);
           patchSession(sessionID, (session) => ({
             transcript: limitTranscript(`${session.transcript || ""}\r\n[session closed]\r\n`),
@@ -180,10 +186,10 @@ export function useConsoleConnections<T extends Session>({
   );
 
   const resizeSession = useCallback((sessionID: number, cols: number, rows: number) => {
+    const frame = JSON.stringify({ type: "resize", cols, rows });
+    dimensions.current[sessionID] = frame;
     const socket = connectionsRef.current[sessionID];
-    if (socket?.readyState === WebSocket.OPEN) {
-      socket.send(JSON.stringify({ type: "resize", cols, rows }));
-    }
+    if (socket?.readyState === WebSocket.OPEN) socket.send(frame);
   }, []);
 
   const closeSession = useCallback(
@@ -208,6 +214,7 @@ export function useConsoleConnections<T extends Session>({
       }
       if (connection) pendingClosuresRef.current.delete(connection);
       if (connectionsRef.current[sessionID] === connection) {
+        delete dimensions.current[sessionID];
         closeExpected(connection);
         delete connectionsRef.current[sessionID];
       }

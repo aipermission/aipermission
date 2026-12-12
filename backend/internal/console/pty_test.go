@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"testing/synctest"
 	"time"
 )
 
@@ -20,7 +21,7 @@ func TestParsePositiveInt(t *testing.T) {
 }
 
 func TestConsoleIntervalLimiterWaitPreservesAcceptedInput(t *testing.T) {
-	limiter := newConsoleIntervalLimiter(20 * time.Millisecond)
+	limiter := consoleIntervalLimiter{minInterval: 20 * time.Millisecond}
 	if err := limiter.wait(t.Context()); err != nil {
 		t.Fatal(err)
 	}
@@ -39,16 +40,28 @@ func TestConsoleIntervalLimiterWaitPreservesAcceptedInput(t *testing.T) {
 	}
 }
 
-func TestConsoleIntervalLimiter(t *testing.T) {
-	limiter := newConsoleIntervalLimiter(50 * time.Millisecond)
-	if !limiter.allow() {
-		t.Fatalf("first call should be allowed")
-	}
-	if limiter.allow() {
-		t.Fatalf("second immediate call should be denied")
-	}
-	time.Sleep(60 * time.Millisecond)
-	if !limiter.allow() {
-		t.Fatalf("call after interval should be allowed")
-	}
+func TestResizeBurstDeliversLastSizeAndCancelsPendingWork(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+		sizes := make(chan ptyClientMessage, 1)
+		got := make(chan int, 4)
+		go applyResizes(ctx, sizes, func(size ptyClientMessage) { got <- size.Cols })
+		for _, cols := range []int{80, 90, 100, 110} {
+			queueResize(sizes, ptyClientMessage{Cols: cols, Rows: 24})
+			synctest.Wait()
+		}
+		if len(got) != 1 || <-got != 80 {
+			t.Fatalf("immediate: %v", got)
+		}
+		time.Sleep(ptyResizeMinInterval)
+		synctest.Wait()
+		queueResize(sizes, ptyClientMessage{Cols: 120, Rows: 24})
+		synctest.Wait()
+		cancel()
+		synctest.Wait()
+		if len(got) != 1 || <-got != 110 {
+			t.Fatalf("coalesced: %v", got)
+		}
+	})
 }

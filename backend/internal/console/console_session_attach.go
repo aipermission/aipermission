@@ -1,6 +1,7 @@
 package console
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"sync"
@@ -61,8 +62,16 @@ func (m *Manager) Attach(w http.ResponseWriter, r *http.Request, principal execu
 	defer close(stopPing)
 	go keepPTYAlive(ws, writeMu, stopPing)
 
-	inputLimiter := newConsoleIntervalLimiter(ptyInputMinInterval)
-	resizeLimiter := newConsoleIntervalLimiter(ptyResizeMinInterval)
+	inputLimiter := consoleIntervalLimiter{minInterval: ptyInputMinInterval}
+	resizeCtx, cancelResize := context.WithCancel(r.Context())
+	defer cancelResize()
+	resizes := make(chan ptyClientMessage, 1)
+	go applyResizes(resizeCtx, resizes, func(size ptyClientMessage) {
+		_ = m.authorizeOperation(resizeCtx, principal, session, OperationInput, func() error {
+			session.resize(size.Cols, size.Rows)
+			return nil
+		})
+	})
 	for {
 		_, data, err := ws.ReadMessage()
 		if err != nil {
@@ -91,13 +100,9 @@ func (m *Manager) Attach(w http.ResponseWriter, r *http.Request, principal execu
 				}
 			}
 		case "resize":
-			if !resizeLimiter.allow() {
-				continue
+			if message.Cols > 0 && message.Rows > 0 {
+				queueResize(resizes, message)
 			}
-			_ = m.authorizeOperation(r.Context(), principal, session, OperationInput, func() error {
-				session.resize(message.Cols, message.Rows)
-				return nil
-			})
 		}
 	}
 }

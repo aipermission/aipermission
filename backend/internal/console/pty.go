@@ -37,22 +37,6 @@ type consoleIntervalLimiter struct {
 	last        time.Time
 }
 
-func newConsoleIntervalLimiter(minInterval time.Duration) *consoleIntervalLimiter {
-	return &consoleIntervalLimiter{minInterval: minInterval}
-}
-
-func (l *consoleIntervalLimiter) allow() bool {
-	if l == nil || l.minInterval <= 0 {
-		return true
-	}
-	now := time.Now()
-	if !l.last.IsZero() && now.Sub(l.last) < l.minInterval {
-		return false
-	}
-	l.last = now
-	return true
-}
-
 func (l *consoleIntervalLimiter) wait(ctx context.Context) error {
 	if l == nil || l.minInterval <= 0 {
 		return nil
@@ -76,4 +60,36 @@ func parsePositiveInt(value string, fallback int) int {
 		return fallback
 	}
 	return parsed
+}
+
+// The socket reader is the sole producer. Replace a queued size instead of
+// delaying keyboard input or losing the last resize in a burst.
+func queueResize(sizes chan ptyClientMessage, size ptyClientMessage) {
+	select {
+	case <-sizes:
+	default:
+	}
+	sizes <- ptyClientMessage{Cols: size.Cols, Rows: size.Rows}
+}
+
+func applyResizes(ctx context.Context, sizes <-chan ptyClientMessage, apply func(ptyClientMessage)) {
+	limiter := consoleIntervalLimiter{minInterval: ptyResizeMinInterval}
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case size := <-sizes:
+			if limiter.wait(ctx) != nil {
+				return
+			}
+			select {
+			case size = <-sizes:
+			default:
+			}
+			if ctx.Err() != nil {
+				return
+			}
+			apply(size)
+		}
+	}
 }

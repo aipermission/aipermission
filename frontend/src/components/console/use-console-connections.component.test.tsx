@@ -82,10 +82,7 @@ describe("useConsoleConnections", () => {
 
     act(() => result.current.connections.attachSession(7));
     const socket = FakeWebSocket.instances[0];
-    act(() => {
-      socket.readyState = FakeWebSocket.CLOSED;
-      socket.onclose();
-    });
+    act(() => socket.close());
 
     expect(result.current.sessions.data[0]).toMatchObject({
       status: "error",
@@ -99,10 +96,7 @@ describe("useConsoleConnections", () => {
     act(() => result.current.connections.attachSession(7));
     const socket = FakeWebSocket.instances[0];
     act(() => socket.onmessage({ data: JSON.stringify({ type: "exit", status: "closed", data: "Remote shell exited." }) }));
-    act(() => {
-      socket.readyState = FakeWebSocket.CLOSED;
-      socket.onclose();
-    });
+    act(() => socket.close());
 
     expect(result.current.sessions.data[0]).toMatchObject({ status: "closed", error: "Remote shell exited." });
   });
@@ -141,7 +135,9 @@ describe("useConsoleConnections", () => {
     const { result } = renderHook(() => useHarness());
 
     act(() => {
+      result.current.connections.resizeSession(7, 80, 24);
       result.current.connections.sendInput(7, "echo first\n");
+      result.current.connections.resizeSession(7, 100, 40);
       result.current.connections.sendInput(7, "echo second\n");
     });
     const socket = FakeWebSocket.instances[0];
@@ -153,8 +149,9 @@ describe("useConsoleConnections", () => {
       socket.onopen();
     });
 
-    expect(socket.send).toHaveBeenNthCalledWith(1, JSON.stringify({ type: "input", data: "echo first\n" }));
-    expect(socket.send).toHaveBeenNthCalledWith(2, JSON.stringify({ type: "input", data: "echo second\n" }));
+    expect(socket.send).toHaveBeenNthCalledWith(1, JSON.stringify({ type: "resize", cols: 100, rows: 40 }));
+    expect(socket.send).toHaveBeenNthCalledWith(2, JSON.stringify({ type: "input", data: "echo first\n" }));
+    expect(socket.send).toHaveBeenNthCalledWith(3, JSON.stringify({ type: "input", data: "echo second\n" }));
   });
 
   it("bounds input queued while the console socket connects", () => {
@@ -187,12 +184,15 @@ describe("useConsoleConnections", () => {
     act(() => result.current.connections.attachSession(7));
     const first = FakeWebSocket.instances[0];
 
+    act(() => result.current.connections.resizeSession(7, 80, 24));
     act(() => result.current.connections.disconnectSessions([999, 7]));
     expect(first.readyState).toBe(FakeWebSocket.CLOSED);
 
     act(() => result.current.connections.sendInput(7, "pwd\n"));
     expect(FakeWebSocket.instances).toHaveLength(2);
     expect(FakeWebSocket.instances[1].readyState).toBe(FakeWebSocket.CONNECTING);
+    act(() => FakeWebSocket.instances[1].onopen());
+    expect(FakeWebSocket.instances[1].send).toHaveBeenCalledTimes(1);
   });
 
   it("keeps a user-closed session closed when its socket closes", async () => {
@@ -223,10 +223,7 @@ describe("useConsoleConnections", () => {
       closePromise = result.current.connections.closeSession(7);
     });
     const socket = FakeWebSocket.instances[0];
-    act(() => {
-      socket.readyState = FakeWebSocket.CLOSED;
-      socket.onclose();
-    });
+    act(() => socket.close());
     expect(result.current.sessions.data[0]).toMatchObject({ status: "connecting", error: null });
 
     await act(async () => {
@@ -274,10 +271,7 @@ describe("useConsoleConnections", () => {
       closePromise = result.current.connections.closeSession(7);
     });
     const socket = FakeWebSocket.instances[0];
-    act(() => {
-      socket.readyState = FakeWebSocket.CLOSED;
-      socket.onclose();
-    });
+    act(() => socket.close());
 
     await act(async () => {
       resolveClose({});
