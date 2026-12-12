@@ -402,6 +402,10 @@ func listServicePages[T any](ctx context.Context, client *ServiceClient, endpoin
 		if err := client.doJSON(requestCtx, http.MethodGet, pageURL, nil, true, &page); err != nil {
 			return nil, err
 		}
+		// Only an explicit array can attest to the absence of retained backups.
+		if page.Items == nil {
+			return nil, errors.New("backup service listing is missing its items array")
+		}
 		items = append(items, page.Items...)
 		if page.NextCursor == "" {
 			return items, nil
