@@ -10,8 +10,6 @@ import (
 	connectorapi "github.com/aipermission/aipermission/backend/internal/gatewayconnectorapi"
 )
 
-const maxConfigParseBytes = 256 * 1024
-
 type Management struct{}
 
 func (m Management) Routes() []connectorapi.RouteDefinition {

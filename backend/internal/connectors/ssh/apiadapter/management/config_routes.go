@@ -96,12 +96,11 @@ func (Management) parseConfig(server connectorapi.MutationRouteGateway, w http.R
 	if !decodeJSON(w, r, &input) {
 		return
 	}
-	input.Content = strings.TrimSpace(input.Content)
-	if input.Content == "" {
+	if strings.TrimSpace(input.Content) == "" {
 		writeError(w, http.StatusBadRequest, "content is required")
 		return
 	}
-	if len([]byte(input.Content)) > maxConfigParseBytes {
+	if len(input.Content) > sshconfig.MaxConfigBytes {
 		writeError(w, http.StatusBadRequest, "content is too large")
 		return
 	}

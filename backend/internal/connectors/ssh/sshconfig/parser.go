@@ -1,7 +1,6 @@
 package sshconfig
 
 import (
-	"bufio"
 	"fmt"
 	"io"
 	"os"
@@ -10,7 +9,7 @@ import (
 	"strings"
 )
 
-const maxConfigBytes = 256 * 1024
+const MaxConfigBytes = 256 * 1024
 
 type HostEntry struct {
 	Alias                  string   `json:"alias"`
@@ -38,21 +37,20 @@ func DiscoverDefault() ([]HostEntry, error) {
 	}
 	defer file.Close()
 
-	data, err := io.ReadAll(io.LimitReader(file, maxConfigBytes+1))
+	data, err := io.ReadAll(io.LimitReader(file, MaxConfigBytes+1))
 	if err != nil {
 		return nil, fmt.Errorf("read ssh config: %w", err)
 	}
-	if len(data) > maxConfigBytes {
-		return nil, fmt.Errorf("ssh config is larger than %d bytes", maxConfigBytes)
+	if len(data) > MaxConfigBytes {
+		return nil, fmt.Errorf("ssh config is larger than %d bytes", MaxConfigBytes)
 	}
 	return Parse(string(data)), nil
 }
 
 func Parse(content string) []HostEntry {
 	parser := configParser{}
-	scanner := bufio.NewScanner(strings.NewReader(content))
-	for scanner.Scan() {
-		key, value, ok := parseLine(scanner.Text())
+	for line := range strings.SplitSeq(content, "\n") {
+		key, value, ok := parseLine(line)
 		if !ok {
 			continue
 		}
@@ -191,19 +189,13 @@ func parseLine(line string) (string, string, bool) {
 	if line == "" {
 		return "", "", false
 	}
-	if before, after, ok := strings.Cut(line, "="); ok && strings.TrimSpace(before) != "" {
-		return strings.TrimSpace(before), strings.TrimSpace(after), true
-	}
-	fields := strings.Fields(line)
-	if len(fields) < 2 {
+	end := strings.IndexAny(line, "= \t")
+	if end <= 0 {
 		return "", "", false
 	}
-	key := fields[0]
-	value := strings.TrimSpace(line[len(key):])
-	if strings.HasPrefix(value, "=") {
-		value = strings.TrimSpace(strings.TrimPrefix(value, "="))
-	}
-	return key, strings.TrimSpace(value), true
+	value := strings.TrimSpace(line[end:])
+	value = strings.TrimSpace(strings.TrimPrefix(value, "="))
+	return line[:end], value, value != ""
 }
 
 func stripComment(line string) string {

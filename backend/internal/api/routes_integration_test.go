@@ -84,16 +84,16 @@ func TestManagementRoutesCoverCredentialsTokensAndConnectorTargets(t *testing.T)
 		t.Fatalf("update key failed: %d %s", keyUpdateResponse.Code, keyUpdateResponse.Body.String())
 	}
 	sshConfigResponse := performJSON(handler, http.MethodPost, "/api/connectors/ssh/config/parse", "", map[string]any{"content": `
-Host worker-from-config
+Host worker-from-config` + "\n#" + strings.Repeat("x", 70<<10) + `
   HostName 10.0.0.42
   User ubuntu
   Port 2222
-  IdentityFile ~/.ssh/id_ed25519
+  IdentityFile ~/.ssh/id=ed25519
 
 Host *
   User ignored
 `})
-	if sshConfigResponse.Code != http.StatusOK || !strings.Contains(sshConfigResponse.Body.String(), "worker-from-config") || strings.Contains(sshConfigResponse.Body.String(), `"ignored"`) {
+	if sshConfigResponse.Code != http.StatusOK || !strings.Contains(sshConfigResponse.Body.String(), "worker-from-config") || !strings.Contains(sshConfigResponse.Body.String(), "id=ed25519") || strings.Contains(sshConfigResponse.Body.String(), `"ignored"`) {
 		t.Fatalf("parse ssh config failed: %d %s", sshConfigResponse.Code, sshConfigResponse.Body.String())
 	}
 
