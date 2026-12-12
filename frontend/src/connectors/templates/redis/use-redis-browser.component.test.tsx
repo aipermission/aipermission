@@ -305,7 +305,7 @@ describe("useRedisBrowser key and mutation ownership", () => {
     await act(async () => result.current.confirmPendingAction());
 
     const write = vi.mocked(runGuardedConnectorAction).mock.calls.find(([options]) => options.actionName === "set_string")?.[0];
-    expect(write?.input).toEqual({ key: " padded key ", value: "   ", ttl_seconds: 0 });
+    expect(write?.input).toEqual({ key: " padded key ", value: "   ", ttl_seconds: 0, create_only: true });
   });
 
   it("guards TTL updates until the selected key result is current", async () => {

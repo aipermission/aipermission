@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/aipermission/aipermission/backend/internal/connectors"
@@ -46,6 +47,7 @@ func TestRedisKeyIdentityPreservedThroughPreparationAndExecution(t *testing.T) {
 		want       []string
 	}{
 		{name: "set", actionName: ActionSetString, input: map[string]any{"key": key, "value": "ready"}, response: "+OK\r\n", want: []string{"SET", key, "ready"}},
+		{name: "create", actionName: ActionSetString, input: map[string]any{"key": key, "value": "ready", "create_only": true, "ttl_seconds": 60}, response: "+OK\r\n", want: []string{"SET", key, "ready", "NX", "EX", "60"}},
 		{name: "expire", actionName: ActionExpireKey, input: map[string]any{"key": key, "ttl_seconds": 60}, response: ":1\r\n", want: []string{"EXPIRE", key, "60"}},
 		{name: "delete", actionName: ActionDeleteKeys, input: map[string]any{"keys": []any{key, "job", key}}, response: ":1\r\n", want: []string{"DEL", key, "job"}},
 	}
@@ -70,6 +72,28 @@ func TestRedisKeyIdentityPreservedThroughPreparationAndExecution(t *testing.T) {
 				t.Fatalf("execute: %v", err)
 			}
 		})
+	}
+}
+
+func TestCreateOnlyReportsConflictWithoutFallback(t *testing.T) {
+	prepared, err := (Connector{}).PrepareAction(t.Context(), connectors.ActionRequest{
+		ActionName: ActionSetString,
+		Input:      map[string]any{"key": "existing", "value": "new", "create_only": true},
+	})
+	if err != nil || !strings.Contains(prepared.Title, "Create") {
+		t.Fatalf("missing creation intent: %q %v", prepared.Title, err)
+	}
+	calls := 0
+	runtime := testRuntimeWithScript(t, func(t *testing.T, command []string) string {
+		calls++
+		if !reflect.DeepEqual(command, []string{"SET", "existing", "new", "NX"}) {
+			t.Errorf("unexpected mutation %v", command)
+		}
+		return "$-1\r\n"
+	})
+	_, err = (Connector{}).ExecuteAction(t.Context(), runtime, prepared)
+	if calls != 1 || err == nil || !strings.Contains(err.Error(), "already exists") {
+		t.Fatalf("calls=%d conflict=%v", calls, err)
 	}
 }
 

@@ -514,6 +514,7 @@
     "TestRabbitMQResourceIdentityRealService",
     "TestRabbitMQServerSearchBeyondInitialWindowRealService",
     "TestValkeyRealService",
+    "TestValkeyRealServiceConcurrentCreation",
     "TestValkeyBinaryKeyIdentityRealService",
     "TestS3RealService"
   ],

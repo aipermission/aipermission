@@ -2,6 +2,7 @@ package conformance_test
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -56,6 +57,43 @@ func TestValkeyRealService(t *testing.T) {
 			t.Fatalf("scan lost %q", key)
 		}
 		executeAction(t, connector, runtime, redisconnector.ActionDeleteKeys, map[string]any{"keys": []any{key}})
+	}
+}
+
+func TestValkeyRealServiceConcurrentCreation(t *testing.T) {
+	requireConformance(t)
+	connector, runtime := redisconnector.New(), valkeyFixtureRuntime(t)
+	key := fmt.Sprintf("aipermission:conformance:create:%d", time.Now().UnixNano())
+	type attempt struct {
+		value string
+		err   error
+	}
+	start, done := make(chan struct{}), make(chan attempt, 2)
+	for _, value := range []string{"first", "second"} {
+		go func() {
+			<-start
+			action, err := connector.PrepareAction(t.Context(), connectors.ActionRequest{
+				Target: runtime.Target, Profile: runtime.Profile, ActionName: redisconnector.ActionSetString,
+				Input: map[string]any{"key": key, "value": value, "create_only": true, "ttl_seconds": 60},
+			})
+			if err == nil {
+				_, err = connector.ExecuteAction(t.Context(), runtime, action)
+			}
+			done <- attempt{value, err}
+		}()
+	}
+	close(start)
+	winner, conflict := <-done, <-done
+	if winner.err != nil {
+		winner, conflict = conflict, winner
+	}
+	if winner.err != nil || conflict.err == nil || !strings.Contains(conflict.err.Error(), "already exists") {
+		t.Fatalf("expected one winner and one conflict: %v, %v", winner.err, conflict.err)
+	}
+	result := executeAction(t, connector, runtime, redisconnector.ActionGetKey, map[string]any{"key": key})
+	output := result.Output.(map[string]any)
+	if output["value"] != winner.value || output["ttl_ms"].(int64) <= 0 {
+		t.Fatalf("winner or expiry lost: %v", output)
 	}
 }
 

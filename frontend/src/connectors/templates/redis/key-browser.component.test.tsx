@@ -254,4 +254,5 @@ it.each(["redis", "valkey"])("creates a %s key only after nonempty validation an
   expect(screen.getByTitle("cache:new")).toBeVisible();
   expect(screen.getByRole("textbox", { name: "String value" })).toHaveValue("New value");
   expect(stored.get("cache:new")).toBe("New value");
+  expect(actionCalls().find((item) => item.action_name === "set_string")?.input).toMatchObject({ key: "cache:new", create_only: true });
 });
