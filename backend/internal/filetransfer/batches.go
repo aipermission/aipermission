@@ -8,11 +8,16 @@ import (
 )
 
 func (s *Store) ListBatches(ctx context.Context, filter BatchListFilter) ([]BatchRecord, int, error) {
+	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+	if err != nil {
+		return nil, 0, err
+	}
+	defer tx.Rollback()
 	filter = normalizeBatchListFilter(filter)
 	where, args := batchListWhere(filter)
 	countQuery := `SELECT COUNT(*) FROM file_transfer_batches b LEFT JOIN connector_runtime_surfaces rs ON rs.id = b.runtime_id LEFT JOIN connector_credential_profiles cp ON cp.id = rs.profile_id AND cp.target_id = rs.target_id AND cp.connector_kind = rs.connector_kind LEFT JOIN connector_targets ct ON ct.id = cp.target_id AND ct.connector_kind = cp.connector_kind` + where
 	var total int
-	if err := s.db.QueryRowContext(ctx, countQuery, args...).Scan(&total); err != nil {
+	if err := tx.QueryRowContext(ctx, countQuery, args...).Scan(&total); err != nil {
 		return nil, 0, fmt.Errorf("count file transfer batches: %w", err)
 	}
 
@@ -29,7 +34,7 @@ func (s *Store) ListBatches(ctx context.Context, filter BatchListFilter) ([]Batc
 		ORDER BY b.created_at DESC, b.id DESC
 		LIMIT ? OFFSET ?`
 	args = append(args, filter.Limit, filter.Offset)
-	rows, err := s.db.QueryContext(ctx, query, args...)
+	rows, err := tx.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, 0, fmt.Errorf("list file transfer batches: %w", err)
 	}
@@ -78,13 +83,13 @@ func (s *Store) ListBatches(ctx context.Context, filter BatchListFilter) ([]Batc
 	if err := rows.Close(); err != nil {
 		return nil, 0, fmt.Errorf("close file transfer batches: %w", err)
 	}
-	if err := s.loadBatchPageItems(ctx, items); err != nil {
+	if err := loadBatchPageItems(ctx, tx, items); err != nil {
 		return nil, 0, err
 	}
 	return items, total, nil
 }
 
-func (s *Store) loadBatchPageItems(ctx context.Context, batches []BatchRecord) error {
+func loadBatchPageItems(ctx context.Context, tx *sql.Tx, batches []BatchRecord) error {
 	if len(batches) == 0 {
 		return nil
 	}
@@ -94,7 +99,7 @@ func (s *Store) loadBatchPageItems(ctx context.Context, batches []BatchRecord) e
 		args[index] = batch.ID
 		indexes[batch.ID] = index
 	}
-	rows, err := s.db.QueryContext(ctx, transferSelect+
+	rows, err := tx.QueryContext(ctx, transferSelect+
 		` WHERE ft.batch_id IN (`+placeholders(len(batches))+`) ORDER BY ft.batch_id ASC, ft.queue_index ASC, ft.id ASC`, args...)
 	if err != nil {
 		return fmt.Errorf("list file transfer batch items for page: %w", err)
@@ -232,7 +237,12 @@ func (s *Store) createdBatch(ctx context.Context, batchID int64) (BatchRecord, e
 }
 
 func (s *Store) GetBatch(ctx context.Context, id int64) (BatchRecord, error) {
-	return getBatch(ctx, s.db, id)
+	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+	if err != nil {
+		return BatchRecord{}, err
+	}
+	defer tx.Rollback()
+	return getBatch(ctx, tx, id)
 }
 
 func getBatch(ctx context.Context, db transferReader, id int64) (BatchRecord, error) {
