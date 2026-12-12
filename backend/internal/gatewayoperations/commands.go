@@ -47,7 +47,7 @@ type CommandCompletion struct {
 	SessionID int64
 	Stdout    string
 	Stderr    string
-	ExitCode  int
+	ExitCode  *int
 	Error     string
 }
 

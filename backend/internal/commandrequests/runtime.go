@@ -236,16 +236,20 @@ func (r *Runtime) FinishActive(parent context.Context, requestID int64, principa
 		_ = r.Finish(cleanup, unknownCommandCompletion(requestID, handle.ID, detail))
 		return
 	}
+	cleanup, cleanupCancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cleanupCancel()
+	_ = r.Finish(cleanup, observedCompletion(requestID, result))
+}
+
+func observedCompletion(requestID int64, result console.ExecResult) Completion {
 	status := "completed"
 	if result.ExitCode != 0 {
 		status = "failed"
 	}
-	cleanup, cleanupCancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cleanupCancel()
-	_ = r.Finish(cleanup, Completion{
+	return Completion{
 		ID: requestID, Status: status, SessionID: result.SessionID,
-		Stdout: result.Output, ExitCode: result.ExitCode,
-	})
+		Stdout: result.Output, ExitCode: &result.ExitCode,
+	}
 }
 
 func (r *Runtime) persistCompletion(ctx context.Context, completion Completion) error {

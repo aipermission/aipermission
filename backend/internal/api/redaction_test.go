@@ -143,7 +143,7 @@ func TestCommandRequestErrorsAreRedactedBeforePersistence(t *testing.T) {
 		t.Fatalf("insert command request: %v", err)
 	}
 	if err := requests.Finish(ctx, gatewayoperations.CommandCompletion{
-		ID: id, Status: "error", ExitCode: 1, Error: "ssh failed password=super-secret",
+		ID: id, Status: "error", Error: "ssh failed password=super-secret",
 	}); err != nil {
 		t.Fatalf("finish command request: %v", err)
 	}

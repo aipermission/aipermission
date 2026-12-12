@@ -103,7 +103,7 @@ func TestBulkDispatchBoundaryAndLateReplies(t *testing.T) {
 				if variant == "known-success" && completion.Stdout != "known output" {
 					t.Fatal("shutdown discarded known output")
 				}
-				if variant == "known-failure" && completion.ExitCode != 17 {
+				if variant == "known-failure" && (completion.ExitCode == nil || *completion.ExitCode != 17) {
 					t.Fatal("shutdown discarded known failure")
 				}
 				if variant == "claim-failed" && sends != 0 {
@@ -113,5 +113,34 @@ func TestBulkDispatchBoundaryAndLateReplies(t *testing.T) {
 				t.Fatal("known completion was discarded during shutdown")
 			}
 		})
+	}
+}
+
+func TestOnlyObservedCommandsPersistExitCodes(t *testing.T) {
+	database, runtimeID := commandRequestFixture(t)
+	store := NewStore(database)
+	projection := &testCommandProjection{}
+	for _, completion := range []Completion{
+		{Status: "error", Error: "connection failed"},
+		{Status: "canceled"}, unknownCommandCompletion(0, 0, ""),
+		observedCompletion(0, console.ExecResult{}), observedCompletion(0, console.ExecResult{ExitCode: 17}),
+	} {
+		id, err := store.Insert(t.Context(), testCommandCodec{}, projection, PreparedInsert{
+			insert: Insert{RuntimeID: runtimeID, Source: SourceManual, Command: "test", Status: "running"},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		completion.ID = id
+		if err := store.Finish(t.Context(), projection, completion); err != nil {
+			t.Fatal(err)
+		}
+		got, err := store.Get(t.Context(), id, 0, SourceManual)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if (got.ExitCode == nil) != (completion.ExitCode == nil) || (got.ExitCode != nil && *got.ExitCode != *completion.ExitCode) {
+			t.Fatalf("exit code for %s: %+v", completion.Status, got)
+		}
 	}
 }

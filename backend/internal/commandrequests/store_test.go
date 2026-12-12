@@ -90,7 +90,7 @@ func TestStoreFinishesAndCancelsOnlyRequestedScopes(t *testing.T) {
 	sessionCanceledID := insert(22)
 	runtimeCanceledID := insert(33)
 	if err := store.Finish(t.Context(), projection, Completion{
-		ID: finishedID, Status: "completed", SessionID: 11, Stdout: "done", ExitCode: 0,
+		ID: finishedID, Status: "completed", SessionID: 11, Stdout: "done", ExitCode: new(0),
 	}); err != nil {
 		t.Fatal(err)
 	}

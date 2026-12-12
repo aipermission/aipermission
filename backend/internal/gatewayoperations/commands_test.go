@@ -123,7 +123,7 @@ func TestCommandRuntimeRoundTripsBoundaryDTOs(t *testing.T) {
 		t.Fatalf("created command = %#v", created)
 	}
 	if err := runtime.Finish(t.Context(), CommandCompletion{
-		ID: id, Status: "completed", SessionID: 7, Stdout: "boundary", ExitCode: 0,
+		ID: id, Status: "completed", SessionID: 7, Stdout: "boundary", ExitCode: new(0),
 	}); err != nil {
 		t.Fatal(err)
 	}
