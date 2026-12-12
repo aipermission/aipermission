@@ -220,7 +220,8 @@ export function useRedisBrowser({ target, approvals, session, onRefreshActivity 
     setResultMode,
     latestAction,
     canSaveString: !mutationsOwner.locked && (mutations.creatingKey ? newKey !== "" : activeStringIsEditable),
-    canUpdateTTL: !mutationsOwner.locked && activeResultIsCurrent && keyResult?.type !== "none" && state.state === "idle",
+    canUpdateTTL:
+      !mutationsOwner.locked && !mutations.stringDirty && activeResultIsCurrent && keyResult?.type !== "none" && state.state === "idle",
     mutationLocked: mutationsOwner.locked,
     canStartNewKey: state.state === "idle" || state.state === "error" || state.state === "reading",
     activeStringIsEditable,

@@ -17,6 +17,7 @@ function valueBrowser(overrides: Partial<RedisValueBrowser> = {}): RedisValueBro
     ttlDraft: "",
     setTTLDraft: vi.fn(),
     canUpdateTTL: false,
+    stringDirty: false,
     updateTTL: vi.fn(),
     canSaveString: true,
     editableString: true,

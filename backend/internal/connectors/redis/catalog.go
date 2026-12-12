@@ -195,7 +195,7 @@ func (Connector) GetActionList(context.Context, connectors.TargetView, connector
 				{Name: "key", Label: "Key", Type: connectors.FieldString, PreserveWhitespace: true, Required: true},
 				{Name: "value", Label: "Value", Type: connectors.FieldMultiline, PreserveWhitespace: true, Required: true},
 				{Name: "create_only", Label: "Create only", Type: connectors.FieldBoolean, Description: "Fail if the key already exists (SET NX)."},
-				{Name: "ttl_seconds", Label: "TTL seconds", Type: connectors.FieldInteger, Description: "Optional positive TTL."},
+				{Name: "ttl_seconds", Label: "TTL seconds", Type: connectors.FieldInteger, Bounds: &connectors.IntegerBounds{Min: 0, Max: maxTTL}, Description: "1 to 31536000 seconds; omit or use 0 for persistent."},
 			}},
 			SensitiveInputFields: []string{"value"},
 			OutputHint:           connectors.OutputHint{Format: "json", MaxBytes: 4000},
@@ -208,7 +208,7 @@ func (Connector) GetActionList(context.Context, connectors.TargetView, connector
 			Risk:        connectors.RiskWrite,
 			InputSchema: connectors.Schema{Fields: []connectors.Field{
 				{Name: "key", Label: "Key", Type: connectors.FieldString, PreserveWhitespace: true, Required: true},
-				{Name: "ttl_seconds", Label: "TTL seconds", Type: connectors.FieldInteger, Required: true, Description: "Positive seconds, or -1 to persist."},
+				{Name: "ttl_seconds", Label: "TTL seconds", Type: connectors.FieldInteger, Required: true, Description: "1 to 31536000 seconds, or -1 to persist."},
 			}},
 			OutputHint: connectors.OutputHint{Format: "json", MaxBytes: 4000},
 		},
@@ -273,7 +273,11 @@ func (Connector) PrepareAction(_ context.Context, req connectors.ActionRequest) 
 			return connectors.PreparedAction{}, fmt.Errorf("value is required")
 		}
 		input["key"] = key
-		input["ttl_seconds"] = normalizeInt(input, "ttl_seconds", 0, 0, 31_536_000)
+		ttl, err := writeTTL(input, ActionSetString)
+		if err != nil {
+			return connectors.PreparedAction{}, err
+		}
+		input["ttl_seconds"] = ttl
 		title = "Set " + product + " string"
 		summary = fmt.Sprintf("%q", key)
 		if input["create_only"] == true {
@@ -286,9 +290,9 @@ func (Connector) PrepareAction(_ context.Context, req connectors.ActionRequest) 
 		if err != nil {
 			return connectors.PreparedAction{}, err
 		}
-		ttl := normalizeInt(input, "ttl_seconds", 0, -1, 31_536_000)
-		if ttl == 0 {
-			return connectors.PreparedAction{}, fmt.Errorf("ttl_seconds is required")
+		ttl, err := writeTTL(input, ActionExpireKey)
+		if err != nil {
+			return connectors.PreparedAction{}, err
 		}
 		input["key"] = key
 		input["ttl_seconds"] = ttl

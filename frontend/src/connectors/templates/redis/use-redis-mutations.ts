@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { validateStringWrite } from "./model";
-import { uniqueRedisKeys } from "./browser-helpers";
+import { uniqueRedisKeys, valueToEditableText } from "./browser-helpers";
 import { errorMessage } from "../../../lib/errors";
 import { useRequestGuard } from "../../../lib/request-guard";
 import type { RedisConfirmState, RedisMutationOptions } from "./browser-types";
@@ -46,6 +46,17 @@ export function useRedisMutations(options: RedisMutationOptions) {
 
   useEffect(() => setConfirmDialog(emptyRedisConfirmDialog), [resetKey]);
 
+  const stringDirty = keyResult?.type === "string" && valueDraft !== valueToEditableText(keyResult);
+
+  function validatedTTL(persistent: 0 | -1) {
+    const text = ttlDraft.trim();
+    if (!text || text === String(persistent)) return persistent;
+    const seconds = Number(text);
+    if (/^\d+$/.test(text) && seconds >= 1 && seconds <= 31_536_000) return seconds;
+    setState({ state: "idle", error: "Enter 1 to 31536000 whole seconds, or leave TTL blank for persistent storage.", message: "" });
+    return null;
+  }
+
   function saveStringValue(event?: { preventDefault?: () => void }) {
     event?.preventDefault?.();
     const key = activeKey || newKey;
@@ -59,7 +70,8 @@ export function useRedisMutations(options: RedisMutationOptions) {
       setState({ state: "idle", error: validationError, message: "" });
       return;
     }
-    const ttlSeconds = Number(ttlDraft) > 0 ? Number(ttlDraft) : 0;
+    const ttlSeconds = validatedTTL(0);
+    if (ttlSeconds === null) return;
     openConfirm({
       type: "save-string",
       title: activeKey ? `Save ${product} string` : `Create ${product} string key`,
@@ -88,8 +100,9 @@ export function useRedisMutations(options: RedisMutationOptions) {
 
   function updateTTL() {
     if (!activeKey || keyResult?.key !== activeKey || keyResult.type === "none") return;
-    const ttlSeconds = ttlDraft.trim() === "" ? -1 : Number(ttlDraft);
-    const normalizedTTL = Number.isFinite(ttlSeconds) ? ttlSeconds : -1;
+    if (stringDirty) return;
+    const normalizedTTL = validatedTTL(-1);
+    if (normalizedTTL === null) return;
     openConfirm({
       type: "ttl",
       title: normalizedTTL < 0 ? `Persist ${product} key` : `Update ${product} TTL`,
@@ -108,6 +121,11 @@ export function useRedisMutations(options: RedisMutationOptions) {
         });
         if (!updated || !isCurrent()) return false;
         await loadKey(activeKey);
+        const result = updated.output;
+        if (isCurrent() && result && typeof result === "object" && "changed" in result && result.changed === false) {
+          const message = updated.display_text || "TTL unchanged.";
+          setState((current) => (current.state === "idle" && !current.error ? { ...current, message } : current));
+        }
         return isCurrent();
       },
     });
@@ -180,6 +198,7 @@ export function useRedisMutations(options: RedisMutationOptions) {
     deleteSelected,
     confirmPendingAction,
     creatingKey: !activeKey,
+    stringDirty,
     editableString: !activeKey || (keyResult?.key === activeKey && keyResult.type === "string" && keyResult.truncated !== true),
   };
 }

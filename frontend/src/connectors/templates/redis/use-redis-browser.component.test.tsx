@@ -308,6 +308,25 @@ describe("useRedisBrowser key and mutation ownership", () => {
     expect(write?.input).toEqual({ key: " padded key ", value: "   ", ttl_seconds: 0, create_only: true });
   });
 
+  it("preserves dirty text when saving TTL separately would reload the original value", async () => {
+    const { result } = renderBrowser({ active: true });
+    await waitFor(() => expect(result.current.keys).toEqual(["alpha", "beta"]));
+    await act(async () => result.current.loadKey("alpha"));
+    act(() => {
+      result.current.setTTLDraft("31536000");
+      result.current.setValueDraft("unsaved");
+    });
+    expect(result.current.canUpdateTTL).toBe(false);
+    act(() => result.current.updateTTL());
+    expect(result.current.confirmDialog.open).toBe(false);
+    expect(result.current.valueDraft).toBe("unsaved");
+    act(() => result.current.saveStringValue());
+    expect(result.current.confirmDialog.details).toContainEqual({ label: "TTL", value: "31536000s" });
+    await act(async () => result.current.confirmPendingAction());
+    const write = vi.mocked(runGuardedConnectorAction).mock.calls.find(([opts]) => opts.actionName === "set_string")?.[0];
+    expect(write?.input).toEqual({ key: "alpha", value: "unsaved", ttl_seconds: 31536000 });
+  });
+
   it("guards TTL updates until the selected key result is current", async () => {
     const { result } = renderBrowser({ active: true });
     await waitFor(() => expect(result.current.keys).toEqual(["alpha", "beta"]));
