@@ -73,6 +73,7 @@ type BulkHTTPRequest struct {
 	Reason         string  `json:"reason"`
 	Confirmation   string  `json:"confirmation"`
 	IdempotencyKey string  `json:"idempotency_key"`
+	LookupOnly     bool    `json:"lookup_only,omitempty"`
 }
 
 type BulkHTTPResponse struct {
@@ -144,6 +145,10 @@ func (h *BulkHTTPHandlers) Run(w http.ResponseWriter, r *http.Request) {
 		return
 	} else if !errors.Is(replayErr, ErrBulkIdempotencyNotFound) {
 		httptransport.WriteInternalError(w)
+		return
+	}
+	if request.LookupOnly {
+		httptransport.WriteError(w, http.StatusGone, "no stored bulk command result; inspect history and target state before starting a new command")
 		return
 	}
 

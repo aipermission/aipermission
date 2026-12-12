@@ -104,4 +104,40 @@ func TestBulkUnknownPersistsHistoryAndHTTPReplayIdentity(t *testing.T) {
 	if status != "outcome_unknown" || output != "" {
 		t.Fatalf("history lost safe outcome: status=%q output=%q", status, output)
 	}
+
+	lookup := strings.Replace(body, "{", `{"lookup_only":true,`, 1)
+	check := func(payload string, want int) {
+		t.Helper()
+		result := httptest.NewRecorder()
+		handler.Run(result, bulkRequest(payload))
+		if result.Code != want || (want == http.StatusAccepted && result.Body.String() != first.Body.String()) {
+			t.Fatalf("reconciliation: status=%d want=%d body=%s", result.Code, want, result.Body.String())
+		}
+	}
+	check(lookup, http.StatusAccepted)
+	check(strings.Replace(lookup, "echo test", "echo changed", 1), http.StatusConflict)
+	check(strings.Replace(lookup, "persisted-unknown-fixture", "never-created", 1), http.StatusGone)
+	age := func(hours int) {
+		t.Helper()
+		expiry := time.Now().UTC().Add(-time.Duration(hours) * time.Hour)
+		if _, err := database.Exec("UPDATE bulk_command_idempotency SET expires_at = ? WHERE idempotency_key = ?", expiry.Format(time.RFC3339Nano), "persisted-unknown-fixture"); err != nil {
+			t.Fatal(err)
+		}
+		if err := owner.InsertBulk(t.Context(), database, fmt.Sprintf("other-%d", hours), "other", response); err != nil {
+			t.Fatal(err)
+		}
+	}
+	age(1)
+	check(body, http.StatusGone)
+	check(lookup, http.StatusGone)
+	age(31 * 24)
+	var remaining int
+	if err := database.QueryRow("SELECT COUNT(*) FROM bulk_command_idempotency WHERE idempotency_key = 'persisted-unknown-fixture'").Scan(&remaining); err != nil || remaining != 0 {
+		t.Fatalf("expired reservation not cleared: %v %v", remaining, err)
+	}
+	check(lookup, http.StatusGone)
+	var count int
+	if err := database.QueryRow("SELECT COUNT(*) FROM command_requests").Scan(&count); err != nil || count != 1 || len(sessions.calls) != 1 {
+		t.Fatalf("lookup dispatched again: count=%d calls=%d err=%v", count, len(sessions.calls), err)
+	}
 }

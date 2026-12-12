@@ -859,9 +859,16 @@ large target selection does not fan out all SSH sessions at once. The response
 returns the command request IDs; poll `GET /api/console/command-requests/{id}`
 or use the History page for per-target output, exit code, error, and status.
 
-Replay an uncertain submission with its unchanged input and original
-`idempotency_key` to recover those request IDs without another dispatch. A
-post-dispatch observation failure is `outcome_unknown`, not an ordinary error;
+To reconcile an uncertain submission, add `"lookup_only": true` to the body
+with the original inputs and `idempotency_key`. This **never dispatches**.
+The stored response is available for 24 hours (`202`); missing or expired
+results return `410`, and different inputs for a reserved key return `409`.
+New submissions prune expired response data but reserve keys for 30 days.
+After pruning, or for keys already lost on older versions, a normal POST
+can start new work. Never use a normal POST to check an uncertain result.
+A `410` is not evidence that the command did not run.
+
+A post-dispatch observation failure is `outcome_unknown`, not an ordinary error;
 the command record retains the available session ID but withholds output that
 could not be authorized. A background timeout also remains uncertain even if
 an interrupt was sent, because interruption does not prove completion or rollback.
