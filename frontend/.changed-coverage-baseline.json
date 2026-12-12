@@ -291,6 +291,12 @@
       "functions": 100,
       "lines": 100
     },
+    "src/components/file-transfer/display-transfer-path.ts": {
+      "statements": 100,
+      "branches": 100,
+      "functions": 100,
+      "lines": 100
+    },
     "src/components/file-transfer/file-transfer-actions.ts": {
       "statements": 90.47,
       "branches": 60,

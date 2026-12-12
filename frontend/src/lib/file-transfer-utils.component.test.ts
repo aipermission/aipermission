@@ -122,7 +122,11 @@ test("uses supplied transfer path policies and handles inaccessible local storag
   expect(defaultRemoteDirectory()).toBe("/home");
   expect(normalizeRemoteDirectoryInput(" data/// ")).toBe("/data");
   expect(normalizeRemoteDirectoryInput("")).toBe("/");
-  expect(joinRemotePath("/", "/ file ")).toBe("/ file");
+  expect(joinRemotePath("/folder ", "log ")).toBe("/folder /log ");
+  expect(joinRemotePath("/", "/ file ")).toBe("/ file ");
+  const names = ["file", " file", "file "];
+  const items = names.map((name) => ({ remote_path: joinRemotePath("/srv", name) }));
+  for (const queue of [items, [...items].reverse()]) expect(mergeUploadQueue([], queue)).toEqual(queue);
   expect(fileTransferPathPolicy({}).joinRemotePath("/data/", "file")).toBe("/data/file");
   const normalize = vi.fn((value: string) => value);
   const join = vi.fn((directory: string, name: string) => `${directory}::${name}`);

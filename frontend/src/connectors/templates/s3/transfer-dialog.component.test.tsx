@@ -43,7 +43,7 @@ it("retains folder-relative identity in preview and multipart after prefix navig
   if (!fileInput) throw new Error("File input is missing");
   fireEvent.change(fileInput, { target: { files: [file] } });
   fireEvent.change(screen.getByLabelText("Remote folder"), { target: { value: "/prefix//" } });
-  expect(screen.getByText("/prefix//folder// invoice ", { normalizer: (value) => value })).toBeInTheDocument();
+  expect(screen.getByText('"/prefix//folder//\\u0020invoice\\u0020"')).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Browse" }));
   expect(vi.mocked(apiPost)).toHaveBeenCalledWith(
     "/api/file-transfers/browse",
@@ -51,7 +51,7 @@ it("retains folder-relative identity in preview and multipart after prefix navig
     { signal: expect.any(AbortSignal) },
   );
   await user.click(await screen.findByRole("button", { name: "Use this folder" }));
-  expect(screen.getByText("/next// /folder// invoice ", { normalizer: (value) => value })).toBeInTheDocument();
+  expect(screen.getByText('"/next//\\u0020/folder//\\u0020invoice\\u0020"')).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: /Start upload/ }));
   await screen.findByRole("button", { name: "Clear" });
   const form = vi.mocked(apiPostForm).mock.calls[0]?.[1];

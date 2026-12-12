@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import { Button } from "../ui/button";
+import { displayTransferPath } from "./display-transfer-path";
 import { ProgressBar } from "../ui/progress-bar";
 import { fileTransferFailureText, formatBytes, formatETA, pendingBatchItemIDs, transferProgress } from "../../lib/file-transfer-utils";
 
@@ -136,8 +137,8 @@ function QueueRow({
   canMoveUp: boolean;
   canMoveDown: boolean;
 }) {
-  const name = item.file_name || item.name || item.path || item.remote_path;
-  const source = mode === "upload" ? item.remote_path : item.path || item.remote_path;
+  const name = displayTransferPath(item.file_name || item.name || item.path || item.remote_path);
+  const source = displayTransferPath(mode === "upload" ? item.remote_path : item.path || item.remote_path);
   const progress = transferProgress(item.status ? item : null);
   const failureText = fileTransferFailureText(item);
   const canEdit = !batchMode || (canEditPausedBatch && item.status === "pending");
@@ -145,8 +146,12 @@ function QueueRow({
     <div className="grid gap-2 border-b border-stone-100 p-3 last:border-b-0">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
         <div className="min-w-0">
-          <p className="truncate text-sm font-semibold text-stone-900">{name}</p>
-          <p className="truncate font-mono text-xs text-stone-500">{source}</p>
+          <p className="truncate text-sm font-semibold text-stone-900" title={name}>
+            {name}
+          </p>
+          <p className="truncate font-mono text-xs text-stone-500" title={source}>
+            {source}
+          </p>
         </div>
         <div className="flex items-center gap-1">
           {canEdit ? (

@@ -76,6 +76,21 @@ it("uses only a ready upload directory and reloads paths from keyboard", async (
   expect(onUseDirectory).toHaveBeenCalledWith("/srv");
 });
 
+it("does not select a previously loaded folder after editing the path", () => {
+  render(
+    <RemoteBrowserDialog
+      browser={{ ...baseBrowser, purpose: "upload", path: "/new" }}
+      onClose={vi.fn()}
+      onLoad={vi.fn()}
+      onPathChange={vi.fn()}
+      onUseDirectory={vi.fn()}
+      onAddFiles={vi.fn(async () => true)}
+      recursive={false}
+    />,
+  );
+  expect(screen.getByRole("button", { name: "Use this folder" })).toBeDisabled();
+});
+
 it("disables pagination while replacing a directory", () => {
   render(
     <RemoteBrowserDialog
