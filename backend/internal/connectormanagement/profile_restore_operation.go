@@ -70,6 +70,22 @@ func claimProfileRestore(ctx context.Context, database *sql.DB, claim profileRes
 	if claim.IdempotencyKey == "" || len(claim.IdempotencyKey) > 128 {
 		return profileRestoreOperation{}, false, fmt.Errorf("idempotency_key must contain 1 to 128 characters")
 	}
+	tx, err := database.BeginTx(ctx, nil)
+	if err != nil {
+		return profileRestoreOperation{}, false, err
+	}
+	defer tx.Rollback()
+	op, created, err := insertProfileRestore(ctx, tx, claim)
+	if err != nil || !created {
+		return op, false, err
+	}
+	if err := tx.Commit(); err != nil {
+		return profileRestoreOperation{}, false, fmt.Errorf("commit profile restore claim: %w", err)
+	}
+	return op, true, nil
+}
+
+func insertProfileRestore(ctx context.Context, database *sql.Tx, claim profileRestoreClaim) (profileRestoreOperation, bool, error) {
 	now := time.Now().UTC().Format(time.RFC3339Nano)
 	result, err := database.ExecContext(ctx, `
 		INSERT INTO profile_restore_operations (
@@ -120,7 +136,11 @@ func claimProfileRestore(ctx context.Context, database *sql.DB, claim profileRes
 	return operation, rows == 1, nil
 }
 
-func getProfileRestore(ctx context.Context, database *sql.DB, key string) (profileRestoreOperation, error) {
+type profileRestoreReader interface {
+	QueryRowContext(context.Context, string, ...any) *sql.Row
+}
+
+func getProfileRestore(ctx context.Context, database profileRestoreReader, key string) (profileRestoreOperation, error) {
 	operation, err := scanProfileRestore(database.QueryRowContext(ctx, `
 		SELECT id, idempotency_key, identity_hash, status, error_code, audit_pending
 		FROM profile_restore_operations WHERE idempotency_key = ?`, strings.TrimSpace(key)))
@@ -133,7 +153,7 @@ func getProfileRestore(ctx context.Context, database *sql.DB, key string) (profi
 		WHERE idempotency_key = ? AND julianday(expires_at) > julianday('now')`, strings.TrimSpace(key)))
 }
 
-func getProfileRestoreByID(ctx context.Context, database *sql.DB, id int64) (profileRestoreOperation, error) {
+func getProfileRestoreByID(ctx context.Context, database profileRestoreReader, id int64) (profileRestoreOperation, error) {
 	return scanProfileRestore(database.QueryRowContext(ctx, `
 		SELECT id, idempotency_key, identity_hash, status, error_code, audit_pending
 		FROM profile_restore_operations WHERE id = ?`, id))

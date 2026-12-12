@@ -156,6 +156,15 @@ func (h *ProfileBackupHTTPHandler) Restore(w http.ResponseWriter, r *http.Reques
 		resolved.writeRestoreReplay(w, operation)
 		return
 	}
+	if r.Context().Err() != nil {
+		const code = "canceled_before_dispatch"
+		if err := resolved.finishRestore(r, operation.ID, filename, "canceled", code, ""); err != nil {
+			resolved.writeRestoreFinalizationFailure(w, r, operation.ID)
+			return
+		}
+		writeRestoreError(w, http.StatusRequestTimeout, operation.ID, "canceled", code, "restore canceled before execution")
+		return
+	}
 	result, err := backupRestorer.Restore(r.Context(), resolved.runtime, connectors.RestoreRequest{
 		Filename: header.Filename, Content: file, Size: header.Size,
 	})

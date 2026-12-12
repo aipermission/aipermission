@@ -271,6 +271,42 @@ func TestProfileBackupHTTPHandlerOwnsDownloadAndConfirmedRestore(t *testing.T) {
 	if exclusiveAcquires == 0 || exclusiveHeld {
 		t.Fatalf("exclusive restore gate acquires=%d held=%v", exclusiveAcquires, exclusiveHeld)
 	}
+	assertCanceledClaimReleasesProfile(t, fixture.database, mux, basePath, target.Name, connector)
+}
+
+func assertCanceledClaimReleasesProfile(t *testing.T, db *sql.DB, mux *http.ServeMux, path, name string, connector *profileBackupTestConnector) {
+	t.Helper()
+	restore := func(ctx context.Context, key string) *httptest.ResponseRecorder {
+		body, contentType := profileRestoreBodyWithKey(t, name, "test.sql", "restore payload", key)
+		req := httptest.NewRequestWithContext(ctx, http.MethodPost, path+"/restore", body)
+		req.Header.Set("Content-Type", contentType)
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+		return rec
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	conn, err := db.Conn(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = conn.Raw(func(raw any) error {
+		raw.(interface{ RegisterCommitHook(func() int) }).RegisterCommitHook(func() int { cancel(); return 0 })
+		return nil
+	})
+	conn.Close()
+	if err != nil {
+		t.Fatal(err)
+	}
+	calls := connector.restoreCalls
+	res := restore(ctx, "cancel-on-commit")
+	op, err := getProfileRestore(t.Context(), db, "cancel-on-commit")
+	if err != nil || ctx.Err() == nil || connector.restoreCalls != calls || op.Status != "canceled" {
+		t.Fatalf("claim after cancellation: %+v %v response=%s", op, err, res.Body)
+	}
+	if retry := restore(t.Context(), "new-attempt"); retry.Code != http.StatusOK || connector.restoreCalls != calls+1 {
+		t.Fatalf("retry: %d %s", retry.Code, retry.Body)
+	}
 }
 
 func assertProfileBackupAndReplayFromTombstone(
