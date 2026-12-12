@@ -11,13 +11,15 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const applicationSchema = "left(ns.nspname, 3) <> 'pg_' AND ns.nspname <> 'information_schema'"
+
 func getTables(ctx context.Context, tx pgx.Tx, schema string, includeSystem bool) (queryOutput, error) {
 	query := `
 		SELECT table_schema, table_name, table_type
 		FROM information_schema.tables
 		WHERE ($1 = '' OR table_schema = $1)`
 	if !includeSystem {
-		query += ` AND table_schema NOT IN ('pg_catalog', 'information_schema') AND table_schema NOT LIKE 'pg_toast%'`
+		query += ` AND table_schema NOT IN ('pg_catalog', 'information_schema') AND left(table_schema, 8) <> 'pg_toast'`
 	}
 	query += ` ORDER BY table_schema, table_name`
 	return queryRows(ctx, tx, query, 1000, schema)

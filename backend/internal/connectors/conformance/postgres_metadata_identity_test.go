@@ -12,13 +12,16 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-func assertPostgresExactMetadata(t *testing.T, connector connectors.Connector, runtime connectors.RuntimeContext) {
-	t.Helper()
+func TestPostgresExactMetadataRealService(t *testing.T) {
+	requireConformance(t)
+	connector := postgresconnector.New()
+	runtime := postgresConformanceRuntime(t)
 	conn := connectPostgresPolicyFixture(t)
 	defer conn.Close(context.Background())
 	base := "ap_meta_" + rand.Text()
 	schema, table, column := " "+base+" ", " table\";\n ", " column\";\n "
-	for _, name := range []string{base, schema} {
+	names := []string{base, schema, "pgdata" + base, "pgXtoast" + base}
+	for _, name := range names {
 		quoted := pgx.Identifier{name}.Sanitize()
 		if _, err := conn.Exec(t.Context(), "CREATE SCHEMA "+quoted); err != nil {
 			t.Fatal(err)
@@ -35,7 +38,17 @@ func assertPostgresExactMetadata(t *testing.T, connector connectors.Connector, r
 			t.Fatal(err)
 		}
 	}
-	for _, name := range []string{base, schema} {
+	visible := map[any]bool{}
+	for _, row := range postgresMetadataFixtureRows(t, executeAction(t, connector, runtime, postgresconnector.ActionGetSchemas, map[string]any{})) {
+		visible[row["schema"]] = true
+	}
+	if visible["pg_catalog"] || visible["information_schema"] {
+		t.Fatal("system schema listed")
+	}
+	for _, name := range names {
+		if !visible[name] {
+			t.Fatalf("missing user schema %q", name)
+		}
 		listed := executeAction(t, connector, runtime, postgresconnector.ActionGetTables, map[string]any{"schema": name})
 		rows := postgresMetadataFixtureRows(t, listed)
 		if len(rows) != 1 || rows[0]["table_schema"] != name || rows[0]["table_name"] != table {

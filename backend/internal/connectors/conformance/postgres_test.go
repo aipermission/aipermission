@@ -33,7 +33,6 @@ func TestPostgresRealService(t *testing.T) {
 		assertResultContains(t, result, "true")
 	}
 	assertPostgresBinaryResults(t, connector, runtime)
-	assertPostgresExactMetadata(t, connector, runtime)
 	assertCatalogFunctionResolutionIsolated(t, connector, runtime)
 	assertImplicitCastResolutionRejected(t, connector, runtime)
 	assertRestoreProcessBoundary(t, connector, runtime)

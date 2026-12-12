@@ -462,8 +462,8 @@ func (Connector) ExecuteAction(ctx context.Context, runtime connectors.RuntimeCo
 	case ActionGetSchemas:
 		output, err = queryRows(ctx, tx, `
 			SELECT nspname AS schema
-			FROM pg_namespace
-			WHERE nspname NOT LIKE 'pg_%' AND nspname <> 'information_schema'
+			FROM pg_namespace ns
+			WHERE `+applicationSchema+`
 			ORDER BY nspname`,
 			200,
 		)

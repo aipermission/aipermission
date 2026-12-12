@@ -109,8 +109,8 @@ func provisionRoleStatements(target connectors.TargetView, roleName string, veri
 DECLARE schema_name text;
 BEGIN
 	FOR schema_name IN
-		SELECT nspname FROM pg_namespace
-		WHERE nspname NOT LIKE 'pg_%%' AND nspname <> 'information_schema'
+		SELECT nspname FROM pg_namespace ns
+		WHERE `+applicationSchema+`
 	LOOP
 		EXECUTE format('GRANT USAGE ON SCHEMA %%I TO %%I', schema_name, %s);
 		EXECUTE format('GRANT %s ON ALL TABLES IN SCHEMA %%I TO %%I', schema_name, %s);
@@ -118,7 +118,7 @@ BEGIN
 END
 `, quoteLiteral(roleName), privileges, quoteLiteral(roleName))))
 		if preset == "read_write" {
-			statements = append(statements, provisionOwnedSequenceGrant(roleName, "ns.nspname NOT LIKE 'pg_%' AND ns.nspname <> 'information_schema'"))
+			statements = append(statements, provisionOwnedSequenceGrant(roleName, applicationSchema))
 		}
 		return statements, provisionRoleSummary(preset, database, grants), nil
 	}
