@@ -30,6 +30,8 @@ function browser(overrides: Partial<RabbitBrowser> = {}): RabbitBrowser {
     latestAction: null,
     pattern: "",
     publishLocked: false,
+    publishWarning: "",
+    unappliedVhost: false,
     queues: [],
     queueDiscovery: { appliedPattern: "", partial: false, scanLimitReached: false },
     refreshQueues: vi.fn(async () => {}),
