@@ -768,13 +768,8 @@ func TestUploadRunnerKeepsStagingWhenClaimFails(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := fixture.database.Exec(`CREATE TRIGGER reject_runner_history_projection BEFORE INSERT ON history_entries
-		BEGIN SELECT RAISE(ABORT, 'injected history projection failure'); END`); err != nil {
-		t.Fatal(err)
-	}
-
-	handlers.runner.RunUpload(context.Background(), runtime, item.ID, false, fixture.execution(t).runnerExecution())
-	assertRunnerTransferAndStaging(t, store, item.ID, staged, filetransfer.StatusPending)
+	execution := fixture.execution(t).runnerExecution()
+	assertClaimFailurePersistence(t, fixture, item.ID, staged, func() { handlers.runner.RunUpload(context.Background(), runtime, item.ID, false, execution) })
 }
 
 func TestUploadRunnerWithoutClaimDoesNotDeleteOwnedStaging(t *testing.T) {
@@ -819,13 +814,62 @@ func TestDownloadRunnerKeepsReservationWhenClaimFails(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := fixture.database.Exec(`CREATE TRIGGER reject_download_runner_history_projection BEFORE INSERT ON history_entries
+	execution := fixture.execution(t).runnerExecution()
+	assertClaimFailurePersistence(t, fixture, item.ID, reserved, func() { handlers.runner.RunDownload(context.Background(), runtime, item.ID, execution) })
+}
+
+func assertClaimFailurePersistence(t *testing.T, fixture transferTestFixture, id int64, staged string, run func()) {
+	t.Helper()
+	if _, err := fixture.database.Exec(`CREATE TRIGGER reject_claim_history BEFORE INSERT ON history_entries
 		BEGIN SELECT RAISE(ABORT, 'injected history projection failure'); END`); err != nil {
 		t.Fatal(err)
 	}
-
-	handlers.runner.RunDownload(context.Background(), runtime, item.ID, fixture.execution(t).runnerExecution())
-	assertRunnerTransferAndStaging(t, store, item.ID, reserved, filetransfer.StatusPending)
+	conn, err := fixture.database.Conn(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	retrying := make(chan struct{})
+	var writes atomic.Int32
+	err = conn.Raw(func(raw any) error {
+		raw.(interface {
+			RegisterUpdateHook(func(int, string, string, int64))
+		}).RegisterUpdateHook(func(_ int, _, table string, row int64) {
+			// First write claims the job; the second attempts to persist failure.
+			if table == "file_transfers" && row == id && writes.Add(1) == 2 {
+				close(retrying)
+			}
+		})
+		return nil
+	})
+	conn.Close()
+	if err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan struct{})
+	go func() { defer close(done); run() }()
+	select {
+	case <-retrying:
+	case <-done:
+		t.Fatal("worker exited before durable failure")
+	case <-time.After(5 * time.Second):
+		t.Fatal("no terminal write")
+	}
+	assertRunnerTransferAndStaging(t, fixture.store, id, staged, filetransfer.StatusPending)
+	if _, err := fixture.database.Exec("DROP TRIGGER reject_claim_history"); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("worker did not resume after storage recovery")
+	}
+	item, err := fixture.store.Get(t.Context(), id)
+	if err != nil || item.Status != filetransfer.StatusFailed || item.FailureKind != filetransfer.FailureKindLocalPersistence {
+		t.Fatalf("failed claim: %+v %v", item, err)
+	}
+	if _, err := os.Stat(staged); !os.IsNotExist(err) {
+		t.Fatalf("expected cleanup: %v", err)
+	}
 }
 
 func TestTempRecoveryScavengesOnlyOldUnreferencedOwnedFiles(t *testing.T) {
