@@ -4,8 +4,8 @@ package sqlstore
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/aipermission/aipermission/backend/internal/sqldb"
 )
@@ -14,18 +14,26 @@ type Store struct{}
 
 func (Store) ReadSettings(ctx context.Context, database *sql.DB, keys []string) (map[string]string, error) {
 	values := map[string]string{}
-	for _, key := range keys {
-		var value string
-		err := database.QueryRowContext(ctx, `SELECT value FROM settings WHERE key = ?`, key).Scan(&value)
-		if errors.Is(err, sql.ErrNoRows) {
-			continue
-		}
-		if err != nil {
+	if len(keys) == 0 {
+		return values, nil
+	}
+	args := make([]any, len(keys))
+	for i, key := range keys {
+		args[i] = key
+	}
+	rows, err := database.QueryContext(ctx, "SELECT key, value FROM settings WHERE key IN (?"+strings.Repeat(",?", len(keys)-1)+")", args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var key, value string
+		if err := rows.Scan(&key, &value); err != nil {
 			return nil, err
 		}
 		values[key] = value
 	}
-	return values, nil
+	return values, rows.Err()
 }
 
 func (Store) WriteSetting(ctx context.Context, executor sqldb.Executor, key, value, updatedAt string) error {
