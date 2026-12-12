@@ -111,7 +111,12 @@ func testConsoleOutputOwnership(t *testing.T, path, registration string) {
 
 func registerConsoleFrameClient(t *testing.T, session *managedConsoleSession, server *websocket.Conn) (*sync.Mutex, string, string) {
 	t.Helper()
-	writeMu, status, snapshot, err := session.addClientWithSnapshot(server)
+	slot, err := session.reserveClient()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(slot.release)
+	writeMu, status, snapshot, err := slot.addClientWithSnapshot(server)
 	if err != nil {
 		t.Fatal(err)
 	}

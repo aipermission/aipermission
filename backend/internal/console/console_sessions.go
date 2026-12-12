@@ -269,6 +269,7 @@ type managedConsoleSession struct {
 	errText          string
 	stdin            io.WriteCloser
 	runtime          *RuntimeSession
+	pendingClients   int
 	clients          map[*websocket.Conn]*sync.Mutex
 	activeExec       *consoleSessionActiveExec
 	manualInput      manualinput.Capture

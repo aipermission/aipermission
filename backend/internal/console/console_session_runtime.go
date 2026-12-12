@@ -228,11 +228,42 @@ func (s *managedConsoleSession) consumeRuntime(runtime *RuntimeSession) {
 	s.finish("closed", "")
 }
 
+// A slot is owned by the attach goroutine from pre-upgrade until disconnect.
+type clientSlot struct {
+	session *managedConsoleSession
+	socket  *websocket.Conn
+}
+
+func (s *managedConsoleSession) reserveClient() (*clientSlot, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closing {
+		return nil, ErrSessionClosing
+	}
+	if len(s.clients)+s.pendingClients >= maxConsoleClientsPerSession {
+		return nil, ErrClientLimit
+	}
+	s.pendingClients++
+	return &clientSlot{session: s}, nil
+}
+
+func (slot *clientSlot) release() {
+	s := slot.session
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if slot.socket == nil {
+		s.pendingClients--
+	} else {
+		delete(s.clients, slot.socket)
+	}
+}
+
 // addClientWithSnapshot returns with writeMu locked. The caller must send the
 // snapshot before unlocking it so later broadcasts cannot overtake it.
 // Output recipients are frozen with transcript appends to avoid replaying data
 // already included in this snapshot.
-func (s *managedConsoleSession) addClientWithSnapshot(ws *websocket.Conn) (*sync.Mutex, string, string, error) {
+func (slot *clientSlot) addClientWithSnapshot(ws *websocket.Conn) (*sync.Mutex, string, string, error) {
+	s := slot.session
 	writeMu := &sync.Mutex{}
 	writeMu.Lock()
 	s.mu.Lock()
@@ -241,10 +272,8 @@ func (s *managedConsoleSession) addClientWithSnapshot(ws *websocket.Conn) (*sync
 		writeMu.Unlock()
 		return nil, "", "", ErrSessionClosing
 	}
-	if len(s.clients) >= maxConsoleClientsPerSession {
-		writeMu.Unlock()
-		return nil, "", "", ErrClientLimit
-	}
+	s.pendingClients--
+	slot.socket = ws
 	s.clients[ws] = writeMu
 	return writeMu, s.status, s.transcript, nil
 }

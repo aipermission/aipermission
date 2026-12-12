@@ -339,7 +339,15 @@ func (h *LiveConsoleHTTPHandlers) Attach(w http.ResponseWriter, r *http.Request)
 		httptransport.WriteInternalError(w)
 		return
 	}
-	err = runtime.Sessions.Attach(w, r, principal, id, runtime.UpgradeWebSocket)
+	var responseOwned bool
+	err = runtime.Sessions.Attach(w, r, principal, id, func(w http.ResponseWriter, r *http.Request) (*websocket.Conn, error) {
+		// The upgrader writes its own HTTP errors; after success only WebSocket frames are valid.
+		responseOwned = true
+		return runtime.UpgradeWebSocket(w, r)
+	})
+	if responseOwned {
+		return
+	}
 	switch {
 	case errors.Is(err, ErrLiveConsoleNotFound):
 		httptransport.WriteError(w, http.StatusNotFound, "console session not found")

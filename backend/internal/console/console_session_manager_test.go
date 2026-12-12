@@ -1334,3 +1334,49 @@ type manualHistoryRow struct {
 	stdout         string
 	sessionID      sql.NullInt64
 }
+
+func TestConsoleAttachReservesBeforeUpgradeAndReleasesFailedHandshake(t *testing.T) {
+	manager := NewManager(nil, nil, nil)
+	principal := testExecutionPrincipal()
+	session := &managedConsoleSession{id: 1, runtimeID: 2, generation: 3, principal: principal, manager: manager, status: "connected", clients: map[*websocket.Conn]*sync.Mutex{}}
+	manager.sessions[1] = session
+	for range maxConsoleClientsPerSession - 1 {
+		lock, _, _ := registerConsoleFrameClient(t, session, &websocket.Conn{})
+		lock.Unlock()
+	}
+	upgrader := websocket.Upgrader{}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		err := manager.Attach(w, r, principal, 1, func(w http.ResponseWriter, r *http.Request) (*websocket.Conn, error) {
+			return upgrader.Upgrade(w, r, nil)
+		})
+		if errors.Is(err, ErrClientLimit) {
+			http.Error(w, "full", http.StatusConflict)
+		}
+	}))
+	defer server.Close()
+	res, err := server.Client().Get(server.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if res.StatusCode != 400 {
+		t.Fatalf("bad handshake: %v", res.StatusCode)
+	}
+	url := "ws" + strings.TrimPrefix(server.URL, "http")
+	last, _, err := websocket.DefaultDialer.Dial(url, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer last.Close()
+	if _, _, err := last.ReadMessage(); err != nil {
+		t.Fatal(err)
+	}
+	extra, response, err := websocket.DefaultDialer.Dial(url, nil)
+	if extra != nil {
+		extra.Close()
+	}
+	if err == nil || response == nil || response.StatusCode != http.StatusConflict {
+		t.Fatalf("over capacity: %v %v", response, err)
+	}
+	response.Body.Close()
+}

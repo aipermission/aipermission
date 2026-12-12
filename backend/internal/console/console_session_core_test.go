@@ -656,13 +656,10 @@ func TestConsoleSessionManagerEnforcesActiveSessionLimit(t *testing.T) {
 func TestManagedConsoleSessionEnforcesClientLimit(t *testing.T) {
 	session := &managedConsoleSession{clients: map[*websocket.Conn]*sync.Mutex{}}
 	for i := 0; i < maxConsoleClientsPerSession; i++ {
-		writeMu, _, _, err := session.addClientWithSnapshot(&websocket.Conn{})
-		if err != nil {
-			t.Fatalf("add client %d: %v", i, err)
-		}
+		writeMu, _, _ := registerConsoleFrameClient(t, session, &websocket.Conn{})
 		writeMu.Unlock()
 	}
-	if _, _, _, err := session.addClientWithSnapshot(&websocket.Conn{}); !errors.Is(err, ErrClientLimit) {
+	if _, err := session.reserveClient(); !errors.Is(err, ErrClientLimit) {
 		t.Fatalf("expected client limit error, got %v", err)
 	}
 }
@@ -672,10 +669,7 @@ func TestManagedConsoleSessionGatesBroadcastsBehindInitialSnapshot(t *testing.T)
 		status: "connected", transcript: "initial transcript",
 		clients: map[*websocket.Conn]*sync.Mutex{},
 	}
-	writeMu, status, transcript, err := session.addClientWithSnapshot(&websocket.Conn{})
-	if err != nil {
-		t.Fatal(err)
-	}
+	writeMu, status, transcript := registerConsoleFrameClient(t, session, &websocket.Conn{})
 	if status != "connected" || transcript != "initial transcript" {
 		t.Fatalf("snapshot = (%q, %q)", status, transcript)
 	}
