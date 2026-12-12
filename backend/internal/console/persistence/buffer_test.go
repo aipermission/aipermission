@@ -7,6 +7,7 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+	"unicode/utf8"
 )
 
 func TestBufferRetainsFailedPrefixAndConcurrentAppends(t *testing.T) {
@@ -230,5 +231,35 @@ func TestBufferWorkerStopsWithLifetimeAndDetachedWorkerIsSingleAttempt(t *testin
 			}
 			buffer.FinishWorker(true)
 		})
+	}
+}
+
+func TestBufferDrainPreservesRunesAtPendingLimit(t *testing.T) {
+	for _, left := range []int{1, 2, 3} {
+		var b Buffer
+		var result strings.Builder
+		drain := func() {
+			if err := b.Drain(t.Context(), func(part string) error {
+				if len(part) > MaxPendingBytes || !utf8.ValidString(part) {
+					t.Fatalf("invalid part of %d bytes", len(part))
+				}
+				result.WriteString(part)
+				return nil
+			}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		prefix := strings.Repeat("a", MaxPendingBytes-left)
+		suffix := "\U0001D11Eend"
+		if err := b.Append(t.Context(), prefix, drain); err != nil {
+			t.Fatal(err)
+		}
+		if err := b.Append(t.Context(), suffix, drain); err != nil {
+			t.Fatal(err)
+		}
+		drain()
+		if result.String() != prefix+suffix {
+			t.Fatal("transcript changed")
+		}
 	}
 }

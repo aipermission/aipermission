@@ -32,8 +32,7 @@ func (buffer *Buffer) Append(ctx context.Context, data string, requestFlush func
 			buffer.changed = make(chan struct{})
 		}
 		room := MaxPendingBytes - len(buffer.pending)
-		if room > 0 {
-			size := min(room, len(data))
+		if size := chunkSize(data, room); size > 0 {
 			buffer.pending += data[:size]
 			data = data[size:]
 			buffer.mu.Unlock()
