@@ -37,6 +37,15 @@ func (client *fixtureClient) UidFetch(set *imap.SeqSet, items []imap.FetchItem, 
 	return client.fetchErr
 }
 
+func TestLateFlagsKeepFetchedEnvelope(t *testing.T) {
+	want := &imap.Message{Uid: 9, Envelope: &imap.Envelope{Subject: "Report"}}
+	client := &fixtureClient{messages: []*imap.Message{want, {Uid: 9, Flags: []string{imap.SeenFlag}}}}
+	found, err := FetchEnvelopes(client, []uint32{9})
+	if err != nil || found[9] != want || !reflect.DeepEqual(found[9].Flags, []string{imap.SeenFlag}) {
+		t.Fatalf("late flag update: %+v / %v", found[9], err)
+	}
+}
+
 func TestEnvelopeFetchesOnlyExactReadOnlyHeaderMetadata(t *testing.T) {
 	want := &imap.Message{Uid: 9, Envelope: &imap.Envelope{Subject: "An external subject"}}
 	client := &fixtureClient{status: &imap.MailboxStatus{UidValidity: 7}, messages: []*imap.Message{nil, {Uid: 10}, want}}

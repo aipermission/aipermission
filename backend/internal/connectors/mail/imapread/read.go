@@ -1,4 +1,4 @@
-// Package imapread collects one exact UID without performing any mutation.
+// Package imapread collects requested UIDs without performing any mutation.
 package imapread
 
 import (
@@ -24,16 +24,38 @@ func FetchOne(client FetchClient, uid uint32, items []imap.FetchItem) (*imap.Mes
 	if uid == 0 {
 		return nil, fmt.Errorf("a concrete message UID is required")
 	}
+	found, err := fetch(client, []uint32{uid}, items)
+	return found[uid], err
+}
+
+func envelopeItems() []imap.FetchItem {
+	return []imap.FetchItem{imap.FetchUid, imap.FetchEnvelope, imap.FetchFlags, imap.FetchInternalDate, imap.FetchRFC822Size}
+}
+
+func FetchEnvelopes(client FetchClient, uids []uint32) (map[uint32]*imap.Message, error) {
+	return fetch(client, uids, envelopeItems())
+}
+
+func fetch(client FetchClient, uids []uint32, items []imap.FetchItem) (map[uint32]*imap.Message, error) {
 	set := new(imap.SeqSet)
-	set.AddNum(uid)
+	set.AddNum(uids...)
 	messages := make(chan *imap.Message)
 	errCh := make(chan error, 1)
 	go func() { errCh <- client.UidFetch(set, items, messages) }()
-	var found *imap.Message
+	found := make(map[uint32]*imap.Message, len(uids))
 	for message := range messages {
-		if message != nil && message.Uid == uid {
-			found = message
+		if message == nil || message.Uid == 0 || !set.Contains(message.Uid) {
+			continue
 		}
+		// An unsolicited FLAGS update can follow the requested FETCH for the same UID.
+		previous := found[message.Uid]
+		if previous != nil && message.Envelope == nil && len(message.Body) == 0 {
+			if message.Flags != nil {
+				previous.Flags = message.Flags
+			}
+			continue
+		}
+		found[message.Uid] = message
 	}
 	if err := <-errCh; err != nil {
 		return nil, err
@@ -54,7 +76,7 @@ func Envelope(client EnvelopeClient, ref reference.Ref) (*imap.Message, error) {
 	if status == nil || status.UidValidity != ref.UIDValidity {
 		return nil, connectors.ClassifyError("stale_message_reference", fmt.Errorf("message UIDVALIDITY changed"))
 	}
-	message, err := FetchOne(client, ref.UID, []imap.FetchItem{imap.FetchUid, imap.FetchEnvelope, imap.FetchFlags, imap.FetchInternalDate, imap.FetchRFC822Size})
+	message, err := FetchOne(client, ref.UID, envelopeItems())
 	if err != nil {
 		return nil, err
 	}
