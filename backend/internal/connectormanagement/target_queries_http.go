@@ -1,6 +1,8 @@
 package connectormanagement
 
 import (
+	"context"
+	"database/sql"
 	"errors"
 	"net/http"
 	"strings"
@@ -37,74 +39,98 @@ func (h *HTTPHandlers) ListTargetInventory(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	kind := strings.TrimSpace(r.URL.Query().Get("kind"))
-	store := connectortargets.NewStore(scope.Database)
-	targets, err := store.ListTargets(r.Context(), connectortargets.ListTargetsFilter{ConnectorKind: kind})
+	snapshot, err := readInventory(r.Context(), scope, kind)
 	if err != nil {
 		writeTargetError(w, err)
 		return
 	}
-	items := make([]TargetResponse, 0, len(targets))
-	for _, target := range targets {
+	// Runtime capabilities may use the workspace connection themselves.
+	items := make([]TargetResponse, 0, len(snapshot))
+	for _, entry := range snapshot {
+		target := entry.response
 		connector, exists := scope.Registry.Get(target.ConnectorKind)
 		if !exists {
 			httptransport.WriteError(w, http.StatusBadRequest, "unsupported connector kind")
 			return
 		}
-		profiles, listErr := store.ListCredentialProfiles(r.Context(), target.ID)
-		if listErr != nil {
-			writeTargetError(w, listErr)
-			return
-		}
-		summaries := make([]ProfileSummary, 0, len(profiles))
-		for _, profile := range profiles {
-			targetView := connectors.TargetView{
-				ID: target.ID, ProjectID: target.ProjectID,
-				Ref:           connectors.FormatTargetRef(target.ConnectorKind, target.ID, profile.ID),
-				ConnectorKind: target.ConnectorKind, Name: target.Name,
-				Config: target.Config, UpdatedAt: target.UpdatedAt,
+		target.Profiles = make([]ProfileSummary, 0, len(entry.profiles))
+		for _, profile := range entry.profiles {
+			summary := profile.summary
+			view := connectors.TargetView{
+				ID: target.ID, ProjectID: target.ProjectID, Ref: connectors.FormatTargetRef(target.ConnectorKind, target.ID, profile.view.ID),
+				ConnectorKind: target.ConnectorKind, Name: target.Name, Config: target.Config, UpdatedAt: target.UpdatedAt,
 			}
-			actions, actionsErr := connectors.GetActionDefinitions(
-				r.Context(), connector, targetView, connectortargets.CredentialProfileView(profile),
-			)
-			if actionsErr != nil {
+			actions, err := connectors.GetActionDefinitions(r.Context(), connector, view, profile.view)
+			if err != nil {
 				httptransport.WriteInternalError(w)
 				return
 			}
-			summary := ProfileToSummary(profile)
 			summary.Actions = actions
-			features := scope.Features(target.ConnectorKind)
+			if summary.RuntimeID > 0 {
+				summary.VaultSession = scope.SessionEnvironmentSupported(r.Context(), summary.RuntimeID)
+			}
+			target.Profiles = append(target.Profiles, summary)
+		}
+		items = append(items, target)
+	}
+	httptransport.WriteJSON(w, http.StatusOK, map[string]any{"items": items})
+}
+
+type inventoryEntry struct {
+	response TargetResponse
+	profiles []inventoryProfile
+}
+
+type inventoryProfile struct {
+	summary ProfileSummary
+	view    connectors.CredentialProfileView
+}
+
+func readInventory(ctx context.Context, scope Scope, kind string) ([]inventoryEntry, error) {
+	tx, err := scope.Database.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+	store := connectortargets.NewTxStore(tx)
+	targets, err := store.ListTargets(ctx, connectortargets.ListTargetsFilter{ConnectorKind: kind})
+	if err != nil {
+		return nil, err
+	}
+	items := make([]inventoryEntry, 0, len(targets))
+	for _, target := range targets {
+		profiles, err := store.ListCredentialProfiles(ctx, target.ID)
+		if err != nil {
+			return nil, err
+		}
+		entry := inventoryEntry{response: TargetToResponse(target, nil)}
+		features := scope.Features(target.ConnectorKind)
+		for _, profile := range profiles {
+			summary := ProfileToSummary(profile)
+			surfaceID := func(capability string) (int64, error) {
+				surface, err := store.GetRuntimeSurfaceByProfile(ctx, target.ConnectorKind, target.ID, profile.ID, capability)
+				if errors.Is(err, connectortargets.ErrRuntimeSurfaceNotFound) {
+					return 0, nil
+				}
+				return surface.ID, err
+			}
 			if features.LiveConsoleCapability != "" {
-				surface, surfaceErr := store.GetRuntimeSurfaceByProfile(
-					r.Context(), target.ConnectorKind, target.ID, profile.ID, features.LiveConsoleCapability,
-				)
-				switch {
-				case surfaceErr == nil:
-					summary.RuntimeID = surface.ID
-					summary.VaultSession = scope.SessionEnvironmentSupported(r.Context(), surface.ID)
-				case !errors.Is(surfaceErr, connectortargets.ErrRuntimeSurfaceNotFound):
-					writeTargetError(w, surfaceErr)
-					return
+				summary.RuntimeID, err = surfaceID(features.LiveConsoleCapability)
+				if err != nil {
+					return nil, err
 				}
 			}
 			if features.FileTransfer {
-				surface, surfaceErr := store.GetRuntimeSurfaceByProfile(
-					r.Context(), target.ConnectorKind, target.ID, profile.ID, connectortargets.RuntimeCapabilityFileTransfer,
-				)
-				switch {
-				case surfaceErr == nil:
-					summary.TransferRuntimeID = surface.ID
-				case !errors.Is(surfaceErr, connectortargets.ErrRuntimeSurfaceNotFound):
-					writeTargetError(w, surfaceErr)
-					return
+				summary.TransferRuntimeID, err = surfaceID(connectortargets.RuntimeCapabilityFileTransfer)
+				if err != nil {
+					return nil, err
 				}
 			}
-			summaries = append(summaries, summary)
+			entry.profiles = append(entry.profiles, inventoryProfile{summary, connectortargets.CredentialProfileView(profile)})
 		}
-		response := TargetToResponse(target, nil)
-		response.Profiles = summaries
-		items = append(items, response)
+		items = append(items, entry)
 	}
-	httptransport.WriteJSON(w, http.StatusOK, map[string]any{"items": items})
+	return items, nil
 }
 
 func (h *HTTPHandlers) GetTarget(w http.ResponseWriter, r *http.Request) {
@@ -116,18 +142,30 @@ func (h *HTTPHandlers) GetTarget(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	store := connectortargets.NewStore(scope.Database)
-	target, err := store.GetTarget(r.Context(), id)
+	item, err := readTarget(r.Context(), scope.Database, id)
 	if err != nil {
 		writeTargetError(w, err)
 		return
 	}
-	profiles, err := store.ListCredentialProfiles(r.Context(), target.ID)
+	httptransport.WriteJSON(w, http.StatusOK, item)
+}
+
+func readTarget(ctx context.Context, database *sql.DB, id int64) (TargetResponse, error) {
+	tx, err := database.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
 	if err != nil {
-		writeTargetError(w, err)
-		return
+		return TargetResponse{}, err
 	}
-	httptransport.WriteJSON(w, http.StatusOK, TargetToResponse(target, profiles))
+	defer tx.Rollback()
+	store := connectortargets.NewTxStore(tx)
+	target, err := store.GetTarget(ctx, id)
+	if err != nil {
+		return TargetResponse{}, err
+	}
+	profiles, err := store.ListCredentialProfiles(ctx, target.ID)
+	if err != nil {
+		return TargetResponse{}, err
+	}
+	return TargetToResponse(target, profiles), nil
 }
 
 func (h *HTTPHandlers) ListCredentialProfiles(w http.ResponseWriter, r *http.Request) {
