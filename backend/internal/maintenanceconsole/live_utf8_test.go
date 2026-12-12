@@ -5,6 +5,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/aipermission/aipermission/backend/internal/testkit/websocketpipe"
@@ -39,12 +40,19 @@ func verifyMaintenanceUTF8Frames(t *testing.T, input, expected string) {
 	}()
 	_ = client.SetReadDeadline(time.Now().Add(5 * time.Second))
 	var live strings.Builder
+	exited := false
 	for {
 		var frame maintenanceConsoleServerMessage
 		if err := client.ReadJSON(&frame); err != nil {
 			break
 		}
+		if frame.Type == "exit" && frame.Status == "closed" {
+			exited = true
+		}
 		if frame.Type == "output" {
+			if exited {
+				t.Fatal("output arrived after exit")
+			}
 			live.WriteString(frame.Data)
 		}
 	}
@@ -53,7 +61,39 @@ func verifyMaintenanceUTF8Frames(t *testing.T, input, expected string) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("maintenance fixture failed to close")
 	}
+	if !exited {
+		t.Fatal("no exit frame")
+	}
 	if live.String() != expected || session.transcript != live.String() {
 		t.Fatalf("UTF-8 split lost: live bytes=%d snapshot bytes=%d expected bytes=%d", live.Len(), len(session.transcript), len(expected))
 	}
+}
+
+func TestNaturalExitAllowsReaderToFinishButBoundsStalledDrain(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		for _, stall := range []bool{false, true} {
+			session := &Session{status: "connected", closed: make(chan struct{})}
+			done := make(chan struct{})
+			go func() { session.drainAfterExit(); close(done) }()
+			synctest.Wait()
+			if !session.isLive() {
+				t.Fatal("reader cut off immediately after process exit")
+			}
+			if stall {
+				time.Sleep(maintenanceConsoleProcessGracePeriod)
+			} else {
+				session.appendTranscriptAndClients("last line")
+				session.markClosed("closed", "")
+			}
+			synctest.Wait()
+			select {
+			case <-done:
+			default:
+				t.Fatal("drain did not finish")
+			}
+			if session.isLive() || (!stall && session.Snapshot().Transcript != "last line") {
+				t.Fatal("bad terminal state after natural exit")
+			}
+		}
+	})
 }

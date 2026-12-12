@@ -99,6 +99,8 @@ describe("MaintenanceConsolePanel", () => {
     expect(screen.getByText("shell failed")).toBeVisible();
 
     socket.onmessage?.({ data: JSON.stringify({ type: "exit", status: "closed" }) });
+    socket.onclose?.();
+    expect(await screen.findByRole("button", { name: "New session" })).toBeVisible();
     expect(await screen.findByText("terminal:closed")).toBeVisible();
   });
 
