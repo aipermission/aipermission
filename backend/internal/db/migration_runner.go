@@ -69,7 +69,7 @@ func rejectUnsupportedPreviewSchema(database *sql.DB) error {
 		return fmt.Errorf("read max schema migration: %w", err)
 	}
 	if maxVersion > currentSchemaVersion {
-		return fmt.Errorf("database schema version %d is newer than this gateway supports", maxVersion)
+		return fmt.Errorf("%w: database schema version %d is newer than this gateway supports", ErrUnsupportedSchema, maxVersion)
 	}
 	return nil
 }

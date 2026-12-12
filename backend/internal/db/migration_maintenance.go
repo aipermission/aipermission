@@ -35,8 +35,8 @@ func requireGloballyUniqueVaultItemNames(tx *sql.Tx) error {
 	}
 	if len(names) > 0 {
 		return fmt.Errorf(
-			"active Vault item names must be globally unique before this upgrade; rename duplicate names first: %s",
-			strings.Join(names, ", "),
+			"%w: active Vault item names must be globally unique before this upgrade; rename duplicate names first: %s",
+			ErrMigrationPrerequisite, strings.Join(names, ", "),
 		)
 	}
 	return nil
