@@ -31,19 +31,48 @@ func transferLaunchError(result transferjobs.LaunchResult) error {
 }
 
 func (s Runner) RejectTransferLaunch(runtime *Runtime, transferID int64) {
+	s.failTransferStart(runtime, transferID, filetransfer.FailureKindInterrupted)
+}
+
+func (s Runner) failTransferStart(runtime *Runtime, transferID int64, kind string) {
+	var changed bool
 	durable := s.persistFileTransferTerminal(runtime, transferID, func(ctx context.Context) (bool, error) {
-		return runtime.store.FailWithKind(ctx, transferID, "file transfer could not start", filetransfer.FailureKindInterrupted)
+		var err error
+		changed, err = runtime.store.FailWithKind(ctx, transferID, "file transfer could not start", kind)
+		return changed, err
 	})
-	if durable {
+	// An existing terminal result can own a valid download.
+	if durable && changed {
 		s.RemoveTransferTemp(runtime, transferID)
 	}
 }
 
 func (s Runner) RejectBatchLaunch(runtime *Runtime, batchID int64) {
+	s.failBatchStart(runtime, batchID, filetransfer.FailureKindInterrupted)
+}
+
+func (s Runner) failBatchStart(runtime *Runtime, batchID int64, kind string) {
+	var changed bool
 	durable := s.persistFileTransferBatchTerminal(runtime, batchID, func(ctx context.Context) (bool, error) {
-		return runtime.store.FailBatchWithKind(ctx, batchID, "file transfer batch could not start", filetransfer.FailureKindInterrupted)
+		var err error
+		changed, err = runtime.store.FailBatchWithKind(ctx, batchID, "file transfer batch could not start", kind)
+		return changed, err
 	})
-	s.cleanupBatchTempsIfDurable(runtime, batchID, durable)
+	s.cleanupBatchTempsIfDurable(runtime, batchID, durable && changed)
+}
+
+func (s Runner) claimTransfer(ctx context.Context, runtime *Runtime, id int64) bool {
+	ok, err := runtime.store.MarkRunning(ctx, id)
+	if err == nil {
+		return ok
+	}
+	log.Printf("claim file transfer failed transfer=%d error=%v", id, err)
+	if classifyFileTransferInterruption(ctx, err) == fileTransferNotInterrupted {
+		s.failTransferStart(runtime, id, filetransfer.FailureKindLocalPersistence)
+	} else if s.finishFileTransferError(runtime, id, ctx, nil, err) {
+		s.RemoveTransferTemp(runtime, id)
+	}
+	return false
 }
 
 func (s Runner) LaunchUpload(ctx context.Context, runtime *Runtime, transferID int64, overwrite bool, execution Execution) error {
@@ -64,12 +93,7 @@ func (s Runner) LaunchUpload(ctx context.Context, runtime *Runtime, transferID i
 }
 
 func (s Runner) RunUpload(ctx context.Context, runtime *Runtime, transferID int64, overwrite bool, execution Execution) {
-	ok, err := runtime.store.MarkRunning(ctx, transferID)
-	if err != nil {
-		log.Printf("mark file upload running failed transfer=%d error=%v", transferID, err)
-		return
-	}
-	if !ok {
+	if !s.claimTransfer(ctx, runtime, transferID) {
 		return
 	}
 	item, err := runtime.store.Get(ctx, transferID)
@@ -127,12 +151,7 @@ func (s Runner) LaunchDownload(ctx context.Context, runtime *Runtime, transferID
 }
 
 func (s Runner) RunDownload(ctx context.Context, runtime *Runtime, transferID int64, execution Execution) {
-	ok, err := runtime.store.MarkRunning(ctx, transferID)
-	if err != nil {
-		log.Printf("mark file download running failed transfer=%d error=%v", transferID, err)
-		return
-	}
-	if !ok {
+	if !s.claimTransfer(ctx, runtime, transferID) {
 		return
 	}
 	item, err := runtime.store.Get(ctx, transferID)
@@ -197,6 +216,11 @@ func (s Runner) runBatch(ctx context.Context, runtime *Runtime, batchID int64, o
 
 	if ok, err := runtime.store.MarkBatchRunning(ctx, batchID); err != nil {
 		log.Printf("claim file transfer batch failed batch=%d error=%v", batchID, err)
+		if classifyFileTransferInterruption(ctx, err) == fileTransferNotInterrupted {
+			s.failBatchStart(runtime, batchID, filetransfer.FailureKindLocalPersistence)
+		} else {
+			s.cleanupBatchTempsIfDurable(runtime, batchID, s.finishFileTransferBatchError(runtime, batchID, ctx, &execution, err))
+		}
 		return
 	} else if !ok {
 		return
@@ -406,15 +430,7 @@ func (s Runner) runTransferBatchItem(ctx context.Context, runtime *Runtime, tran
 	defer runtime.jobs.Files.UnregisterControl(transferID)
 	defer itemCancel()
 
-	ok, err := runtime.store.MarkRunning(itemCtx, transferID)
-	if err != nil {
-		if s.finishFileTransferError(runtime, transferID, itemCtx, &execution, err) {
-			s.RemoveTransferTemp(runtime, transferID)
-		}
-		log.Printf("mark file transfer running failed transfer=%d error=%v", transferID, err)
-		return nil
-	}
-	if !ok {
+	if !s.claimTransfer(itemCtx, runtime, transferID) {
 		return nil
 	}
 	item, err := runtime.store.Get(itemCtx, transferID)
