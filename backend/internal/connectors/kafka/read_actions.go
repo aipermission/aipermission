@@ -170,6 +170,10 @@ func executeDescribeConsumerGroup(ctx context.Context, client *kgo.Client, group
 	if err := lag.Error(); err != nil {
 		return failedResult(err), nil
 	}
+	return consumerGroupResult(lag), nil
+}
+
+func consumerGroupResult(lag kadm.DescribedGroupLag) connectors.ActionResult {
 	members := make([]map[string]any, 0, min(len(lag.Members), maxConsumerGroupMembers))
 	memberBytes := 0
 	truncated := false
@@ -200,10 +204,10 @@ func executeDescribeConsumerGroup(ctx context.Context, client *kgo.Client, group
 	partitionLag := make([]map[string]any, 0, min(len(lag.Lag), maxConsumerLagRows))
 	lagBytes := 0
 	var totalLag int64
-	lagComplete := true
+	missing := 0
 	for _, item := range lag.Lag.Sorted() {
 		if item.Err != nil {
-			lagComplete = false
+			missing++
 			if !appendBoundedRow(&partitionLag, map[string]any{
 				"topic": item.Topic, "partition": item.Partition, "error": item.Err.Error(),
 			}, &lagBytes, maxConsumerLagRows, maxMetadataOutputBytes/2) {
@@ -240,12 +244,15 @@ func executeDescribeConsumerGroup(ctx context.Context, client *kgo.Client, group
 		"member_count":  len(lag.Members),
 		"members_shown": len(members),
 		"total_lag":     strconv.FormatInt(totalLag, 10),
-		"lag_complete":  lagComplete,
+		"lag_complete":  missing == 0,
 		"members":       members,
 		"partitions":    partitionLag,
 		"truncated":     truncated,
 	}
-	return completedResult(output, fmt.Sprintf("Described consumer group %s with total lag %d.", groupName, totalLag)), nil
+	if missing > 0 {
+		return completedResult(output, fmt.Sprintf("Consumer group %s: partial lag %d; total unknown (%d unmeasured partitions).", lag.Group, totalLag, missing))
+	}
+	return completedResult(output, fmt.Sprintf("Described consumer group %s with total lag %d.", lag.Group, totalLag))
 }
 
 type readMessagesRequest struct {
