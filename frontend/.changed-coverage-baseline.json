@@ -2548,10 +2548,10 @@
       "lines": 100
     },
     "src/connectors/templates/ssh/model.ts": {
-      "statements": 66.56,
-      "branches": 55.34,
+      "statements": 72.66,
+      "branches": 57.96,
       "functions": 82,
-      "lines": 69.25
+      "lines": 74.79
     },
     "src/connectors/templates/ssh/operation-contracts.ts": {
       "statements": 100,
