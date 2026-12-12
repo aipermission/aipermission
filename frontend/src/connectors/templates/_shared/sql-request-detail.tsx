@@ -14,7 +14,9 @@ export function SQLRequestDetail({ controller, styles, theme }: SQLConsoleViewPr
   if (!selected)
     return (
       <section className={`grid h-full min-h-0 place-items-center rounded-lg border p-6 text-sm ${styles.border} ${styles.muted}`}>
-        Select a session request to inspect input and output. Completed requests remain available in History.
+        {controller.selectedID
+          ? `Request #${controller.selectedID} is not in the current list. Check History for its result.`
+          : "Select a session request to inspect input and output. Completed requests remain available in History."}
       </section>
     );
   return (
