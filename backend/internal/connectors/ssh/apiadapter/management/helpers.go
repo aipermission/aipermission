@@ -323,13 +323,13 @@ func normalizeDockerLogsTail(value int) int {
 	return value
 }
 
-func parseDockerPSOutput(output string) ([]dockerContainerState, bool) {
+func parseDockerPSOutput(output string) ([]dockerContainerState, bool, error) {
 	output = strings.TrimSpace(output)
 	if output == "" {
-		return []dockerContainerState{}, true
+		return []dockerContainerState{}, true, nil
 	}
-	if strings.Contains(output, "__AIPERMISSION_DOCKER_UNAVAILABLE__") {
-		return []dockerContainerState{}, false
+	if output == "__AIPERMISSION_DOCKER_UNAVAILABLE__" {
+		return []dockerContainerState{}, false, nil
 	}
 	containers := []dockerContainerState{}
 	for _, line := range strings.Split(output, "\n") {
@@ -338,8 +338,8 @@ func parseDockerPSOutput(output string) ([]dockerContainerState, bool) {
 			continue
 		}
 		var parsed dockerPSLine
-		if err := json.Unmarshal([]byte(line), &parsed); err != nil {
-			continue
+		if err := json.Unmarshal([]byte(line), &parsed); err != nil || strings.TrimSpace(parsed.ID) == "" {
+			return nil, true, fmt.Errorf("invalid docker ps output at record %d", len(containers)+1)
 		}
 		containers = append(containers, dockerContainerState{
 			ID:         parsed.ID,
@@ -357,7 +357,7 @@ func parseDockerPSOutput(output string) ([]dockerContainerState, bool) {
 			Networks:   parsed.Networks,
 		})
 	}
-	return containers, true
+	return containers, true, nil
 }
 
 func shellQuote(value string) string {

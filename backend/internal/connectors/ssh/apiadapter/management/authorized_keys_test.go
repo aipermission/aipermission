@@ -261,8 +261,8 @@ func TestRemoveAuthorizedKeyCommandConfirmsAbsenceWhenFileIsMissing(t *testing.T
 
 func TestParseDockerPSOutput(t *testing.T) {
 	output := `{"ID":"abc123","Image":"nginx:alpine","Command":"nginx -g daemon off;","CreatedAt":"2026-06-03 10:00:00 +0000 UTC","Names":"web","Status":"Up 2 minutes","State":"running","Ports":"0.0.0.0:8080->80/tcp","RunningFor":"2 minutes ago","Size":"1.2MB","Labels":"com.example=true","Mounts":"/data","Networks":"bridge"}`
-	containers, available := parseDockerPSOutput(output)
-	if !available {
+	containers, available, err := parseDockerPSOutput(output)
+	if err != nil || !available {
 		t.Fatalf("docker should be available")
 	}
 	if len(containers) != 1 {
@@ -272,8 +272,8 @@ func TestParseDockerPSOutput(t *testing.T) {
 		t.Fatalf("unexpected container parse: %#v", containers[0])
 	}
 
-	containers, available = parseDockerPSOutput("__AIPERMISSION_DOCKER_UNAVAILABLE__")
-	if available || len(containers) != 0 {
+	containers, available, err = parseDockerPSOutput("__AIPERMISSION_DOCKER_UNAVAILABLE__")
+	if err != nil || available || len(containers) != 0 {
 		t.Fatalf("docker unavailable marker should produce unavailable empty response")
 	}
 }
