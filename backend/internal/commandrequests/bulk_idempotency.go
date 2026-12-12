@@ -12,11 +12,12 @@ import (
 )
 
 const bulkIdempotencyTTL = 24 * time.Hour
+const bulkKeyReservation = 30 * 24 * time.Hour
 
 var (
 	ErrBulkIdempotencyNotFound = errors.New("bulk command idempotency record not found")
 	ErrBulkIdempotencyConflict = errors.New("idempotency_key was already used for a different bulk command")
-	ErrBulkIdempotencyExpired  = errors.New("the original bulk command result expired; retry with a new idempotency_key")
+	ErrBulkIdempotencyExpired  = errors.New("the original bulk command result expired; inspect history and target state before starting a new command")
 )
 
 func BulkIdentityHash(targetIDs []int64, command, reason string) (string, error) {
@@ -51,7 +52,7 @@ func (r *Runtime) LookupBulk(ctx context.Context, key, identityHash string) (Bul
 		return BulkHTTPResponse{}, ErrBulkIdempotencyConflict
 	}
 	expires, err := time.Parse(time.RFC3339Nano, expiresAt)
-	if err != nil || !expires.After(time.Now().UTC()) {
+	if err != nil || responseJSON == "" || !expires.After(time.Now().UTC()) {
 		return BulkHTTPResponse{}, ErrBulkIdempotencyExpired
 	}
 	var response BulkHTTPResponse
@@ -73,8 +74,17 @@ func (r *Runtime) InsertBulk(ctx context.Context, executor Executor, key, identi
 		return fmt.Errorf("encode bulk command replay: %w", err)
 	}
 	now := time.Now().UTC()
-	if _, err := executor.ExecContext(ctx, `DELETE FROM bulk_command_idempotency WHERE expires_at <= ?`, now.Format(time.RFC3339Nano)); err != nil {
+	// Expire response data separately from the key, so an unrelated insert
+	// cannot turn a recent expired submission into a fresh dispatch.
+	// RFC3339Nano uses variable fractions; compare only fully elapsed seconds.
+	elapsed := now.Truncate(time.Second).Add(-time.Second)
+	cutoff := elapsed.Add(bulkIdempotencyTTL - bulkKeyReservation)
+	if _, err := executor.ExecContext(ctx, `DELETE FROM bulk_command_idempotency WHERE expires_at < ?`, cutoff.Format(time.RFC3339)); err != nil {
 		return fmt.Errorf("expire bulk command idempotency records: %w", err)
+	}
+	if _, err := executor.ExecContext(ctx, `UPDATE bulk_command_idempotency SET response_json = ''
+		WHERE expires_at < ? AND response_json != ''`, elapsed.Format(time.RFC3339)); err != nil {
+		return fmt.Errorf("expire bulk command responses: %w", err)
 	}
 	result, err := executor.ExecContext(ctx, `
 		INSERT INTO bulk_command_idempotency (idempotency_key, identity_hash, response_json, created_at, expires_at)
