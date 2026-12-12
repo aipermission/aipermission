@@ -68,6 +68,7 @@ export function useS3Browser({ target, approvals, session, onRefreshActivity }: 
   useEffect(() => {
     if (selectedKey) return;
     requestGuard.invalidate("metadata");
+    setState((current) => (current.state === "reading" ? { state: "idle", error: "", message: "" } : current));
     setMetadata(null);
     setMetadataSearch("");
   }, [requestGuard, selectedKey]);
@@ -242,6 +243,7 @@ export function useS3Browser({ target, approvals, session, onRefreshActivity }: 
 
   function clearSelection() {
     requestGuard.invalidate("metadata");
+    setState((current) => (current.state === "reading" ? { state: "idle", error: "", message: "" } : current));
     setSelectedKey("");
     setMetadata(null);
     setMetadataSearch("");
