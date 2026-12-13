@@ -19,6 +19,24 @@ async function setupDoctor(t, client = "vscode", token = "SECRET") {
   return { options, config, written };
 }
 
+test("doctor checks the same HTTP timeout as the bridge without printing the configured value", async (t) => {
+  const { options, config, written } = await setupDoctor(t);
+  for (const [timeout, ok] of [
+    ["600000", true],
+    ["600001", false],
+    ["30s", false],
+    ["0", false],
+    ["CANARY", false],
+  ]) {
+    config.env.AIPERMISSION_HTTP_TIMEOUT_MS = timeout;
+    await fs.writeFile(written.path, JSON.stringify({ servers: { aipermission: { ...config, type: "stdio" } } }));
+    const result = await inspectClientSetup(options);
+    assert.equal(result.ok, ok);
+    if (!ok) assert.match(result.checks[0].message, /AIPERMISSION_HTTP_TIMEOUT_MS/);
+    assert.doesNotMatch(JSON.stringify(result), /CANARY|SECRET/);
+  }
+});
+
 for (const command of ["cmd", "cmd.exe"]) {
   test(`doctor accepts the exact documented ${command} wrapper without launching it`, async (t) => {
     const { options, config, written } = await setupDoctor(t, "vscode", "WRAPPER_CANARY_SECRET");

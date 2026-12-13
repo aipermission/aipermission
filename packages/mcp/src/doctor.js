@@ -2,6 +2,7 @@ import fs from "node:fs/promises";
 import { parse as parseTOML } from "smol-toml";
 import { parseCommandFlags } from "./cli-flags.js";
 import { adaptMCPServerConfig, resolveMCPConfigTarget, resolveSkillTarget } from "./client-registry.js";
+import { parseHTTPTimeout } from "./config.js";
 import { buildMCPServerConfig, inspectProjectConfigProtection, sanitizeName } from "./init.js";
 import { validateSkill } from "./install-skill.js";
 import { parseJSONCConfig } from "./jsonc-config.js";
@@ -139,6 +140,7 @@ function validateServer(client, server) {
     throw new Error("server has no API token");
   }
   normalizeLocalAPIURL(server.env?.AIPERMISSION_API_URL);
+  parseHTTPTimeout(server.env.AIPERMISSION_HTTP_TIMEOUT_MS);
   for (const [key, value] of Object.entries(expected)) {
     if (["command", "args", "env"].includes(key)) continue;
     if (!sameValue(server[key], value)) throw new Error(`server has an invalid ${key} field for this client`);

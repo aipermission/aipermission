@@ -193,6 +193,7 @@ async function selectProvider(title, items) {
     const cleanup = (selected) => {
       input.off("data", onData);
       input.setRawMode(false);
+      input.pause();
       output.write("\x1b[?25h");
       if (renderedLines > 0) {
         output.write(`\x1b[${renderedLines}A`);
