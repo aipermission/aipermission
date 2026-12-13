@@ -61,10 +61,10 @@ runtime-integrated connector may additionally implement a reviewed typed
 adapter, but the gateway still owns the same authorization and projection
 boundaries.
 
-SSH, Postgres, ClickHouse, Redis / Valkey, RabbitMQ, Kafka / Redpanda, S3, Docker, Kubernetes, and Mail are
+SSH, Postgres, ClickHouse, SQL Server, Redis / Valkey, RabbitMQ, Kafka / Redpanda, S3, Docker, Kubernetes, and Mail are
 built-in connectors that share the same target/profile, permission, approval,
 history, and audit model. SSH owns a live terminal and file-transfer surface;
-Postgres and ClickHouse own structured database actions; Redis / Valkey owns bounded
+Postgres, ClickHouse and SQL Server own structured database actions; Redis / Valkey owns bounded
 key-browser actions; RabbitMQ owns queue browsing and bounded message previews;
 Kafka / Redpanda owns stream metadata, lag, bounded partition reads, and its
 guarded publish/offset controls.
