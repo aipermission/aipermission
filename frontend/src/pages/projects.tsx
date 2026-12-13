@@ -1,5 +1,5 @@
 import { Edit3, FolderKanban, Plus, RefreshCcw, Trash2 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
@@ -25,6 +25,7 @@ export function ProjectsPage() {
   const [action, setAction] = useState<Action>({ state: "idle", message: "", error: null });
   const requests = useRequestGuard("projects");
 
+  const page = useRef<AbortController | null>(null);
   const totalTargets = useMemo(
     () => projects.data.reduce((total, project) => total + Number(project.target_count || 0), 0),
     [projects.data],
@@ -45,7 +46,10 @@ export function ProjectsPage() {
   }, [requests]);
 
   useEffect(() => {
+    const controller = new AbortController();
+    page.current = controller;
     void loadProjects();
+    return () => controller.abort();
   }, [loadProjects]);
 
   function openCreate() {
@@ -74,20 +78,22 @@ export function ProjectsPage() {
 
   async function saveProject(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (action.state === "saving") return;
     const draft = editor;
     const request = requests.begin("editor");
+    const signal = page.current?.signal;
     setAction({ state: "saving", message: "", error: null });
     try {
       if (draft.mode === "edit") {
-        await apiPut(`/api/projects/${draft.project.id}`, { name: draft.name }, { signal: request.signal });
+        await apiPut(`/api/projects/${draft.project.id}`, { name: draft.name }, { signal });
       } else {
-        await apiPost("/api/projects", { name: draft.name }, { signal: request.signal });
+        await apiPost("/api/projects", { name: draft.name }, { signal });
       }
       if (request.isCurrent()) {
         setEditor(emptyEditor);
         setAction({ state: "ready", message: draft.mode === "edit" ? "Project renamed." : "Project created.", error: null });
       }
-      await loadProjects();
+      if (!signal?.aborted) await loadProjects();
     } catch (error) {
       if (request.isCurrent()) setAction({ state: "error", message: "", error: errorMessage(error, "Could not save the project.") });
     } finally {
@@ -99,14 +105,15 @@ export function ProjectsPage() {
     if (!remove.project) return;
     const project = remove.project;
     const request = requests.begin("archive");
+    const signal = page.current?.signal;
     setAction({ state: "deleting", message: "", error: null });
     try {
-      await apiDelete(`/api/projects/${project.id}`, { signal: request.signal });
+      await apiDelete(`/api/projects/${project.id}`, { signal });
       if (request.isCurrent()) {
         setRemove({ open: false, project: null });
         setAction({ state: "ready", message: "Project archived.", error: null });
       }
-      await loadProjects();
+      if (!signal?.aborted) await loadProjects();
     } catch (error) {
       if (request.isCurrent()) setAction({ state: "error", message: "", error: errorMessage(error, "Could not archive the project.") });
     } finally {
@@ -214,6 +221,7 @@ export function ProjectsPage() {
           <Field>
             Project name
             <Input
+              disabled={action.state === "saving"}
               value={editor.name}
               maxLength={80}
               onChange={(event) => {
