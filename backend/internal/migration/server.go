@@ -257,7 +257,8 @@ var pageTemplate = template.Must(template.New("migration").Parse(`<!doctype html
       <button id="submit" type="submit">Migrate database</button>
     </div>
   </form>
-  <pre id="output">Loading migration status...</pre>
+  <p role="status" id="catalog">Loading migration status...</p>
+  <pre id="output" aria-live="polite"></pre>
 </main>
 <script nonce="{{.CSPNonce}}">
 const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
@@ -273,7 +274,16 @@ function showToast(message) {
   toastTimer = window.setTimeout(() => toast.classList.remove("visible"), 2600);
 }
 async function loadStatus() {
+  const catalog = document.getElementById("catalog");
+  try {
+    await refreshCatalog(catalog);
+  } catch {
+    catalog.textContent = "Could not refresh migration status. Reload the page to refresh the database list.";
+  }
+}
+async function refreshCatalog(catalog) {
   const response = await fetch("/api/status");
+  if (!response.ok) throw new Error("Status unavailable");
   const data = await response.json();
   const migrations = document.getElementById("migration_id");
   migrations.innerHTML = "";
@@ -291,7 +301,7 @@ async function loadStatus() {
     option.textContent = item.name + " (" + item.id + ")";
     dbs.appendChild(option);
   }
-  output.textContent = data.databases?.length ? "Ready. Choose a source database and create a new 0.2 database." : "No source databases found.";
+  catalog.textContent = data.databases?.length ? "Ready. Choose a source database and create a new 0.2 database." : "No source databases found.";
 }
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -328,7 +338,7 @@ form.addEventListener("submit", async (event) => {
     submit.disabled = false;
   }
 });
-loadStatus().catch((error) => { output.textContent = String(error); });
+loadStatus();
 </script>
 </body>
 </html>`))
