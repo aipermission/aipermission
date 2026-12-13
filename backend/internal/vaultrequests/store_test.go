@@ -16,6 +16,7 @@ import (
 )
 
 type storeTestScenario struct {
+	path      string
 	database  *sql.DB
 	ctx       context.Context
 	projectID int64
@@ -34,7 +35,8 @@ func TestStoreUsesTokenScopedIdempotencyAndStrictTransitions(t *testing.T) {
 
 func newStoreTestScenario(t *testing.T) storeTestScenario {
 	t.Helper()
-	database, err := dbpkg.OpenEncrypted(filepath.Join(t.TempDir(), "requests.db"), "test-password")
+	path := filepath.Join(t.TempDir(), "requests.db")
+	database, err := dbpkg.OpenEncrypted(path, "test-password")
 	if err != nil {
 		t.Fatalf("open database: %v", err)
 	}
@@ -49,7 +51,7 @@ func newStoreTestScenario(t *testing.T) storeTestScenario {
 		t.Fatalf("token: %v", err)
 	}
 	return storeTestScenario{
-		database: database, ctx: ctx, projectID: project.ID, tokenID: token.ID, store: NewStore(database),
+		path: path, database: database, ctx: ctx, projectID: project.ID, tokenID: token.ID, store: NewStore(database),
 	}
 }
 
@@ -81,7 +83,8 @@ func assertIdempotencyAndBasicTransitions(t *testing.T, scenario storeTestScenar
 	if _, _, err := store.Create(ctx, conflicting); err != ErrIdempotencyConflict {
 		t.Fatalf("conflicting idempotency key = %v", err)
 	}
-	if _, err := store.Claim(ctx, first.ID); err != nil {
+	claimed, err := store.Claim(ctx, first.ID)
+	if err != nil {
 		t.Fatalf("claim: %v", err)
 	}
 	if _, err := store.Claim(ctx, first.ID); err != ErrNotPending {
@@ -91,6 +94,7 @@ func assertIdempotencyAndBasicTransitions(t *testing.T, scenario storeTestScenar
 	if err != nil || completed.Status != StatusCompleted {
 		t.Fatalf("complete = %#v %v", completed, err)
 	}
+	assertHistoryStart(t, scenario.database, first.ID, claimed.UpdatedAt)
 
 	running, created, err := store.Create(ctx, CreateInput{
 		TokenID: scenario.tokenID, ProjectID: scenario.projectID, ActionName: ActionGenerateItem,
@@ -106,6 +110,51 @@ func assertIdempotencyAndBasicTransitions(t *testing.T, scenario storeTestScenar
 	completedRunning, err := store.Complete(ctx, running.ID, StatusCompleted, map[string]any{"ok": true}, "", "")
 	if err != nil || completedRunning.Status != StatusCompleted {
 		t.Fatalf("complete running request = %#v err=%v", completedRunning, err)
+	}
+	assertHistoryStart(t, scenario.database, running.ID, running.CreatedAt)
+}
+
+func assertHistoryStart(t *testing.T, db *sql.DB, id int64, want string) {
+	t.Helper()
+	var got sql.NullString
+	if err := db.QueryRow("SELECT started_at FROM history_entries WHERE source_ref_type='vault_action_request' AND source_ref_id=?", id).Scan(&got); err != nil || got.String != want || got.Valid != (want != "") {
+		t.Fatalf("history start %d: %+v want %q, err=%v", id, got, want, err)
+	}
+}
+
+func TestVaultStartSurvivesHistoryRebuild(t *testing.T) {
+	s := newStoreTestScenario(t)
+	assertIdempotencyAndBasicTransitions(t, s)
+	assertDeclineAndSingleStaleTransitions(t, s)
+	type expected struct {
+		id    int64
+		start string
+	}
+	var entries []expected
+	for _, key := range []string{"same-request", "always-request", "decline-request"} {
+		item, err := s.store.GetByIdempotencyKey(t.Context(), s.tokenID, key)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var start sql.NullString
+		if err := s.database.QueryRow("SELECT started_at FROM vault_action_requests WHERE id=?", item.ID).Scan(&start); err != nil {
+			t.Fatal(err)
+		}
+		entries = append(entries, expected{item.ID, start.String})
+	}
+	if _, err := s.database.Exec("DELETE FROM history_entries WHERE source_ref_type='vault_action_request'"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.database.Close(); err != nil {
+		t.Fatal(err)
+	}
+	db, err := dbpkg.OpenEncrypted(s.path, "test-password")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	for _, entry := range entries {
+		assertHistoryStart(t, db, entry.id, entry.start)
 	}
 }
 
@@ -236,6 +285,7 @@ func assertCancelExpiryAndRestartTransitions(t *testing.T, scenario storeTestSce
 	if err != nil || expired.Status != StatusExpired {
 		t.Fatalf("expired request = %#v %v", expired, err)
 	}
+	assertHistoryStart(t, database, expired.ID, "")
 	if _, err := store.Claim(ctx, expiring.ID); err != ErrNotPending {
 		t.Fatalf("claim expired request = %v", err)
 	}
@@ -294,6 +344,7 @@ func assertDeclineAndSingleStaleTransitions(t *testing.T, scenario storeTestScen
 	if err != nil || declined.Status != StatusDeclined || declined.UserNote != "not now" {
 		t.Fatalf("decline = %#v err=%v", declined, err)
 	}
+	assertHistoryStart(t, scenario.database, declined.ID, "")
 	if _, err := store.Decline(ctx, declinable.ID, "again"); !errors.Is(err, ErrNotPending) {
 		t.Fatalf("decline terminal request = %v", err)
 	}

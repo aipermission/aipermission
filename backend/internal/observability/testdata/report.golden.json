@@ -12,9 +12,9 @@
   },
   "database": {
     "encrypted": true,
-    "schema_version": 44,
-    "supported_schema_version": 44,
-    "migration_count": 44,
+    "schema_version": 45,
+    "supported_schema_version": 45,
+    "migration_count": 45,
     "migration_state": "current",
     "sqlcipher_version": "test"
   },
