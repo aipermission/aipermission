@@ -7,7 +7,7 @@ import { Dialog } from "../ui/dialog";
 import { Checkbox, Field, Input } from "../ui/form";
 import { Notice } from "../ui/notice";
 import { BackupRetentionPanel } from "./backup-retention-panel";
-import { backupRecordsActionBusy } from "./backup-state";
+import { backupDeletionLimit, backupRecordsActionBusy } from "./backup-state";
 import type { BackupRecord } from "./backup-contracts";
 import type { useBackupProviderState } from "./use-backup-provider-state";
 import type { AsyncActionState } from "../../lib/use-async-action";
@@ -182,7 +182,7 @@ function BackupRecordRow({
         <Checkbox
           checked={selected}
           onChange={() => onToggle(record.id)}
-          disabled={lastRecord || (!selected && selectedIDs.length >= total - 1)}
+          disabled={lastRecord || (!selected && selectedIDs.length >= backupDeletionLimit(total))}
           aria-label={`Select ${record.filename}`}
           className="mt-1 shrink-0"
         />

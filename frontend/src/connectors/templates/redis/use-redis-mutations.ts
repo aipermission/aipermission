@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { validateStringWrite } from "./model";
-import { uniqueRedisKeys, valueToEditableText } from "./browser-helpers";
+import { maxDeleteKeys, uniqueRedisKeys, valueToEditableText } from "./browser-helpers";
 import { errorMessage } from "../../../lib/errors";
 import { useRequestGuard } from "../../../lib/request-guard";
 import type { RedisConfirmState, RedisMutationOptions } from "./browser-types";
@@ -133,7 +133,7 @@ export function useRedisMutations(options: RedisMutationOptions) {
 
   function deleteSelected() {
     const keys = selectedKeys.length > 0 ? selectedKeys : activeKey ? [activeKey] : [];
-    if (keys.length === 0) return;
+    if (keys.length === 0 || keys.length > maxDeleteKeys) return;
     openConfirm({
       type: "delete",
       title: `Delete ${keys.length} ${product} key${keys.length === 1 ? "" : "s"}`,

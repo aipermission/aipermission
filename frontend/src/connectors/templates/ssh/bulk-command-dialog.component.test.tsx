@@ -355,3 +355,14 @@ it("toggles compact result details and exposes captured failure output without r
   expect(screen.getByText("Select a result on the left to inspect its captured console output.")).toBeVisible();
   expect(apiPost).toHaveBeenCalledOnce();
 });
+
+it("bounds bulk selection without silently truncating All", () => {
+  const targets = Array.from({ length: 26 }, (_, i) => ({ ...target, id: i + 1, name: "host-" + i }));
+  render(<BulkCommandDialog open targets={targets} selectedTarget={null} onClose={vi.fn()} />);
+  expect(screen.getByRole("button", { name: "All" })).toBeDisabled();
+  const rows = screen.getAllByRole("checkbox");
+  for (const row of rows.slice(0, 25)) act(() => row.click());
+  expect(rows[25]).toBeDisabled();
+  act(() => rows[0].click());
+  expect(rows[25]).toBeEnabled();
+});

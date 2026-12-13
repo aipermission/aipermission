@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 import { apiGet, apiPost } from "../../../lib/api";
@@ -10,6 +10,7 @@ import { RedisKeyBrowser } from "./key-browser";
 import { useRedisBrowser } from "./use-redis-browser";
 import { RedisValueWorkspace } from "./value-workspace";
 import { mutationTestWorkspace, setupMutationRetryStorage } from "../../../test/connector-mutation-test-state";
+import { maxDeleteKeys } from "./browser-helpers";
 
 setupMutationRetryStorage();
 
@@ -269,4 +270,31 @@ it.each(["redis", "valkey"])("creates a %s key only after nonempty validation an
   expect(screen.getByRole("textbox", { name: "String value" })).toHaveValue("New value");
   expect(stored.get("cache:new")).toBe("New value");
   expect(actionCalls().find((item) => item.action_name === "set_string")?.input).toMatchObject({ key: "cache:new", create_only: true });
+});
+
+it("keeps an oversized key list read-only until selected keys are explicitly cleared", () => {
+  const hook = renderHook(() =>
+    useRedisBrowser({
+      target: { ref: "redis:1:1", connector_kind: "redis" },
+      approvals: { state: "ready", data: [] },
+      session: { active: false, startedAt: "" },
+      onRefreshActivity: vi.fn(),
+    }),
+  );
+  const keys = Array.from({ length: maxDeleteKeys + 1 }, (_, index) => `key-${index}`);
+  const setSelectedKeys = vi.fn();
+  const browser = { ...hook.result.current, keys, setSelectedKeys };
+  const styles = connectorConsoleTheme("dark");
+  const view = render(<RedisKeyBrowser browser={browser} styles={styles} />);
+  expect(screen.getByText("All", { selector: "button" })).toBeDisabled();
+  expect(screen.getByText("Delete", { selector: "button" })).toBeDisabled();
+  view.rerender(
+    <RedisKeyBrowser browser={{ ...browser, selectedKeys: keys.slice(0, maxDeleteKeys), selectedCount: maxDeleteKeys }} styles={styles} />,
+  );
+  expect(screen.getByLabelText(`Select key-${maxDeleteKeys}`)).toBeDisabled();
+  expect(screen.getByLabelText("Select key-0")).toBeChecked();
+  expect(screen.getByLabelText("Select key-0")).toBeEnabled();
+  fireEvent.click(screen.getByText("None", { selector: "button" }));
+  expect(setSelectedKeys).toHaveBeenCalledExactlyOnceWith([]);
+  expect(apiPost).not.toHaveBeenCalled();
 });

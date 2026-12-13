@@ -7,7 +7,11 @@ import { Dialog } from "../../../components/ui/dialog";
 import { TerminalBlock, OutputTruncatedNotice } from "../../../components/ui/terminal-block";
 import { useRequestGuard } from "../../../lib/request-guard";
 import { errorMessage } from "../../../lib/errors";
-import { isDefinitiveConsoleCommandStatus, isUnknownConsoleCommandStatus } from "../../../lib/gateway-contracts/console-command-contract";
+import {
+  maximumBatchSize,
+  isDefinitiveConsoleCommandStatus,
+  isUnknownConsoleCommandStatus,
+} from "../../../lib/gateway-contracts/console-command-contract";
 import { useConsoleBatchOwnership } from "../_shared/use-console-batch-ownership";
 import { bulkCommandResponse, bulkCommandDetailResponse, bulkCommandNeedsObservation } from "./bulk-command-contracts";
 import { BulkCommandInputs } from "./bulk-command-inputs";
@@ -26,6 +30,7 @@ type TargetPickerProps = {
   visibleTargets: SSHConsoleRuntime[];
   selected: Record<number, boolean>;
   selectedCount: number;
+  totalCount: number;
   targetQuery: string;
   setTargetQuery: (_value: string) => void;
   setAllTargets: (_value: boolean) => void;
@@ -58,6 +63,7 @@ export function BulkCommandDialog({ open, targets, selectedTarget, onClose, onRe
   const hasActiveItems = runState.items.some(bulkCommandNeedsObservation);
   const canRun =
     selectedIDs.length > 0 &&
+    selectedIDs.length <= maximumBatchSize &&
     command.trim() &&
     confirmation === confirmationText &&
     runState.state !== "starting" &&
@@ -95,11 +101,13 @@ export function BulkCommandDialog({ open, targets, selectedTarget, onClose, onRe
   }, [open, hasActiveItems, requestStatusSignature]);
 
   function toggleTarget(runtimeID: number) {
+    if (!selected[runtimeID] && selectedIDs.length >= maximumBatchSize) return;
     setSelected((current) => ({ ...current, [runtimeID]: !current[runtimeID] }));
     setConfirmation("");
   }
 
   function setAllTargets(value: boolean) {
+    if (value && targets.length > maximumBatchSize) return;
     const next: Record<number, boolean> = {};
     if (value) {
       targets.forEach((target) => {
@@ -220,6 +228,7 @@ export function BulkCommandDialog({ open, targets, selectedTarget, onClose, onRe
           visibleTargets={visibleTargets}
           selected={selected}
           selectedCount={selectedIDs.length}
+          totalCount={targets.length}
           targetQuery={targetQuery}
           setTargetQuery={setTargetQuery}
           setAllTargets={setAllTargets}
@@ -299,6 +308,7 @@ function BulkTargetPicker({
   visibleTargets,
   selected,
   selectedCount,
+  totalCount,
   targetQuery,
   setTargetQuery,
   setAllTargets,
@@ -313,7 +323,13 @@ function BulkTargetPicker({
             <p className="text-xs text-stone-500">{selectedCount} selected</p>
           </div>
           <div className="flex gap-2">
-            <Button type="button" variant="outline" className="h-8 px-2 text-xs" onClick={() => setAllTargets(true)}>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-8 px-2 text-xs"
+              disabled={totalCount > maximumBatchSize}
+              onClick={() => setAllTargets(true)}
+            >
               All
             </Button>
             <Button type="button" variant="outline" className="h-8 px-2 text-xs" onClick={() => setAllTargets(false)}>
@@ -330,7 +346,13 @@ function BulkTargetPicker({
       </div>
       <div className="min-h-0 overflow-auto rounded-md border border-stone-200">
         {visibleTargets.map((target) => (
-          <BulkTargetRow key={target.id} target={target} selected={Boolean(selected[target.id])} onToggle={toggleTarget} />
+          <BulkTargetRow
+            key={target.id}
+            target={target}
+            full={selectedCount >= maximumBatchSize}
+            selected={Boolean(selected[target.id])}
+            onToggle={toggleTarget}
+          />
         ))}
         {visibleTargets.length === 0 ? <p className="px-3 py-6 text-center text-sm text-stone-500">No matching targets.</p> : null}
       </div>
@@ -338,7 +360,17 @@ function BulkTargetPicker({
   );
 }
 
-function BulkTargetRow({ target, selected, onToggle }: { target: SSHConsoleRuntime; selected: boolean; onToggle: (_id: number) => void }) {
+function BulkTargetRow({
+  target,
+  selected,
+  full,
+  onToggle,
+}: {
+  full: boolean;
+  target: SSHConsoleRuntime;
+  selected: boolean;
+  onToggle: (_id: number) => void;
+}) {
   return (
     <label className="flex cursor-pointer items-start gap-3 border-b border-stone-100 px-3 py-2 last:border-b-0 hover:bg-stone-50">
       <input
@@ -346,6 +378,7 @@ function BulkTargetRow({ target, selected, onToggle }: { target: SSHConsoleRunti
         aria-label={`Select ${target.name}`}
         className="mt-1 h-4 w-4 accent-emerald-800"
         checked={selected}
+        disabled={!selected && full}
         onChange={() => onToggle(target.id)}
       />
       <span className="min-w-0">

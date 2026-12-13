@@ -1,3 +1,4 @@
+import { maxDeleteKeys } from "./browser-helpers";
 import { Plus, RefreshCcw, Search, Trash2 } from "lucide-react";
 import { Badge } from "../../../components/ui/badge";
 import { Button } from "../../../components/ui/button";
@@ -8,7 +9,9 @@ import type { RedisBrowser } from "./use-redis-browser";
 import type { RedisStyles } from "./browser-types";
 
 export function RedisKeyBrowser({ browser, styles }: { browser: RedisBrowser; styles: RedisStyles }) {
+  const tooMany = browser.keys.length > maxDeleteKeys;
   const allSelected = browser.selectedKeys.length === browser.keys.length && browser.keys.length > 0;
+  const clearSelection = allSelected || (tooMany && browser.selectedCount > 0);
   return (
     <section
       className={`grid min-h-0 grid-rows-[auto_auto_minmax(0,1fr)_auto] overflow-hidden rounded-lg border ${styles.border} ${styles.subtlePanel}`}
@@ -45,9 +48,10 @@ export function RedisKeyBrowser({ browser, styles }: { browser: RedisBrowser; st
             type="button"
             variant="outline"
             className="h-8 px-2 text-xs"
-            onClick={() => browser.setSelectedKeys(allSelected ? [] : browser.keys)}
+            disabled={tooMany && !clearSelection}
+            onClick={() => browser.setSelectedKeys(clearSelection ? [] : browser.keys)}
           >
-            {allSelected ? "None" : "All"}
+            {clearSelection ? "None" : "All"}
           </Button>
         </div>
       </header>
@@ -117,6 +121,7 @@ function RedisKeyRow({ value, browser, styles }: { value: string; browser: Redis
     >
       <Checkbox
         checked={browser.selectedKeys.includes(value)}
+        disabled={browser.selectedCount >= maxDeleteKeys && !browser.selectedKeys.includes(value)}
         onClick={(event) => event.stopPropagation()}
         onChange={() => browser.toggleSelection(value)}
         aria-label={`Select ${value}`}

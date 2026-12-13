@@ -54,6 +54,18 @@ function renderBrowser({ active = false } = {}) {
 }
 
 describe("useRedisBrowser", () => {
+  it("keeps manual key selection within one delete batch while allowing replacements", () => {
+    const { result } = renderBrowser();
+    act(() => result.current.setSelectedKeys(Array.from({ length: 1000 }, (_, i) => String(i))));
+    act(() => result.current.toggleSelection("next"));
+    expect(result.current.selectedKeys).not.toContain("next");
+    act(() => {
+      result.current.toggleSelection("0");
+      result.current.toggleSelection("next");
+    });
+    expect(result.current.selectedKeys).toContain("next");
+    expect(result.current.selectedKeys).toHaveLength(1000);
+  });
   it.each(["query", "refresh"])("retires an open destructive confirmation after a %s change", async (change) => {
     let finishDiscovery!: (_value: unknown) => void;
     vi.mocked(apiGet).mockReturnValueOnce(
