@@ -183,6 +183,7 @@ async function refreshVaultDecision(load: () => Promise<VaultApproval[] | null>,
   if (sessions.status === "rejected") {
     return `Vault approval completed, but refreshing sessions failed: ${errorMessage(sessions.reason)} Refresh the Console before continuing.`;
   }
+  if (sessions.value === false) return "Vault approval completed, but refreshing sessions failed. Refresh the Console before continuing.";
   return approvals.status === "rejected" || approvals.value === null
     ? "Vault approval completed, but refreshing pending approvals failed. Refresh activity before continuing."
     : null;
