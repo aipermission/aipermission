@@ -18,6 +18,17 @@ type previewWorkflow struct {
 	runError error
 }
 
+func TestRunNoteReservesPrefixBeforeAndAfterRedaction(t *testing.T) {
+	note := strings.Repeat("a", 8142)
+	if err := actions.ValidateRunNote(note); err != nil {
+		t.Fatal(err)
+	}
+	response := httptest.NewRecorder()
+	if !writeKnownError(response, actions.ValidateRunNote(note+"b")) || response.Code != http.StatusBadRequest || !strings.Contains(response.Body.String(), "8142") {
+		t.Fatalf("unexpected response: %d %s", response.Code, response.Body)
+	}
+}
+
 type requestStoreStub struct {
 	item connectortargets.ActionRequest
 	err  error

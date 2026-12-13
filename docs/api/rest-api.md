@@ -2149,7 +2149,8 @@ Run changes an `approval_pending` connector action to `running`, validates the
 current token/target/profile/action permission and approval-context hash, then
 decrypts the stored payload and executes the connector. It requires a JSON body
 with the exact `approval_context_hash` returned by the reviewed detail response;
-`user_note` is optional and, when provided, is delivered to the matching MCP
+`user_note` is optional (at most 8142 UTF-8 bytes before and after redaction,
+reserving 50 bytes for the Run prefix) and, when provided, is delivered to the matching MCP
 token through the message queue. Missing or malformed decision input returns
 `400`, a missing request returns `404`, and changed context returns `409`.
 When the bounded action runner is at capacity, Run returns `429 Too Many

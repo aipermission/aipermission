@@ -14,7 +14,18 @@ import (
 	"github.com/aipermission/aipermission/backend/internal/messagequeue"
 )
 
-const approvalNoteMaxBytes = 8 << 10
+const approvalNoteMaxBytes = messagequeue.MaxMessageBytes
+const approvalNotePrefix = "Operator approved the connector action with note: "
+const runNoteMaxBytes = approvalNoteMaxBytes - len(approvalNotePrefix)
+
+var ErrRunNoteTooLong = fmt.Errorf("user_note for Run must be %d bytes or less before and after redaction", runNoteMaxBytes)
+
+func ValidateRunNote(value string) error {
+	if len(value) > runNoteMaxBytes {
+		return ErrRunNoteTooLong
+	}
+	return nil
+}
 
 type pendingExecution struct {
 	request   connectortargets.ActionRequest
@@ -40,7 +51,7 @@ func (r *Runtime) RunPending(ctx context.Context, id int64, userNote string) (co
 		return connectortargets.ActionRequest{}, ErrMCPExecutionStopped
 	}
 	userNote = strings.TrimSpace(userNote)
-	if err := ValidateApprovalNote(userNote); err != nil {
+	if err := ValidateRunNote(userNote); err != nil {
 		return connectortargets.ActionRequest{}, err
 	}
 	release, err := r.delivery.Acquire(ctx)
@@ -209,9 +220,8 @@ func (r *Runtime) preparePending(ctx context.Context, id int64, userNote string)
 			return pendingExecution{}, err
 		}
 		userNote = strings.TrimSpace(userNote)
-		message := "Operator approved the connector action with note: " + userNote
-		if len([]byte(message)) > approvalNoteMaxBytes {
-			return pendingExecution{}, fmt.Errorf("message must be %d bytes or less", approvalNoteMaxBytes)
+		if err := ValidateRunNote(userNote); err != nil {
+			return pendingExecution{}, err
 		}
 	}
 	principal, err := r.tokenPrincipal(token.ID)
@@ -279,7 +289,7 @@ func (r *Runtime) markPendingRunning(ctx context.Context, item connectortargets.
 			if item.TokenID == nil {
 				return errors.New("connector approval token is missing")
 			}
-			return messagequeue.EnqueueUserNote(ctx, tx, *item.TokenID, "Operator approved the connector action with note: "+userNote)
+			return messagequeue.EnqueueUserNote(ctx, tx, *item.TokenID, approvalNotePrefix+userNote)
 		},
 	)
 	return running, err

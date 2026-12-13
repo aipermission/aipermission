@@ -161,7 +161,7 @@ func (h *HTTPHandlers) Run(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	request.UserNote = strings.TrimSpace(request.UserNote)
-	if err := actions.ValidateApprovalNote(request.UserNote); err != nil {
+	if err := actions.ValidateRunNote(request.UserNote); err != nil {
 		httptransport.WriteError(w, http.StatusBadRequest, err.Error())
 		return
 	}
@@ -298,6 +298,10 @@ func (h *HTTPHandlers) resolve(w http.ResponseWriter, requirements scopeRequirem
 func writeKnownError(w http.ResponseWriter, err error) bool {
 	if err == nil {
 		return false
+	}
+	if errors.Is(err, actions.ErrRunNoteTooLong) {
+		httptransport.WriteError(w, http.StatusBadRequest, actions.ErrRunNoteTooLong.Error())
+		return true
 	}
 	if errors.Is(err, connectortargets.ErrActionRequestNotFound) {
 		httptransport.WriteError(w, http.StatusNotFound, "connector action request not found")
