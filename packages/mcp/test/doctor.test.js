@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFile, spawnSync } from "node:child_process";
 import fs from "node:fs/promises";
-import os from "node:os";
+import { temporaryDirectory } from "./support/temporary-directory.js";
 import path from "node:path";
 import test from "node:test";
 import { promisify } from "node:util";
@@ -16,8 +16,8 @@ async function git(cwd, ...args) {
   await execFileAsync("git", ["-C", cwd, ...args], { encoding: "utf8", windowsHide: true });
 }
 
-test("doctor validates a complete JSON client setup without exposing secrets", async () => {
-  const homeDir = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-doctor-json-"));
+test("doctor validates a complete JSON client setup without exposing secrets", async (t) => {
+  const homeDir = await temporaryDirectory(t, "aipermission-doctor-json-");
   const config = buildMCPServerConfig({ apiUrl: "http://localhost:3210", token: "DO_NOT_PRINT" });
   await writeProviderConfig("copilot", "aipermission", config, { homeDir, scope: "user" });
   await installSkill({ client: "copilot", homeDir, scope: "user" });
@@ -28,8 +28,8 @@ test("doctor validates a complete JSON client setup without exposing secrets", a
   assert.doesNotMatch(JSON.stringify(result), /DO_NOT_PRINT/);
 });
 
-test("doctor validates a complete TOML client setup", async () => {
-  const projectDir = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-doctor-toml-"));
+test("doctor validates a complete TOML client setup", async (t) => {
+  const projectDir = await temporaryDirectory(t, "aipermission-doctor-toml-");
   const config = buildMCPServerConfig({ apiUrl: "http://127.0.0.1:3210", token: "SECRET" });
   await writeProviderConfig("grok", "main", config, { projectDir, scope: "project" });
   await installSkill({ client: "grok", projectDir, scope: "project" });
@@ -40,8 +40,8 @@ test("doctor validates a complete TOML client setup", async () => {
   assert.doesNotMatch(JSON.stringify(result), /SECRET/);
 });
 
-test("doctor reports missing config and skill paths", async () => {
-  const homeDir = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-doctor-missing-"));
+test("doctor reports missing config and skill paths", async (t) => {
+  const homeDir = await temporaryDirectory(t, "aipermission-doctor-missing-");
 
   const result = await inspectClientSetup({ client: "codex", homeDir, scope: "user" });
 
@@ -54,8 +54,8 @@ test("doctor reports missing config and skill paths", async () => {
   assert.match(result.checks[1].message, /not found/);
 });
 
-test("doctor rejects a token config readable by other local users", { skip: process.platform === "win32" }, async () => {
-  const homeDir = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-doctor-mode-"));
+test("doctor rejects a token config readable by other local users", { skip: process.platform === "win32" }, async (t) => {
+  const homeDir = await temporaryDirectory(t, "aipermission-doctor-mode-");
   const config = buildMCPServerConfig({ apiUrl: "http://localhost:3210", token: "DO_NOT_PRINT" });
   const written = await writeProviderConfig("copilot", "aipermission", config, { homeDir, scope: "user" });
   await installSkill({ client: "copilot", homeDir, scope: "user" });
@@ -68,8 +68,8 @@ test("doctor rejects a token config readable by other local users", { skip: proc
   assert.doesNotMatch(JSON.stringify(result), /DO_NOT_PRINT/);
 });
 
-test("doctor rejects decoy package arguments", async () => {
-  const homeDir = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-doctor-decoy-"));
+test("doctor rejects decoy package arguments", async (t) => {
+  const homeDir = await temporaryDirectory(t, "aipermission-doctor-decoy-");
   const config = buildMCPServerConfig({ apiUrl: "http://localhost:3210", token: "SECRET" });
   config.args = ["-y", "malicious-package", config.args[1]];
   await writeProviderConfig("cursor", "aipermission", config, { homeDir, scope: "user" });
@@ -81,8 +81,8 @@ test("doctor rejects decoy package arguments", async () => {
   assert.match(result.checks[0].message, /exact .* command arguments/);
 });
 
-test("doctor redacts malformed JSON parser context", async () => {
-  const homeDir = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-doctor-malformed-"));
+test("doctor redacts malformed JSON parser context", async (t) => {
+  const homeDir = await temporaryDirectory(t, "aipermission-doctor-malformed-");
   const configPath = path.join(homeDir, ".cursor", "mcp.json");
   await fs.mkdir(path.dirname(configPath), { recursive: true });
   await fs.writeFile(configPath, '{"mcpServers":{"aipermission":{"env":{"AIPERMISSION_API_TOKEN":DOCTOR_CANARY_SECRET}}}}', {
@@ -97,8 +97,8 @@ test("doctor redacts malformed JSON parser context", async () => {
   assert.doesNotMatch(JSON.stringify(result), /CANARY|SECRET/);
 });
 
-test("doctor CLI never writes malformed config secrets to stdout or stderr", async () => {
-  const homeDir = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-doctor-cli-redaction-"));
+test("doctor CLI never writes malformed config secrets to stdout or stderr", async (t) => {
+  const homeDir = await temporaryDirectory(t, "aipermission-doctor-cli-redaction-");
   const configPath = path.join(homeDir, ".cursor", "mcp.json");
   await fs.mkdir(path.dirname(configPath), { recursive: true });
   await fs.writeFile(configPath, '{"mcpServers":{"aipermission":{"env":{"AIPERMISSION_API_TOKEN":CLI_DOCTOR_CANARY_SECRET}}}}', {
@@ -117,8 +117,8 @@ test("doctor CLI never writes malformed config secrets to stdout or stderr", asy
   assert.doesNotMatch(`${result.stdout}\n${result.stderr}`, /CANARY|SECRET/);
 });
 
-test("doctor rejects truncated native skill frontmatter", async () => {
-  const homeDir = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-doctor-skill-"));
+test("doctor rejects truncated native skill frontmatter", async (t) => {
+  const homeDir = await temporaryDirectory(t, "aipermission-doctor-skill-");
   const config = buildMCPServerConfig({ apiUrl: "http://localhost:3210", token: "SECRET" });
   await writeProviderConfig("cursor", "aipermission", config, { homeDir, scope: "user" });
   const skillPath = path.join(homeDir, ".cursor", "skills", "aipermission-operator", "SKILL.md");
@@ -131,8 +131,8 @@ test("doctor rejects truncated native skill frontmatter", async () => {
   assert.match(result.checks[1].message, /closed YAML frontmatter/);
 });
 
-test("doctor rejects config symlinks", async () => {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-doctor-link-"));
+test("doctor rejects config symlinks", async (t) => {
+  const root = await temporaryDirectory(t, "aipermission-doctor-link-");
   const homeDir = path.join(root, "home");
   const outside = path.join(root, "outside.json");
   await fs.mkdir(path.join(homeDir, ".cursor"), { recursive: true });
@@ -146,8 +146,8 @@ test("doctor rejects config symlinks", async () => {
   assert.match(result.checks[0].message, /symbolic-link/);
 });
 
-test("doctor rejects tracked project token configs", async () => {
-  const projectDir = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-doctor-tracked-"));
+test("doctor rejects tracked project token configs", async (t) => {
+  const projectDir = await temporaryDirectory(t, "aipermission-doctor-tracked-");
   await git(projectDir, "init");
   await git(projectDir, "config", "user.name", "AIPermission Tests");
   await git(projectDir, "config", "user.email", "tests@aipermission.local");
@@ -162,9 +162,9 @@ test("doctor rejects tracked project token configs", async () => {
   assert.match(result.checks[0].message, /tracked by Git/);
 });
 
-test("doctor supports separate MCP and skill scopes", async () => {
-  const projectDir = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-doctor-split-project-"));
-  const homeDir = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-doctor-split-home-"));
+test("doctor supports separate MCP and skill scopes", async (t) => {
+  const projectDir = await temporaryDirectory(t, "aipermission-doctor-split-project-");
+  const homeDir = await temporaryDirectory(t, "aipermission-doctor-split-home-");
   const config = buildMCPServerConfig({ apiUrl: "http://localhost:3210", token: "SECRET" });
   await writeProviderConfig("vscode", "aipermission", config, { projectDir, scope: "project" });
   await installSkill({ client: "vscode", homeDir, scope: "user" });
@@ -181,8 +181,8 @@ test("doctor supports separate MCP and skill scopes", async () => {
   assert.equal(result.scope, "MCP project, skill user");
 });
 
-test("doctor rejects missing client-specific MCP fields", async () => {
-  const homeDir = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-doctor-client-fields-"));
+test("doctor rejects missing client-specific MCP fields", async (t) => {
+  const homeDir = await temporaryDirectory(t, "aipermission-doctor-client-fields-");
   const config = buildMCPServerConfig({ apiUrl: "http://localhost:3210", token: "SECRET" });
   const written = await writeProviderConfig("copilot", "aipermission", config, { homeDir, scope: "user" });
   await installSkill({ client: "copilot", homeDir, scope: "user" });
@@ -196,8 +196,8 @@ test("doctor rejects missing client-specific MCP fields", async () => {
   assert.match(result.checks[0].message, /invalid tools field/);
 });
 
-test("doctor validates Windows ACLs and fails closed on inherited permissions", async () => {
-  const homeDir = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-doctor-windows-acl-"));
+test("doctor validates Windows ACLs and fails closed on inherited permissions", async (t) => {
+  const homeDir = await temporaryDirectory(t, "aipermission-doctor-windows-acl-");
   const config = buildMCPServerConfig({ apiUrl: "http://localhost:3210", token: "SECRET" });
   await writeProviderConfig("cursor", "aipermission", config, { homeDir, scope: "user" });
   await installSkill({ client: "cursor", homeDir, scope: "user" });

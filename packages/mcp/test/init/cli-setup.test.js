@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs/promises";
-import os from "node:os";
+import { temporaryDirectory } from "../support/temporary-directory.js";
 import path from "node:path";
 import test from "node:test";
 
-test("CLI rejects init-only flag drift and honors explicit false booleans", async () => {
-  const homeDir = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-cli-flags-"));
+test("CLI rejects init-only flag drift and honors explicit false booleans", async (t) => {
+  const homeDir = await temporaryDirectory(t, "aipermission-cli-flags-");
   const cliPath = path.resolve("src/cli.js");
   const invalid = spawnSync(process.execPath, [cliPath, "init", "--provider", "codex", "--install-skill"], {
     encoding: "utf8",
@@ -25,8 +25,8 @@ test("CLI rejects init-only flag drift and honors explicit false booleans", asyn
   assert.match(await fs.readFile(path.join(homeDir, ".codex", "config.toml"), "utf8"), new RegExp(token));
 });
 
-test("setup preflights the skill before writing a token config", async () => {
-  const homeDir = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-setup-preflight-"));
+test("setup preflights the skill before writing a token config", async (t) => {
+  const homeDir = await temporaryDirectory(t, "aipermission-setup-preflight-");
   const invalidSkill = path.join(homeDir, "invalid-skill.md");
   await fs.writeFile(invalidSkill, "---\nname: aipermission-operator\n");
   const result = spawnSync(
@@ -39,8 +39,8 @@ test("setup preflights the skill before writing a token config", async () => {
   assert.doesNotMatch(`${result.stdout}\n${result.stderr}`, /SETUP_CANARY_TOKEN/);
 });
 
-test("setup leaves skill unchanged when VS Code config cannot be updated", async () => {
-  const projectDir = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-vscode-setup-invalid-"));
+test("setup leaves skill unchanged when VS Code config cannot be updated", async (t) => {
+  const projectDir = await temporaryDirectory(t, "aipermission-vscode-setup-invalid-");
   const configPath = path.join(projectDir, ".vscode", "mcp.json");
   await fs.mkdir(path.dirname(configPath), { recursive: true });
   await fs.writeFile(configPath, '{ "servers": { broken } }');
@@ -57,8 +57,8 @@ test("setup leaves skill unchanged when VS Code config cannot be updated", async
   });
 });
 
-test("setup reads a piped token before asynchronous skill preflight", async () => {
-  const homeDir = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-setup-stdin-"));
+test("setup reads a piped token before asynchronous skill preflight", async (t) => {
+  const homeDir = await temporaryDirectory(t, "aipermission-setup-stdin-");
   const skillSource = path.join(homeDir, "operator-skill.md");
   await fs.writeFile(skillSource, "---\nname: aipermission-operator\ndescription: Test operator skill.\n---\n# AIPermission Operator\n");
   const token = "SETUP_STDIN_CANARY_TOKEN";
@@ -110,8 +110,8 @@ test("CLI print emits the selected provider format and validates scope", () => {
   assert.match(unsupported.stderr, /does not support project MCP config scope/);
 });
 
-test("setup --print has no filesystem side effects", async () => {
-  const homeDir = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-setup-print-"));
+test("setup --print has no filesystem side effects", async (t) => {
+  const homeDir = await temporaryDirectory(t, "aipermission-setup-print-");
   const result = spawnSync(
     process.execPath,
     [path.resolve("src/cli.js"), "setup", "--provider", "codex", "--scope", "user", "--home", homeDir, "--print", "--token-stdin"],

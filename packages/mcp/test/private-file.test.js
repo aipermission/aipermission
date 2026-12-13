@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import fs from "node:fs/promises";
-import os from "node:os";
+import { temporaryDirectory } from "./support/temporary-directory.js";
 import path from "node:path";
 import test from "node:test";
 import { promisify } from "node:util";
@@ -35,8 +35,8 @@ test("private staging paths distinguish concrete directories from ignore pattern
   assert.equal(privateStagingIgnorePath(filePath), path.join("project", ".config*.json.aipermission-stage-*"));
 });
 
-test("atomicWritePrivateFile replaces content with private permissions", async () => {
-  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-private-file-"));
+test("atomicWritePrivateFile replaces content with private permissions", async (t) => {
+  const directory = await temporaryDirectory(t, "aipermission-private-file-");
   const filePath = path.join(directory, "config.json");
   await fs.writeFile(filePath, "before", { mode: 0o644 });
 
@@ -47,8 +47,8 @@ test("atomicWritePrivateFile replaces content with private permissions", async (
   assert.deepEqual(await fs.readdir(directory), ["config.json"]);
 });
 
-test("atomicWritePrivateFile preserves the previous file when rename fails", async () => {
-  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-private-file-failure-"));
+test("atomicWritePrivateFile preserves the previous file when rename fails", async (t) => {
+  const directory = await temporaryDirectory(t, "aipermission-private-file-failure-");
   const filePath = path.join(directory, "config.json");
   await fs.writeFile(filePath, "before", { mode: 0o600 });
 
@@ -68,8 +68,8 @@ test("atomicWritePrivateFile preserves the previous file when rename fails", asy
 });
 
 for (const linkType of ["relative", "absolute"]) {
-  test(`atomicWritePrivateFile rejects an existing ${linkType} symbolic link`, async () => {
-    const directory = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-private-file-symlink-"));
+  test(`atomicWritePrivateFile rejects an existing ${linkType} symbolic link`, async (t) => {
+    const directory = await temporaryDirectory(t, "aipermission-private-file-symlink-");
     const targetPath = path.join(directory, "managed.json");
     const filePath = path.join(directory, "config.json");
     await fs.writeFile(targetPath, "managed-before", { mode: 0o600 });
@@ -82,8 +82,8 @@ for (const linkType of ["relative", "absolute"]) {
   });
 }
 
-test("cleanupStalePrivateFiles removes only old validated temporary siblings", async () => {
-  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-private-file-stale-"));
+test("cleanupStalePrivateFiles removes only old validated temporary siblings", async (t) => {
+  const directory = await temporaryDirectory(t, "aipermission-private-file-stale-");
   const filePath = path.join(directory, "config.json");
   const stalePath = privateTemporaryPath(filePath, "stale");
   const freshPath = privateTemporaryPath(filePath, "fresh");
@@ -104,8 +104,8 @@ test("cleanupStalePrivateFiles removes only old validated temporary siblings", a
   assert.deepEqual((await fs.readdir(directory)).sort(), [path.basename(freshPath), path.basename(unrelatedPath)].sort());
 });
 
-test("atomicWritePrivateFile reports a directory durability failure after replacement", async () => {
-  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-private-file-sync-"));
+test("atomicWritePrivateFile reports a directory durability failure after replacement", async (t) => {
+  const directory = await temporaryDirectory(t, "aipermission-private-file-sync-");
   const filePath = path.join(directory, "config.json");
   await fs.writeFile(filePath, "before", { mode: 0o600 });
 
@@ -124,8 +124,8 @@ test("atomicWritePrivateFile reports a directory durability failure after replac
 });
 
 for (const linkType of ["relative", "absolute"]) {
-  test(`atomicWritePrivateFile rejects a ${linkType} symbolic link in its parent chain`, async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-private-parent-"));
+  test(`atomicWritePrivateFile rejects a ${linkType} symbolic link in its parent chain`, async (t) => {
+    const root = await temporaryDirectory(t, "aipermission-private-parent-");
     const realDirectory = path.join(root, "real");
     const linkedDirectory = path.join(root, "linked");
     await fs.mkdir(realDirectory);
@@ -137,8 +137,8 @@ for (const linkType of ["relative", "absolute"]) {
   });
 }
 
-test("atomicWritePrivateFile protects the empty temporary file before writing secrets", async () => {
-  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-private-permissions-"));
+test("atomicWritePrivateFile protects the empty temporary file before writing secrets", async (t) => {
+  const directory = await temporaryDirectory(t, "aipermission-private-permissions-");
   const filePath = path.join(directory, "config.json");
   const enforced = [];
 
@@ -153,8 +153,8 @@ test("atomicWritePrivateFile protects the empty temporary file before writing se
   assert.equal(await fs.readFile(filePath, "utf8"), "secret");
 });
 
-test("Windows private writes secure a staging directory before creating the secret file", async () => {
-  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-private-windows-stage-"));
+test("Windows private writes secure a staging directory before creating the secret file", async (t) => {
+  const directory = await temporaryDirectory(t, "aipermission-private-windows-stage-");
   const filePath = path.join(directory, "config.json");
   const events = [];
 
@@ -175,8 +175,8 @@ test("Windows private writes secure a staging directory before creating the secr
   assert.deepEqual(await fs.readdir(directory), ["config.json"]);
 });
 
-test("Windows ACL helpers use absolute System32 executables", async () => {
-  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-private-windows-tools-"));
+test("Windows ACL helpers use absolute System32 executables", async (t) => {
+  const directory = await temporaryDirectory(t, "aipermission-private-windows-tools-");
   const filePath = path.join(directory, "config.json");
   const invocations = [];
 
@@ -276,8 +276,8 @@ test("Windows ACL verification rejects malformed structured output", async () =>
   );
 });
 
-test("withPrivateFileLock does not steal an old lock from a live process", async () => {
-  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-private-live-lock-"));
+test("withPrivateFileLock does not steal an old lock from a live process", async (t) => {
+  const directory = await temporaryDirectory(t, "aipermission-private-live-lock-");
   const filePath = path.join(directory, "config.json");
   const lockPath = privateLockPath(filePath);
   await fs.writeFile(lockPath, `${process.pid}\n`);
@@ -296,8 +296,8 @@ test("withPrivateFileLock does not steal an old lock from a live process", async
   assert.equal(await fs.readFile(lockPath, "utf8"), `${process.pid}\n`);
 });
 
-test("withPrivateFileLock fails closed on an old lock from a dead process", async () => {
-  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-private-dead-lock-"));
+test("withPrivateFileLock fails closed on an old lock from a dead process", async (t) => {
+  const directory = await temporaryDirectory(t, "aipermission-private-dead-lock-");
   const filePath = path.join(directory, "config.json");
   const lockPath = privateLockPath(filePath);
   await fs.writeFile(lockPath, "999999\n");
@@ -310,8 +310,8 @@ test("withPrivateFileLock fails closed on an old lock from a dead process", asyn
   assert.equal(await fs.readFile(lockPath, "utf8"), "999999\n");
 });
 
-test("withPrivateFileLock serializes independent Node processes", async () => {
-  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-private-process-lock-"));
+test("withPrivateFileLock serializes independent Node processes", async (t) => {
+  const directory = await temporaryDirectory(t, "aipermission-private-process-lock-");
   const filePath = path.join(directory, "config.json");
   const eventsPath = path.join(directory, "events.log");
   const modulePath = new URL("../src/private-file.js", import.meta.url).href;
@@ -340,8 +340,8 @@ test("withPrivateFileLock serializes independent Node processes", async () => {
   assert.equal(events[3], events[2].replace("enter:", "exit:"));
 });
 
-test("atomicWritePrivateFile applies a protected Windows ACL", { skip: process.platform !== "win32" }, async () => {
-  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-private-windows-acl-"));
+test("atomicWritePrivateFile applies a protected Windows ACL", { skip: process.platform !== "win32" }, async (t) => {
+  const directory = await temporaryDirectory(t, "aipermission-private-windows-acl-");
   const filePath = path.join(directory, "config.json");
 
   await atomicWritePrivateFile(filePath, "secret");

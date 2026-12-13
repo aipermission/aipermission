@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import { createRequire } from "node:module";
-import os from "node:os";
+import { temporaryDirectory } from "../support/temporary-directory.js";
 import path from "node:path";
 import test from "node:test";
 import { parse as parseTOML } from "smol-toml";
@@ -39,8 +39,7 @@ const require = createRequire(import.meta.url);
 const packageMetadata = require("../../package.json");
 
 test("TOML setup and doctor preserve null-prototype config records across updates", async (t) => {
-  const homeDir = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-toml-records-"));
-  t.after(() => fs.rm(homeDir, { recursive: true, force: true }));
+  const homeDir = await temporaryDirectory(t, "aipermission-toml-records-");
   const configPath = path.join(homeDir, ".codex", "config.toml");
   const unrelated =
     '# Keep client preferences and unrelated servers.\n[preferences]\n__proto__ = { note = "preserved" }\nconstructor = "preserved"\n[mcp_servers.other]\ncommand = "node"\nargs = ["other.js"]\n';
@@ -159,8 +158,8 @@ test("toml helpers quote unsafe names and strings", () => {
   assert.equal(tomlString("TOKEN\nVALUE"), '"TOKEN\\nVALUE"');
 });
 
-test("writeJSONMCPConfig replaces invalid array root key with object", async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-mcp-"));
+test("writeJSONMCPConfig replaces invalid array root key with object", async (t) => {
+  const dir = await temporaryDirectory(t, "aipermission-mcp-");
   const filePath = path.join(dir, "mcp.json");
   await fs.writeFile(filePath, JSON.stringify({ mcpServers: [] }));
 
@@ -170,8 +169,8 @@ test("writeJSONMCPConfig replaces invalid array root key with object", async () 
   assert.deepEqual(parsed, { mcpServers: { aipermission: { command: "npx" } } });
 });
 
-test("writeJSONMCPConfig redacts malformed JSON parser context", async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-mcp-malformed-"));
+test("writeJSONMCPConfig redacts malformed JSON parser context", async (t) => {
+  const dir = await temporaryDirectory(t, "aipermission-mcp-malformed-");
   const filePath = path.join(dir, "mcp.json");
   const canary = "CANARY_SUPER_SECRET_TOKEN";
   await fs.writeFile(filePath, `{"mcpServers":{"aipermission":{"env":{"AIPERMISSION_API_TOKEN":${canary}}}}}`);
@@ -186,8 +185,8 @@ test("writeJSONMCPConfig redacts malformed JSON parser context", async () => {
   );
 });
 
-test("VS Code JSONC updates keep unrelated servers and comments", async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-vscode-jsonc-"));
+test("VS Code JSONC updates keep unrelated servers and comments", async (t) => {
+  const dir = await temporaryDirectory(t, "aipermission-vscode-jsonc-");
   const filePath = path.join(dir, "mcp.json");
   const existing =
     '{\r\n  // team config\r\n  "servers": {\r\n    "other": { "command": "node" }, // keep other\r\n    "aipermission": { "command": "old" },\r\n  },\r\n  "unrelated": true,\r\n}\r\n';
@@ -207,8 +206,8 @@ test("VS Code JSONC updates keep unrelated servers and comments", async () => {
   });
 });
 
-test("VS Code JSONC rejects malformed config without writing", async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-vscode-invalid-"));
+test("VS Code JSONC rejects malformed config without writing", async (t) => {
+  const dir = await temporaryDirectory(t, "aipermission-vscode-invalid-");
   const filePath = path.join(dir, "mcp.json");
   const existing = '{ // keep this\n "servers": { bad }\n}\n';
   await fs.writeFile(filePath, existing);
@@ -219,8 +218,8 @@ test("VS Code JSONC rejects malformed config without writing", async () => {
   assert.equal(await fs.readFile(filePath, "utf8"), existing);
 });
 
-test("VS Code JSONC inserts a server without dropping trailing comments", async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-vscode-jsonc-insert-"));
+test("VS Code JSONC inserts a server without dropping trailing comments", async (t) => {
+  const dir = await temporaryDirectory(t, "aipermission-vscode-jsonc-insert-");
   const filePath = path.join(dir, "mcp.json");
   await fs.writeFile(filePath, '{\n  "servers": {\n    "other": { "command": "node" }, // keep other\n  },\n}\n');
   await writeJSONMCPConfig(filePath, "aipermission", { command: "npx" }, "servers", { jsonc: true });
@@ -231,8 +230,8 @@ test("VS Code JSONC inserts a server without dropping trailing comments", async 
   });
 });
 
-test("VS Code JSONC inserts a servers section without moving a root comment", async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-vscode-jsonc-root-"));
+test("VS Code JSONC inserts a servers section without moving a root comment", async (t) => {
+  const dir = await temporaryDirectory(t, "aipermission-vscode-jsonc-root-");
   const filePath = path.join(dir, "mcp.json");
   await fs.writeFile(filePath, '{\n  "unrelated": true, // keep unrelated\n}\n');
   await writeJSONMCPConfig(filePath, "aipermission", { command: "npx" }, "servers", { jsonc: true });
@@ -244,8 +243,8 @@ test("VS Code JSONC inserts a servers section without moving a root comment", as
   });
 });
 
-test("writeJSONMCPConfig serializes concurrent read-modify-write updates", async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-mcp-concurrent-"));
+test("writeJSONMCPConfig serializes concurrent read-modify-write updates", async (t) => {
+  const dir = await temporaryDirectory(t, "aipermission-mcp-concurrent-");
   const filePath = path.join(dir, "mcp.json");
 
   await Promise.all([
@@ -258,9 +257,9 @@ test("writeJSONMCPConfig serializes concurrent read-modify-write updates", async
   });
 });
 
-test("writeProviderConfig writes Claude Code project MCP config", async () => {
+test("writeProviderConfig writes Claude Code project MCP config", async (t) => {
   const previousCwd = process.cwd();
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-claude-"));
+  const dir = await temporaryDirectory(t, "aipermission-claude-");
   try {
     process.chdir(dir);
     const result = await writeProviderConfig("claude-code", "aipermission", { command: "npx" });
@@ -275,8 +274,8 @@ test("writeProviderConfig writes Claude Code project MCP config", async () => {
   }
 });
 
-test("writeProviderConfig writes user-scoped Copilot CLI config", async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-copilot-"));
+test("writeProviderConfig writes user-scoped Copilot CLI config", async (t) => {
+  const dir = await temporaryDirectory(t, "aipermission-copilot-");
   const result = await writeProviderConfig("copilot", "aipermission", { command: "npx" }, { homeDir: dir });
 
   assert.equal(result.path, path.join(dir, ".copilot", "mcp-config.json"));
@@ -286,8 +285,8 @@ test("writeProviderConfig writes user-scoped Copilot CLI config", async () => {
   });
 });
 
-test("writeProviderConfig writes scoped Grok TOML config", async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-grok-"));
+test("writeProviderConfig writes scoped Grok TOML config", async (t) => {
+  const dir = await temporaryDirectory(t, "aipermission-grok-");
   const config = { command: "npx", args: ["-y", "@aipermission/mcp@0.2.38"], env: { TOKEN: "secret" } };
   const result = await writeProviderConfig("grok", "aipermission", config, { homeDir: dir });
 
@@ -296,8 +295,8 @@ test("writeProviderConfig writes scoped Grok TOML config", async () => {
   assert.match(await fs.readFile(result.path, "utf8"), /startup_timeout_sec = 60/);
 });
 
-test("writeTOMLMCPConfig replaces only the selected MCP server", async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-toml-"));
+test("writeTOMLMCPConfig replaces only the selected MCP server", async (t) => {
+  const dir = await temporaryDirectory(t, "aipermission-toml-");
   const filePath = path.join(dir, "config.toml");
   await fs.writeFile(
     filePath,
@@ -315,8 +314,8 @@ test("writeTOMLMCPConfig replaces only the selected MCP server", async () => {
   assert.doesNotMatch(content, /remove-me/);
 });
 
-test("writeTOMLMCPConfig handles quoted headers, comments, and unrelated multiline strings", async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-toml-quoted-"));
+test("writeTOMLMCPConfig handles quoted headers, comments, and unrelated multiline strings", async (t) => {
+  const dir = await temporaryDirectory(t, "aipermission-toml-quoted-");
   const filePath = path.join(dir, "config.toml");
   await fs.writeFile(
     filePath,
@@ -337,8 +336,8 @@ test("writeTOMLMCPConfig handles quoted headers, comments, and unrelated multili
   assert.doesNotMatch(content, /command = "old"/);
 });
 
-test("writeTOMLMCPConfig preserves headers after quoted markers in strings", async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-toml-strings-"));
+test("writeTOMLMCPConfig preserves headers after quoted markers in strings", async (t) => {
+  const dir = await temporaryDirectory(t, "aipermission-toml-strings-");
   const filePath = path.join(dir, "config.toml");
   const original = `note = "contains ''' marker"
 message = """first line
@@ -362,8 +361,8 @@ command = "node"
   assert.doesNotMatch(content, /command = "old"/);
 });
 
-test("writeTOMLMCPConfig preserves array-of-table sections after the selected server", async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-toml-array-tables-"));
+test("writeTOMLMCPConfig preserves array-of-table sections after the selected server", async (t) => {
+  const dir = await temporaryDirectory(t, "aipermission-toml-array-tables-");
   const filePath = path.join(dir, "config.toml");
   await fs.writeFile(
     filePath,
@@ -382,8 +381,8 @@ test("writeTOMLMCPConfig preserves array-of-table sections after the selected se
   assert.doesNotMatch(content, /command = "old"/);
 });
 
-test("writeTOMLMCPConfig rejects malformed TOML without exposing parser context", async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-toml-malformed-"));
+test("writeTOMLMCPConfig rejects malformed TOML without exposing parser context", async (t) => {
+  const dir = await temporaryDirectory(t, "aipermission-toml-malformed-");
   const filePath = path.join(dir, "config.toml");
   await fs.writeFile(filePath, 'AIPERMISSION_API_TOKEN = "TOML_CANARY_SECRET\n');
   await assert.rejects(
@@ -396,9 +395,9 @@ test("writeTOMLMCPConfig rejects malformed TOML without exposing parser context"
   );
 });
 
-test("writeProviderConfig adds project MCP configs to local git exclude", async () => {
+test("writeProviderConfig adds project MCP configs to local git exclude", async (t) => {
   const previousCwd = process.cwd();
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-git-exclude-"));
+  const dir = await temporaryDirectory(t, "aipermission-git-exclude-");
   await initGitRepository(dir);
   const gitDir = await git(dir, "rev-parse", "--absolute-git-dir");
   await fs.writeFile(path.join(gitDir, "info", "exclude"), "# local excludes\n");
@@ -435,9 +434,9 @@ test("writeProviderConfig adds project MCP configs to local git exclude", async 
   }
 });
 
-test("writeProviderConfig fails before writing when local Git exclusion cannot be read", async () => {
+test("writeProviderConfig fails before writing when local Git exclusion cannot be read", async (t) => {
   const previousCwd = process.cwd();
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-git-exclude-failure-"));
+  const dir = await temporaryDirectory(t, "aipermission-git-exclude-failure-");
   await initGitRepository(dir);
   const gitDir = await git(dir, "rev-parse", "--absolute-git-dir");
   await fs.rm(path.join(gitDir, "info", "exclude"), { force: true });
@@ -454,9 +453,9 @@ test("writeProviderConfig fails before writing when local Git exclusion cannot b
   }
 });
 
-test("writeProviderConfig refuses to write tokens into tracked project MCP configs", async () => {
+test("writeProviderConfig refuses to write tokens into tracked project MCP configs", async (t) => {
   const previousCwd = process.cwd();
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-git-tracked-"));
+  const dir = await temporaryDirectory(t, "aipermission-git-tracked-");
   try {
     await initGitRepository(dir);
     await fs.writeFile(path.join(dir, ".mcp.json"), "{}\n");
@@ -475,9 +474,9 @@ test("writeProviderConfig refuses to write tokens into tracked project MCP confi
   }
 });
 
-test("writeProviderConfig rechecks Git tracking inside the config lock", async () => {
+test("writeProviderConfig rechecks Git tracking inside the config lock", async (t) => {
   const previousCwd = process.cwd();
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-git-race-"));
+  const dir = await temporaryDirectory(t, "aipermission-git-race-");
   try {
     await initGitRepository(dir);
     process.chdir(dir);
@@ -505,10 +504,10 @@ test("writeProviderConfig rechecks Git tracking inside the config lock", async (
   }
 });
 
-test("writeProviderConfig protects configs in linked worktrees", async () => {
+test("writeProviderConfig protects configs in linked worktrees", async (t) => {
   const previousCwd = process.cwd();
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-worktree-source-"));
-  const worktree = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-worktree-linked-"));
+  const dir = await temporaryDirectory(t, "aipermission-worktree-source-");
+  const worktree = await temporaryDirectory(t, "aipermission-worktree-linked-");
   await fs.rm(worktree, { recursive: true });
   try {
     await initGitRepository(dir);
@@ -530,10 +529,10 @@ test("writeProviderConfig protects configs in linked worktrees", async () => {
   }
 });
 
-test("writeProviderConfig protects configs inside submodules", async () => {
+test("writeProviderConfig protects configs inside submodules", async (t) => {
   const previousCwd = process.cwd();
-  const parent = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-submodule-parent-"));
-  const source = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-submodule-source-"));
+  const parent = await temporaryDirectory(t, "aipermission-submodule-parent-");
+  const source = await temporaryDirectory(t, "aipermission-submodule-source-");
   try {
     await initGitRepository(source);
     await fs.writeFile(path.join(source, "README.md"), "submodule\n");
@@ -558,9 +557,9 @@ test("writeProviderConfig protects configs inside submodules", async () => {
   }
 });
 
-test("writeProviderConfig serializes concurrent local Git exclude updates", async () => {
+test("writeProviderConfig serializes concurrent local Git exclude updates", async (t) => {
   const previousCwd = process.cwd();
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-git-concurrent-"));
+  const dir = await temporaryDirectory(t, "aipermission-git-concurrent-");
   await initGitRepository(dir);
   try {
     process.chdir(dir);
@@ -577,9 +576,9 @@ test("writeProviderConfig serializes concurrent local Git exclude updates", asyn
   }
 });
 
-test("writeProviderConfig fails closed when Git index inspection fails", async () => {
+test("writeProviderConfig fails closed when Git index inspection fails", async (t) => {
   const previousCwd = process.cwd();
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-git-corrupt-"));
+  const dir = await temporaryDirectory(t, "aipermission-git-corrupt-");
   await initGitRepository(dir);
   await fs.writeFile(path.join(dir, ".git", "index"), "not a git index");
   try {
@@ -594,9 +593,9 @@ test("writeProviderConfig fails closed when Git index inspection fails", async (
   }
 });
 
-test("writeProviderConfig fails closed when a higher-precedence rule exposes the config", async () => {
+test("writeProviderConfig fails closed when a higher-precedence rule exposes the config", async (t) => {
   const previousCwd = process.cwd();
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-git-negation-"));
+  const dir = await temporaryDirectory(t, "aipermission-git-negation-");
   await initGitRepository(dir);
   await fs.writeFile(path.join(dir, ".gitignore"), "!.cursor/mcp.json\n");
   try {
@@ -653,8 +652,8 @@ test("renderInstruction preserves the canonical native skill", () => {
   }
 });
 
-test("loadSkill can read a local operator skill source", async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-skill-"));
+test("loadSkill can read a local operator skill source", async (t) => {
+  const dir = await temporaryDirectory(t, "aipermission-skill-");
   const filePath = path.join(dir, "SKILL.md");
   await fs.writeFile(filePath, "---\nname: aipermission-operator\ndescription: Test operator skill.\n---\n# Test\n");
 
@@ -674,8 +673,8 @@ test("loadSkill reads the bundled operator skill by default", async () => {
   assert.match(skill, /AIPermission Operator/);
 });
 
-test("runInstallSkill writes the canonical skill to the selected scope", async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-native-skill-"));
+test("runInstallSkill writes the canonical skill to the selected scope", async (t) => {
+  const dir = await temporaryDirectory(t, "aipermission-native-skill-");
   const source = path.join(dir, "source.md");
   const projectDir = path.join(dir, "project");
   const skill = "---\nname: aipermission-operator\ndescription: Test operator skill.\n---\n# AIPermission Operator\n";
@@ -700,8 +699,8 @@ test("validateSkill rejects malformed, truncated, or empty native skills", () =>
 });
 
 for (const linkType of ["target", "parent"]) {
-  test(`installSkill rejects a symbolic ${linkType}`, async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-skill-link-"));
+  test(`installSkill rejects a symbolic ${linkType}`, async (t) => {
+    const root = await temporaryDirectory(t, "aipermission-skill-link-");
     const projectDir = path.join(root, "project");
     const outside = path.join(root, "outside");
     await fs.mkdir(projectDir);
