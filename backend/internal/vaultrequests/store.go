@@ -100,6 +100,21 @@ type MutationHook func(context.Context, Executor, Request) error
 func NewStore(db *sql.DB) *Store   { return &Store{db: db} }
 func NewTxStore(tx *sql.Tx) *Store { return &Store{db: tx} }
 
+// The outer mutation audits its own action, but not unrelated approvals
+// expired by the store inside that same transaction.
+func (s *Store) withinMutation(tx *sql.Tx) *Store {
+	store := NewTxStore(tx)
+	if s.mutationHook == nil {
+		return store
+	}
+	return store.WithMutationHook(func(ctx context.Context, executor Executor, item Request) error {
+		if item.Status != StatusExpired {
+			return nil
+		}
+		return s.mutationHook(ctx, executor, item)
+	})
+}
+
 func (s *Store) WithMutationHook(hook MutationHook) *Store {
 	if s != nil {
 		s.mutationHook = hook

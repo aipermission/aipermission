@@ -45,7 +45,7 @@ func (r *Runtime) claim(ctx context.Context, requestID int64, actor, action, use
 		func() any { return RequestAuditPayload(item, userNote) },
 		func(tx *sql.Tx) error {
 			var claimErr error
-			item, claimErr = NewTxStore(tx).Claim(ctx, requestID)
+			item, claimErr = r.store.withinMutation(tx).Claim(ctx, requestID)
 			return claimErr
 		},
 	)
@@ -78,7 +78,7 @@ func (r *Runtime) complete(
 		func() any { return RequestAuditPayload(item, userNote) },
 		func(tx *sql.Tx) error {
 			var completeErr error
-			item, completeErr = NewTxStore(tx).Complete(ctx, requestID, status, publicOutput, errorText, userNote)
+			item, completeErr = r.store.withinMutation(tx).Complete(ctx, requestID, status, publicOutput, errorText, userNote)
 			return completeErr
 		},
 	)
