@@ -277,7 +277,18 @@ func queryWhere(filter QueryFilter) (string, []any) {
 	}
 	if filter.Query != "" {
 		like := "%" + filter.Query + "%"
-		add("(he.title LIKE ? OR he.summary LIKE ? OR he.preview_json LIKE ? OR he.input_text LIKE ? OR he.input_json LIKE ? OR he.output_text LIKE ? OR he.output_json LIKE ? OR he.error LIKE ? OR he.target_name LIKE ? OR he.profile_label LIKE ? OR he.action_name LIKE ? OR COALESCE(tok.name, '') LIKE ? OR COALESCE(project.name, '') LIKE ?)", like, like, like, like, like, like, like, like, like, like, like, like, like)
+		fields := []string{
+			"he.status", "he.title", "he.summary", "he.preview_json", "he.input_text", "he.input_json",
+			"he.output_text", "he.output_json", "he.error", "he.target_name", "he.profile_label", "he.action_name",
+			"tok.name", "project.name",
+		}
+		for range fields {
+			args = append(args, like)
+		}
+		add("("+strings.Join(fields, " LIKE ? OR ")+` LIKE ? OR
+			(he.source_ref_type = ? AND EXISTS (
+				SELECT 1 FROM connector_action_requests action WHERE action.id=he.source_ref_id AND action.reason LIKE ?
+			)))`, SourceConnectorActionRequest, like)
 	}
 	if filter.BeforeTime != "" && filter.BeforeID > 0 {
 		add("(he.created_at, he.id) < (?, ?)", filter.BeforeTime, filter.BeforeID)
