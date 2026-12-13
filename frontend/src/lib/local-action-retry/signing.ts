@@ -1,19 +1,23 @@
-import { entriesStore, keysStore, maxRetryScopes, reservationsStore } from "./constants.ts";
+import {
+  removeExpiredMemoryAttempts,
+  removeExpiredAttempts,
+  removeUnusedMemorySigningKey,
+  removeUnusedSigningKey,
+} from "./attempt-cleanup.ts";
+import { attemptsStore, entriesStore, keysStore, maxRetryScopes, reservationsStore } from "./constants.ts";
 import { ledgerFullError, retryIdentityChangedError, storageError } from "./errors.ts";
 import { newSigningReservation, validSigningKeyRecord, validSigningReservation } from "./records.ts";
 import type { RetryScope, SigningKeyRecord, SigningReservation } from "./records.ts";
 import { usesIndexedDB } from "./runtime.ts";
 import {
-  memoryEntries,
   memoryKeys,
   memoryReservations,
   openRetryDatabase,
   requestPromise,
+  type RetryStores,
   storesTransactionPromise,
   withMemoryTransaction,
 } from "./storage.ts";
-
-type SigningStores = Record<string, IDBObjectStore>;
 
 export async function reserveSigningKey(scope: RetryScope): Promise<{ id: string; key: CryptoKey }> {
   const cryptoAPI = globalThis.crypto;
@@ -23,6 +27,9 @@ export async function reserveSigningKey(scope: RetryScope): Promise<{ id: string
     return withMemoryTransaction(async () => {
       let key = memoryKeys.get(scope.key);
       if (!key) {
+        removeExpiredMemoryAttempts();
+        if (memoryKeys.size >= maxRetryScopes) reclaimExpiredMemoryReservations();
+        if (memoryKeys.size >= maxRetryScopes) throw ledgerFullError();
         key = await cryptoAPI.subtle.generateKey({ name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
         memoryKeys.set(scope.key, key);
       }
@@ -34,7 +41,7 @@ export async function reserveSigningKey(scope: RetryScope): Promise<{ id: string
   }
   const database = await openRetryDatabase();
   const generated = await cryptoAPI.subtle.generateKey({ name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  return storesTransactionPromise(database, [keysStore, entriesStore, reservationsStore], "readwrite", async (stores) => {
+  return storesTransactionPromise(database, [keysStore, entriesStore, reservationsStore, attemptsStore], "readwrite", async (stores) => {
     await removeExpiredSigningReservations(stores, Date.now());
     const stored = await requestPromise<unknown>(stores.keys.get(scope.key));
     let current: SigningKeyRecord;
@@ -44,6 +51,7 @@ export async function reserveSigningKey(scope: RetryScope): Promise<{ id: string
     } else {
       const scopedEntries = await requestPromise(stores.entries.index("scope").count(scope.key));
       if (scopedEntries > 0) throw storageError();
+      if ((await requestPromise(stores.keys.count())) >= maxRetryScopes) await removeExpiredAttempts(stores, Date.now());
       await reclaimUnusedSigningKeys(stores);
       const keyCount = await requestPromise(stores.keys.count());
       if (keyCount >= maxRetryScopes) throw ledgerFullError();
@@ -97,22 +105,7 @@ export function removeMemorySigningReservation(scope: RetryScope, reservationID:
   if (reservations?.size === 0) memoryReservations.delete(scope.key);
 }
 
-export function removeUnusedMemorySigningKey(scope: RetryScope) {
-  if ((memoryEntries.get(scope.key)?.size || 0) > 0) return;
-  if ((memoryReservations.get(scope.key)?.size || 0) > 0) return;
-  memoryKeys.delete(scope.key);
-}
-
-export async function removeUnusedSigningKey(stores: SigningStores, scope: string) {
-  const entryCount = await requestPromise(stores.entries.index("scope").count(scope));
-  if (entryCount > 0) return false;
-  const reservationCount = await requestPromise(stores.reservations.index("scope").count(scope));
-  if (reservationCount > 0) return false;
-  await requestPromise(stores.keys.delete(scope));
-  return true;
-}
-
-async function removeExpiredSigningReservations(stores: SigningStores, now: number) {
+async function removeExpiredSigningReservations(stores: RetryStores, now: number) {
   const reservations = await requestPromise<unknown[]>(stores.reservations.getAll());
   const affectedScopes = new Set<string>();
   for (const reservation of reservations) {
@@ -124,11 +117,22 @@ async function removeExpiredSigningReservations(stores: SigningStores, now: numb
   for (const scope of affectedScopes) await removeUnusedSigningKey(stores, scope);
 }
 
-async function reclaimUnusedSigningKeys(stores: SigningStores) {
+async function reclaimUnusedSigningKeys(stores: RetryStores) {
   const records = await requestPromise<unknown[]>(stores.keys.getAll());
   for (const record of records) {
     const scope = record && typeof record === "object" && "scope" in record ? record.scope : undefined;
     if (typeof scope !== "string" || !validSigningKeyRecord(record, scope)) throw storageError();
     await removeUnusedSigningKey(stores, record.scope);
+  }
+}
+
+function reclaimExpiredMemoryReservations() {
+  const now = Date.now();
+  for (const [key, reservations] of memoryReservations) {
+    for (const [id, reservation] of reservations) {
+      if (!validSigningReservation(reservation, key, id)) throw storageError();
+      if (Date.parse(reservation.expires_at) <= now) removeMemorySigningReservation({ key }, id);
+    }
+    removeUnusedMemorySigningKey({ key });
   }
 }
