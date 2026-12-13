@@ -6,11 +6,19 @@ import type { ComponentProps } from "react";
 import type { GatewayContext } from "../lib/gateway-context";
 import type { ConsoleWorkspacePanel } from "../components/console/console-workspace-panel";
 import { gatewayTargetFixture } from "../test/connector-inventory-fixtures";
+import { connectorApprovalFixture } from "../test/connector-action-fixtures";
 import { apiGet } from "../lib/api";
+import type { ConsolePageDialogsProps } from "../components/console/console-page-dialogs";
+import type {
+  CompletedConsoleOperation,
+  ConsoleOperation,
+  ConsoleOperationResult,
+} from "../components/console/console-connector-view-types";
 
 vi.mock("../lib/api", async (original) => ({ ...(await original<typeof import("../lib/api")>()), apiGet: vi.fn(async () => []) }));
 
 let workspaceProps: ComponentProps<typeof ConsoleWorkspacePanel> | undefined;
+let dialogProps: ConsolePageDialogsProps<ConsoleOperation, [ConsoleOperationResult, CompletedConsoleOperation]> | undefined;
 const media = vi.hoisted(() => ({ wide: false }));
 vi.mock("../lib/use-media-query", () => ({ useMediaQuery: () => media.wide }));
 vi.mock("../components/console/console-workspace-panel", () => ({
@@ -19,9 +27,16 @@ vi.mock("../components/console/console-workspace-panel", () => ({
     return <div data-testid="console-workspace" />;
   },
 }));
+vi.mock("../components/console/console-page-dialogs", () => ({
+  ConsolePageDialogs: (props: NonNullable<typeof dialogProps>) => {
+    dialogProps = props;
+    return null;
+  },
+}));
 
 beforeEach(() => {
   workspaceProps = undefined;
+  dialogProps = undefined;
   media.wide = false;
 });
 
@@ -35,15 +50,7 @@ it("keeps a bare console route unselected without loading target actions or atta
     liveConsoleTargets: resource([{ id: 2, name: "ops" }]),
     consoleSessions: resource([{ id: 9, runtime_id: 2, status: "connected", transcript: "" }]),
   });
-  render(
-    <MemoryRouter initialEntries={["/console"]}>
-      <Routes>
-        <Route element={<Outlet context={context} />}>
-          <Route path="/console" element={<ConsolePage />} />
-        </Route>
-      </Routes>
-    </MemoryRouter>,
-  );
+  renderConsole(context);
   expect(workspaceProps?.targetView.selectedTarget).toBeNull();
   expect(workspaceProps?.targetView.selectedRuntimeTarget).toBeNull();
   expect(workspaceProps?.connectorView.Console).toBeNull();
@@ -74,15 +81,7 @@ it("keeps a bare console route unselected without loading target actions or atta
 });
 
 it("renders the console route and exposes connector navigation on narrow screens", () => {
-  render(
-    <MemoryRouter initialEntries={["/console"]}>
-      <Routes>
-        <Route element={<Outlet context={gateway()} />}>
-          <Route path="/console" element={<ConsolePage />} />
-        </Route>
-      </Routes>
-    </MemoryRouter>,
-  );
+  renderConsole();
 
   expect(screen.getByTestId("console-workspace")).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Connectors" }));
@@ -104,15 +103,7 @@ it("wires live-console actions to the selected runtime session", async () => {
     liveConsoleTargets: resource([{ id: 2, name: "ops" }]),
     consoleSessions: resource([{ id: 9, runtime_id: 2, status: "connected", transcript: "" }]),
   });
-  render(
-    <MemoryRouter initialEntries={["/console?target=ssh%3A2%3A20"]}>
-      <Routes>
-        <Route element={<Outlet context={context} />}>
-          <Route path="/console" element={<ConsolePage />} />
-        </Route>
-      </Routes>
-    </MemoryRouter>,
-  );
+  renderConsole(context, "/console?target=ssh%3A2%3A20");
 
   await act(async () => {
     if (!workspaceProps) throw new Error("Console workspace did not render");
@@ -130,6 +121,44 @@ it("wires live-console actions to the selected runtime session", async () => {
   expect(context.sendConsoleInput).toHaveBeenCalledWith(9, "uptime\n");
   expect(context.newConsoleSession).toHaveBeenCalled();
 });
+
+it("starts a session only when a completed connector operation requests one for a runtime", async () => {
+  const runtimeTarget = { id: 2, name: "ops" };
+  const target = gatewayTargetFixture({ ref: "ssh:2:20", connector_kind: "ssh", target_id: 2, profile_id: 20, runtime_id: 2 });
+  const context = gateway({
+    targets: resource([target]),
+    liveConsoleTargets: resource([runtimeTarget]),
+    tokens: { state: "loading", data: [], error: null },
+    connectorActionApprovals: resource([
+      connectorApprovalFixture({ status: "running", target_ref: target.ref }),
+      connectorApprovalFixture({ id: 2, status: "completed", target_ref: target.ref }),
+      connectorApprovalFixture({ id: 3, status: "running", target_ref: "ssh:3:30" }),
+    ]),
+  });
+  renderConsole(context, "/console?target=ssh%3A2%3A20");
+  expect(workspaceProps?.targetView.runningApprovalCount).toBe(1);
+  await act(async () => {
+    if (!dialogProps) throw new Error("Console dialogs did not render");
+    const complete = dialogProps.operationDialog.onComplete;
+    await complete({}, { connector_kind: "ssh", runtimeTarget });
+    await complete({ startConsoleSession: true }, { connector_kind: "ssh" });
+    expect(context.newConsoleSession).not.toHaveBeenCalled();
+    await complete({ startConsoleSession: true }, { connector_kind: "ssh", runtimeTarget });
+  });
+  expect(context.newConsoleSession).toHaveBeenCalledExactlyOnceWith(runtimeTarget, {});
+});
+
+function renderConsole(context = gateway(), entry = "/console") {
+  return render(
+    <MemoryRouter initialEntries={[entry]}>
+      <Routes>
+        <Route element={<Outlet context={context} />}>
+          <Route path="/console" element={<ConsolePage />} />
+        </Route>
+      </Routes>
+    </MemoryRouter>,
+  );
+}
 
 function resource<Data>(data: Data) {
   return { state: "ready" as const, data, error: null };

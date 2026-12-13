@@ -30,6 +30,7 @@ import { Button } from "./ui/button";
 import { Dialog } from "./ui/dialog";
 import { Notice } from "./ui/notice";
 import { checkForUpdates } from "../lib/update-check";
+import { mcpRuntimePresentation } from "../lib/mcp-runtime-label";
 import { errorMessage } from "../lib/errors";
 import type { LucideIcon } from "lucide-react";
 import { CapacityButton } from "./capacity/capacity-button";
@@ -98,7 +99,7 @@ export function AppSidebar({
   const [changelogOpen, setChangelogOpen] = useState(false);
   const [mcpAction, setMCPAction] = useState<{ state: "idle" | "saving" | "error"; error: string | null }>({ state: "idle", error: null });
   const [updateState, setUpdateState] = useState<UpdateState>({ state: "idle", data: null, error: null });
-  const mcpStarted = Boolean(mcpRuntime?.data?.enabled);
+  const { known, mcpStarted, tone, label } = mcpRuntimePresentation(mcpRuntime);
 
   async function toggleMCPRuntime() {
     setMCPAction({ state: "saving", error: null });
@@ -199,14 +200,14 @@ export function AppSidebar({
             </div>
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-stone-500">MCP</span>
-              <Badge tone={mcpStarted ? "good" : "bad"}>{mcpStarted ? "Started" : "Stopped"}</Badge>
+              <Badge tone={tone}>{label}</Badge>
             </div>
             <Button
               type="button"
               variant={mcpStarted ? "outline" : "default"}
               className="h-9 w-full px-3"
               onClick={toggleMCPRuntime}
-              disabled={mcpRuntime?.state === "loading" || mcpAction.state === "saving"}
+              disabled={!known || mcpAction.state === "saving"}
               title={mcpStarted ? "Stop MCP command execution" : "Start MCP command execution"}
             >
               {mcpStarted ? <PowerOff className="h-4 w-4" /> : <Power className="h-4 w-4" />}

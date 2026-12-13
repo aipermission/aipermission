@@ -86,7 +86,7 @@ export function ConsolePage() {
   });
   const { alwaysRunTokenPermissions, selectedTokenOptions, showAlwaysRunWarning, temporaryAlwaysRunLabels } = useConsolePermissionView({
     connectorPermissions: connectorPermissionState.data,
-    mcpEnabled: mcpRuntime?.data?.enabled,
+    mcpEnabled: mcpRuntime?.data?.enabled ?? true,
     now,
     profiles: selectedTargetProfiles,
     target: selectedTarget,
