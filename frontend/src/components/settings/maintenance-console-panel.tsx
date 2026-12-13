@@ -13,6 +13,17 @@ const closedSession: MaintenanceSession = { transcript: "", status: "closed", er
 const maxPendingInputBytes = 64 * 1024;
 const PtyConsole = lazy(() => import("../console/pty-console").then((module) => ({ default: module.PtyConsole })));
 
+async function openGeneration() {
+  const result: unknown = await apiPost("/api/settings/maintenance-console/open", {});
+  if (!result || typeof result !== "object" || !("generation" in result) || typeof result.generation !== "string" || !result.generation)
+    throw new Error("Missing maintenance console generation.");
+  return result.generation;
+}
+
+function closeGeneration(generation: string) {
+  return apiPost("/api/settings/maintenance-console/close", { generation });
+}
+
 export function MaintenanceConsolePanel() {
   const [open, setOpen] = useState(false);
   const [openError, setOpenError] = useState("");
@@ -22,7 +33,7 @@ export function MaintenanceConsolePanel() {
   const intentionallyClosedSocketsRef = useRef(new WeakSet<WebSocket>());
   const lifecycleGenerationRef = useRef(0);
   const connectTimerRef = useRef(0);
-  const openRequestedRef = useRef(false);
+  const ownerRef = useRef("");
   const operationPendingRef = useRef(false);
   const [session, setSession] = useState(closedSession);
 
@@ -30,7 +41,7 @@ export function MaintenanceConsolePanel() {
     const intentionallyClosedSockets = intentionallyClosedSocketsRef.current;
     const lifecycleGeneration = lifecycleGenerationRef;
     const connectTimer = connectTimerRef;
-    const openRequested = openRequestedRef;
+    const owner = ownerRef;
     const operationPending = operationPendingRef;
     return () => {
       lifecycleGeneration.current += 1;
@@ -41,23 +52,31 @@ export function MaintenanceConsolePanel() {
       socketReadyRef.current = false;
       pendingInputRef.current = "";
       operationPending.current = false;
-      if (openRequested.current) {
-        openRequested.current = false;
-        void apiPost("/api/settings/maintenance-console/close", {}).catch(() => undefined);
+      if (owner.current) {
+        void closeGeneration(owner.current).catch(() => undefined);
+        owner.current = "";
       }
     };
   }, []);
 
-  async function openConsole() {
+  async function openConsole(reconnect = false) {
     if (operationPendingRef.current) return;
+    if (reconnect && ownerRef.current) {
+      connect({ force: true });
+      return;
+    }
     operationPendingRef.current = true;
-    openRequestedRef.current = true;
     const generation = ++lifecycleGenerationRef.current;
     setOpenError("");
     try {
-      await apiPost("/api/settings/maintenance-console/open", {});
+      const owner = await openGeneration();
       if (generation !== lifecycleGenerationRef.current) {
-        if (!openRequestedRef.current) await apiPost("/api/settings/maintenance-console/close", {}).catch(() => undefined);
+        await closeGeneration(owner).catch(() => undefined);
+        return;
+      }
+      ownerRef.current = owner;
+      if (reconnect) {
+        connect({ force: true });
         return;
       }
       setSession((current) => ({ ...current, status: "connecting", error: null }));
@@ -66,10 +85,8 @@ export function MaintenanceConsolePanel() {
         if (generation === lifecycleGenerationRef.current) connect({ force: true });
       }, 0);
     } catch (error) {
-      if (generation === lifecycleGenerationRef.current) {
-        openRequestedRef.current = false;
-        setOpenError(errorMessage(error, "Maintenance console open failed."));
-      }
+      if (generation === lifecycleGenerationRef.current)
+        setOpenError(errorMessage(error, reconnect ? "Maintenance console reconnect failed." : "Maintenance console open failed."));
     } finally {
       if (generation === lifecycleGenerationRef.current) operationPendingRef.current = false;
     }
@@ -87,32 +104,17 @@ export function MaintenanceConsolePanel() {
     pendingInputRef.current = "";
     setSession(closedSession);
     try {
-      await apiPost("/api/settings/maintenance-console/close", {});
-      openRequestedRef.current = false;
+      if (ownerRef.current) {
+        const result: unknown = await closeGeneration(ownerRef.current);
+        if (!result || typeof result !== "object" || !("closed" in result) || result.closed !== true) {
+          setOpenError("This console was already closed or another panel owns it. No session was closed.");
+        }
+      }
+      ownerRef.current = "";
     } catch (error) {
       setOpenError(`${errorMessage(error, "Maintenance console close failed.")} Reopen the console and retry closing it.`);
     } finally {
       operationPendingRef.current = false;
-    }
-  }
-
-  async function reconnect() {
-    if (operationPendingRef.current) return;
-    operationPendingRef.current = true;
-    openRequestedRef.current = true;
-    const generation = ++lifecycleGenerationRef.current;
-    setOpenError("");
-    try {
-      await apiPost("/api/settings/maintenance-console/open", {});
-      if (generation !== lifecycleGenerationRef.current) {
-        if (!openRequestedRef.current) await apiPost("/api/settings/maintenance-console/close", {}).catch(() => undefined);
-        return;
-      }
-      connect({ force: true });
-    } catch (error) {
-      if (generation === lifecycleGenerationRef.current) setOpenError(errorMessage(error, "Maintenance console reconnect failed."));
-    } finally {
-      if (generation === lifecycleGenerationRef.current) operationPendingRef.current = false;
     }
   }
 
@@ -123,7 +125,7 @@ export function MaintenanceConsolePanel() {
       intentionallyClosedSocketsRef.current.add(existing);
       existing.close();
     }
-    const socket = new WebSocket(maintenanceConsoleAttachUrl());
+    const socket = new WebSocket(maintenanceConsoleAttachUrl(ownerRef.current));
     socketRef.current = socket;
     socketReadyRef.current = false;
     setSession((current) => ({ ...current, status: "connecting", error: null }));
@@ -168,6 +170,8 @@ export function MaintenanceConsolePanel() {
         }));
       }
       if (message.type === "exit") {
+        ownerRef.current = "";
+        socketRef.current = null;
         intentionallyClosedSocketsRef.current.add(socket);
         pendingInputRef.current = "";
         socketReadyRef.current = false;
@@ -195,6 +199,7 @@ export function MaintenanceConsolePanel() {
   }
 
   function sendInput(data: string) {
+    if (!ownerRef.current) return;
     const socket = socketRef.current;
     if (socket?.readyState === WebSocket.OPEN && socketReadyRef.current) {
       socket.send(JSON.stringify({ type: "input", data }));
@@ -226,7 +231,7 @@ export function MaintenanceConsolePanel() {
             Local UI-only diagnostics for the gateway runtime. It is not exposed to MCP, output is bounded in memory, and open/close
             lifecycle events are audited.
           </Notice>
-          <Button type="button" onClick={openConsole}>
+          <Button type="button" onClick={() => openConsole()}>
             <Terminal className="h-4 w-4" />
             Open maintenance console
           </Button>
@@ -263,7 +268,7 @@ export function MaintenanceConsolePanel() {
               {session.shell ? <span className="truncate font-mono">{session.shell}</span> : null}
               {session.error || openError ? <span className="truncate text-red-600">{session.error || openError}</span> : null}
             </div>
-            <Button type="button" variant="outline" className="h-8 px-3 text-xs" onClick={reconnect}>
+            <Button type="button" variant="outline" className="h-8 px-3 text-xs" onClick={() => openConsole(true)}>
               {session.status === "closed" ? "New session" : "Reconnect"}
             </Button>
           </div>
@@ -273,11 +278,12 @@ export function MaintenanceConsolePanel() {
   );
 }
 
-function maintenanceConsoleAttachUrl() {
+function maintenanceConsoleAttachUrl(generation: string) {
   const url = new URL(apiUrl, window.location.origin);
   url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
   url.pathname = "/api/settings/maintenance-console/attach";
   url.searchParams.set("workspace", currentWorkspaceBinding());
+  url.searchParams.set("generation", generation);
   return url.toString();
 }
 
