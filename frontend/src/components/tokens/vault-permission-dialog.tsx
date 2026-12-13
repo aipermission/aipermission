@@ -33,6 +33,10 @@ export function VaultPermissionDialog({ token, onClose, onSaved }: Props) {
     [load.projects, selectedProjectID],
   );
 
+  const saving = scopeSave.state === "saving" || save.state === "saving";
+  function close() {
+    if (!saving) onClose();
+  }
   const selectedCount = Object.values(capabilityDraft).filter((permission) => Boolean(permission?.execution_rule)).length;
 
   return (
@@ -40,8 +44,8 @@ export function VaultPermissionDialog({ token, onClose, onSaved }: Props) {
       open={Boolean(token)}
       title={token ? `${token.name} Vault permissions` : "Vault permissions"}
       description="Control project visibility and Vault capabilities for this token."
-      onClose={onClose}
-      closeDisabled={scopeSave.state === "saving" || save.state === "saving"}
+      onClose={close}
+      closeDisabled={saving}
       size="wide"
       className="!max-w-[1120px]"
       bodyClassName="max-h-[calc(100dvh-180px)] overflow-y-auto"
@@ -152,7 +156,14 @@ export function VaultPermissionDialog({ token, onClose, onSaved }: Props) {
           </div>
         ) : null}
 
-        <VaultDialogFooter selectedCount={selectedCount} token={token} loadState={load.state} saveState={save.state} onClose={onClose} />
+        <VaultDialogFooter
+          selectedCount={selectedCount}
+          token={token}
+          loadState={load.state}
+          saveState={save.state}
+          saving={saving}
+          onClose={close}
+        />
       </form>
     </Dialog>
   );
@@ -272,12 +283,14 @@ function VaultDialogFooter({
   token,
   loadState,
   saveState,
+  saving,
   onClose,
 }: {
   selectedCount: number;
   token: Props["token"];
   loadState: Load["state"];
   saveState: Save["state"];
+  saving: boolean;
   onClose: () => void;
 }) {
   return (
@@ -286,7 +299,7 @@ function VaultDialogFooter({
         {selectedCount} Vault capability grant{selectedCount === 1 ? "" : "s"} selected.
       </p>
       <div className="grid w-full gap-2 min-[380px]:grid-cols-[auto_minmax(0,1fr)] sm:w-auto sm:flex">
-        <Button type="button" variant="outline" onClick={onClose}>
+        <Button type="button" variant="outline" disabled={saving} onClick={onClose}>
           Close
         </Button>
         <Button type="submit" disabled={!token || loadState !== "ready" || saveState === "saving"}>

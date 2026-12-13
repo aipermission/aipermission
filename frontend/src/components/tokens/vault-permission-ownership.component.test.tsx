@@ -163,8 +163,14 @@ describe("Vault permission draft ownership", () => {
     await user.click(screen.getByRole("button", { name: "Prompt" }));
     const finishScope = () => scope.resolve(scopeSnapshot("scope-2", false));
     const finishCapability = () => capability.resolve(capabilitySnapshot("capability-2", "always_run"));
+    const footer = screen.getByRole("button", { name: "Close" });
+    expect(footer).toBeDisabled();
     await act(async () => (order === "scope-first" ? finishScope() : finishCapability()));
+    expect(footer).toBeDisabled();
+    await user.keyboard("{Escape}");
+    expect(vi.mocked(apiPut).mock.calls.every((call) => !call[2]?.signal?.aborted)).toBe(true);
     await act(async () => (order === "scope-first" ? finishCapability() : finishScope()));
+    expect(footer).toBeEnabled();
     expectRule("Prompt");
     expect(screen.getByRole("checkbox")).not.toBeChecked();
     vi.mocked(apiPut).mockResolvedValue(capabilitySnapshot("capability-3", "approval_required"));

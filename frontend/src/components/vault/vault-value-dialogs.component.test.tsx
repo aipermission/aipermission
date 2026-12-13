@@ -1,3 +1,4 @@
+import { deferredResponse } from "../../test/deferred-response";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
@@ -58,12 +59,18 @@ it("requires a visible generated preview before saving its token", async () => {
 
 it("requires the exact item name before permanent deletion", async () => {
   const user = userEvent.setup();
-  post.mockResolvedValue({});
+  const pending = deferredResponse<object>();
+  post.mockReturnValueOnce(pending.promise);
   render(<Harness />);
   await user.click(screen.getByRole("button", { name: "Remove item" }));
   expect(screen.getByRole("button", { name: "Delete Vault item" })).toBeDisabled();
   await user.type(screen.getByRole("textbox"), "DEPLOY_KEY");
   await user.click(screen.getByRole("button", { name: "Delete Vault item" }));
+  expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
+  await user.keyboard("{Escape}");
+  expect(screen.getByRole("dialog")).toBeVisible();
+  pending.resolve({});
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   expect(post).toHaveBeenCalledWith(
     "/api/vault-items/3/delete",
     { expected_value_version: 2, expected_metadata_revision: 4 },
