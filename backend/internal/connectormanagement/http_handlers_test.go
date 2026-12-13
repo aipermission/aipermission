@@ -32,6 +32,7 @@ func (managementTestConnector) CredentialSchemas() []connectors.CredentialSchema
 		Schema: connectors.Schema{Fields: []connectors.Field{
 			{Name: "managed_marker", Type: connectors.FieldString},
 			{Name: "password", Type: connectors.FieldSecret, Secret: true},
+			{Name: "session_token", Type: connectors.FieldSecret, Secret: true},
 		}},
 	}}
 }

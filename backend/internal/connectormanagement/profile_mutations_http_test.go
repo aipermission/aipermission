@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -260,4 +262,64 @@ func performProfileMutationJSON(t *testing.T, handler http.Handler, method, path
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, request)
 	return response
+}
+
+func TestProfileUpdateSecretMergeContract(t *testing.T) {
+	for _, route := range []string{"profiles", "with-profile"} {
+		t.Run(route, func(t *testing.T) {
+			fixture := newManagementHTTPFixture(t)
+			scope := profileMutationTestScope(fixture, &[]string{})
+			values := map[string]map[string]any{}
+			scope.Preparation = profileinput.Ports{
+				Encrypt: func(_ context.Context, _ int64, value map[string]any) (string, error) {
+					key := fmt.Sprintf("fixture-%d", len(values))
+					values[key] = maps.Clone(value)
+					return key, nil
+				},
+				Decrypt: func(_ context.Context, _ int64, key string) (map[string]any, error) {
+					return maps.Clone(values[key]), nil
+				},
+			}
+			mux := http.NewServeMux()
+			single := NewProfileMutationHTTPHandler(func(http.ResponseWriter) (ProfileMutationScope, bool) { return scope, true })
+			combined := NewCombinedMutationHTTPHandler(func(http.ResponseWriter) (CombinedMutationScope, bool) {
+				return CombinedMutationScope{
+					Database: scope.Database, Registry: scope.Registry, Preparation: scope.Preparation, AcquireExclusive: scope.AcquireExclusive,
+					ValidateTransport: func(context.Context, int64, map[string]any) error { return nil },
+					WithTransaction:   scope.WithTransaction, EnsureRuntimeSurfaces: scope.EnsureRuntimeSurfaces, AfterLifecycleChange: scope.AfterLifecycleChange,
+				}, true
+			})
+			mux.HandleFunc("PUT /connector-targets/{id}/profiles/{profile_id}", single.Update)
+			mux.HandleFunc("PUT /connector-targets/{id}/with-profile/{profile_id}", combined.Update)
+			path := fmt.Sprintf("/connector-targets/%d/%s/%d", fixture.target.ID, route, fixture.profile.ID)
+			initial := map[string]any{"password": "first", "session_token": "optional"}
+			revision := fixture.profile.SecretRevision
+			for _, step := range []struct{ patch, want map[string]any }{
+				{initial, initial}, {nil, initial}, {map[string]any{}, initial},
+				{map[string]any{"password": "second"}, map[string]any{"password": "second", "session_token": "optional"}},
+				{map[string]any{"session_token": nil}, map[string]any{"password": "second"}},
+			} {
+				profile := map[string]any{"kind": "operator", "label": "main"}
+				if step.patch != nil {
+					profile["secret"] = step.patch
+					revision++
+				}
+				payload := profile
+				if route == "with-profile" {
+					payload = map[string]any{"target": UpdateTargetRequest{Name: fixture.target.Name, Config: fixture.target.Config}, "profile": profile}
+				}
+				response := performProfileMutationJSON(t, mux, http.MethodPut, path, payload)
+				if response.Code != http.StatusOK {
+					t.Fatalf("status %d: %s", response.Code, response.Body.String())
+				}
+				got, err := connectortargets.NewStore(fixture.database).GetCredentialProfile(t.Context(), fixture.target.ID, fixture.profile.ID)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if got.SecretRevision != revision || !maps.Equal(values[got.EncryptedSecretJSON], step.want) {
+					t.Fatalf("secret patch %v: revision %d want %d, fields %v", step.patch, got.SecretRevision, revision, values[got.EncryptedSecretJSON])
+				}
+			}
+		})
+	}
 }
