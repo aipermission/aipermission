@@ -6,42 +6,42 @@ import { VaultPermissionDialog } from "./vault-permission-dialog";
 
 vi.mock("../../lib/api", () => ({ apiGet: vi.fn(), apiPut: vi.fn() }));
 
-describe("VaultPermissionDialog", () => {
-  beforeEach(() => {
-    vi.mocked(apiGet).mockImplementation(async (path) => {
-      if (path === "/api/tokens/7/project-scopes") {
-        return { items: [{ project_id: 3, project_name: "My Project", project_slug: "my-project", enabled: true }], revision: "scope-1" };
-      }
-      if (path === "/api/tokens/7/project-capabilities") {
-        return {
-          definitions: [
-            {
-              name: "vault.inject",
-              label: "Inject secrets",
-              description: "Inject selected Vault values into a connector session.",
-              allowed_rules: ["approval_required", "always_run"],
-            },
-          ],
-          items: [],
-          revision: "capability-1",
-        };
-      }
-      throw new Error(`Unexpected GET ${path}`);
-    });
-    vi.mocked(apiPut).mockResolvedValue({
-      definitions: [
-        {
-          name: "vault.inject",
-          label: "Inject secrets",
-          description: "Inject selected Vault values into a connector session.",
-          allowed_rules: ["approval_required", "always_run"],
-        },
-      ],
-      items: [{ project_id: 3, capability_name: "vault.inject", execution_rule: "always_run", expires_at: null }],
-      revision: "capability-2",
-    });
+beforeEach(() => {
+  vi.mocked(apiGet).mockImplementation(async (path) => {
+    if (path === "/api/tokens/7/project-scopes") {
+      return { items: [{ project_id: 3, project_name: "My Project", project_slug: "my-project", enabled: true }], revision: "scope-1" };
+    }
+    if (path === "/api/tokens/7/project-capabilities") {
+      return {
+        definitions: [
+          {
+            name: "vault.inject",
+            label: "Inject secrets",
+            description: "Inject selected Vault values into a connector session.",
+            allowed_rules: ["approval_required", "always_run"],
+          },
+        ],
+        items: [],
+        revision: "capability-1",
+      };
+    }
+    throw new Error(`Unexpected GET ${path}`);
   });
+  vi.mocked(apiPut).mockResolvedValue({
+    definitions: [
+      {
+        name: "vault.inject",
+        label: "Inject secrets",
+        description: "Inject selected Vault values into a connector session.",
+        allowed_rules: ["approval_required", "always_run"],
+      },
+    ],
+    items: [{ project_id: 3, capability_name: "vault.inject", execution_rule: "always_run", expires_at: null }],
+    revision: "capability-2",
+  });
+});
 
+describe("VaultPermissionDialog", () => {
   it("preserves autonomous Always grants in the submitted capability payload", async () => {
     const user = userEvent.setup();
     const onSaved = vi.fn();
@@ -161,6 +161,32 @@ describe("VaultPermissionDialog", () => {
   it("resets its drafts when closed", () => {
     render(<VaultPermissionDialog token={null} onClose={vi.fn()} onSaved={vi.fn()} />);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("switches projects without changing their visibility or grants", async () => {
+    const user = userEvent.setup();
+    vi.mocked(apiPut).mockClear();
+    const get = vi.mocked(apiGet).getMockImplementation()!;
+    vi.mocked(apiGet).mockImplementation(async (path, options) => {
+      if (path === "/api/tokens/7/project-scopes")
+        return {
+          items: [
+            { project_id: 3, project_name: "My Project", project_slug: "my-project", enabled: true },
+            { project_id: 4, project_name: "Second project", project_slug: "second", enabled: false },
+          ],
+          revision: "scope-1",
+        };
+      return get(path, options);
+    });
+    render(<VaultPermissionDialog token={{ id: 7, name: "agent" }} onClose={vi.fn()} />);
+    await screen.findByText("Inject secrets");
+    await user.click(screen.getByRole("button", { name: /Second project.*Vault capabilities/ }));
+    expect(screen.getByText("hidden")).toBeVisible();
+    expect(screen.getByRole("checkbox", { name: "Second project project visibility" })).not.toBeChecked();
+    await user.click(screen.getByRole("button", { name: /My Project.*Vault capabilities/ }));
+    expect(screen.getByText("visible")).toBeVisible();
+    expect(screen.getByRole("checkbox", { name: "My Project project visibility" })).toBeChecked();
+    expect(apiPut).not.toHaveBeenCalled();
   });
 
   it("selects a project and removes temporary expiry when Keep is chosen", async () => {

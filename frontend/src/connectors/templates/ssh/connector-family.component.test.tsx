@@ -1,3 +1,4 @@
+import { deferredResponse } from "../../../test/deferred-response";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
@@ -103,8 +104,13 @@ it("retains native fingerprint approval and resumes the original profile test", 
     expect(await commands?.test(target, profile)).toBe(false);
   });
   expect(await screen.findByRole("dialog", { name: "Approve SSH host fingerprint" })).toBeInTheDocument();
-  vi.mocked(apiPost).mockResolvedValueOnce({}).mockResolvedValueOnce({ ok: true });
+  const pending = deferredResponse<{ ok: boolean }>();
+  vi.mocked(apiPost).mockResolvedValueOnce({}).mockReturnValueOnce(pending.promise);
   await user.click(screen.getByRole("button", { name: "Approve fingerprint" }));
+  await waitFor(() => expect(apiPost).toHaveBeenCalledTimes(3));
+  await user.keyboard("{Escape}");
+  expect(screen.getByRole("dialog")).toBeVisible();
+  pending.resolve({ ok: true });
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   expect(apiPost).toHaveBeenNthCalledWith(
     2,

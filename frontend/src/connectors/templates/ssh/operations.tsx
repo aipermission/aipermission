@@ -177,6 +177,7 @@ function HostKeyApprovalDialog({ value, onApprove, onClose }: OperationDialogPro
           : "First SSH connection requires you to trust the target identity."
       }
       onClose={onClose}
+      closeDisabled={value.state === "approving"}
       size={changed ? "lg" : "md"}
     >
       {hostKey ? (

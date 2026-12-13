@@ -164,6 +164,7 @@ function VaultDeleteDialog({ owner }: Props) {
       title="Delete Vault item"
       description="Deletion cannot erase existing backups, remote process environments, logs, or snapshots."
       onClose={owner.closeRemove}
+      closeDisabled={remove.state === "deleting"}
       size="lg"
       autoFocusClose={false}
     >
@@ -174,7 +175,7 @@ function VaultDeleteDialog({ owner }: Props) {
         <Input value={remove.confirm} onChange={(event) => setRemove((current) => ({ ...current, confirm: event.target.value }))} />
         {remove.error ? <Notice tone="bad">{remove.error}</Notice> : null}
         <div className="grid gap-2 sm:grid-cols-2">
-          <Button type="button" variant="outline" onClick={owner.closeRemove}>
+          <Button type="button" variant="outline" onClick={owner.closeRemove} disabled={remove.state === "deleting"}>
             Cancel
           </Button>
           <Button
