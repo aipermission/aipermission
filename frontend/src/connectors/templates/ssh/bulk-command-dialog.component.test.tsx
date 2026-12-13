@@ -366,3 +366,30 @@ it("bounds bulk selection without silently truncating All", () => {
   act(() => rows[0].click());
   expect(rows[25]).toBeEnabled();
 });
+
+it("retires prior observations while the next batch starts", async () => {
+  const stale = deferred(),
+    next = deferred();
+  apiPost.mockResolvedValueOnce(acknowledge()).mockReturnValueOnce(next.promise);
+  apiGet.mockResolvedValueOnce({ id: 41, runtime_id: 7, status: "completed", exit_code: 0 }).mockReturnValueOnce(stale.promise);
+  await startObservationTest();
+  await act(async () => vi.advanceTimersByTimeAsync(1000));
+  await act(async () => screen.getByRole("button", { name: "Refresh" }).click());
+  await act(async () => screen.getByRole("button", { name: "Run selected" }).click());
+  expect(screen.getByRole("button", { name: "Refresh" })).toBeDisabled();
+  expect(apiGet.mock.calls[1][1]?.signal?.aborted).toBe(true);
+  await act(async () => next.resolve({ parallelism: 3, items: [{ ...acknowledge().items[0], request_id: 42 }] }));
+  await act(async () => stale.resolve({ id: 41, runtime_id: 7, status: "completed", exit_code: 0 }));
+  expect(screen.getByRole("button", { name: /Example host\s*running\s*#42/ })).toBeVisible();
+  expect(screen.queryByText(/#41/)).not.toBeInTheDocument();
+});
+
+it("keeps a failed batch admission visible without polling or resubmitting", async () => {
+  apiPost.mockRejectedValue(new Error("No console capacity"));
+  await startObservationTest();
+  expect(screen.getByText("No console capacity")).toBeVisible();
+  expect(screen.getByRole("textbox", { name: "Command" })).toHaveValue("printf tracked");
+  await act(async () => vi.advanceTimersByTimeAsync(3000));
+  expect(apiGet).not.toHaveBeenCalled();
+  expect(apiPost).toHaveBeenCalledOnce();
+});

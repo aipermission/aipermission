@@ -121,10 +121,9 @@ export function BulkCommandDialog({ open, targets, selectedTarget, onClose, onRe
   async function startBulkCommand(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!canRun) return;
+    invalidateBulkRequests(requests, delayedRefreshRef);
     const request = requests.begin("run");
-    requests.invalidate("refresh");
-    if (delayedRefreshRef.current !== null) window.clearTimeout(delayedRefreshRef.current);
-    setRunState((current) => ({ ...current, state: "starting", error: null }));
+    setRunState({ state: "starting", error: null, items: [], parallelism: 3 });
     setSelectedResultID(null);
     try {
       const data = await apiPost(
@@ -147,7 +146,9 @@ export function BulkCommandDialog({ open, targets, selectedTarget, onClose, onRe
         parallelism: parsed.parallelism,
       });
       void refreshActivity(request);
-      delayedRefreshRef.current = window.setTimeout(() => void refreshRequests(items, true), 1000);
+      delayedRefreshRef.current = window.setTimeout(() => {
+        if (request.isCurrent()) void refreshRequests(items, true);
+      }, 1000);
     } catch (error) {
       if (!request.isCurrent()) return;
       setRunState((current) => ({ ...current, state: "error", error: errorMessage(error) }));
