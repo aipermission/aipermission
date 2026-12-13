@@ -96,7 +96,20 @@ func TestDefaultBindingsValidateAssignmentsAndUseOptimisticRevision(t *testing.T
 	}); !errors.Is(err, ErrStale) {
 		t.Fatalf("stale update = %v", err)
 	}
-	items, err := store.ListDefaultBindings(ctx, item.ID, 0, 0)
+	session := DefaultBindingFilter{TargetID: target.ID, ProfileID: profile.ID, SessionOnly: true}
+	if selected, err := store.ListDefaultBindings(ctx, session); err != nil || len(selected) != 1 {
+		t.Fatalf("missing shared default: %v %v", selected, err)
+	}
+	if _, err := store.UpdateMetadata(ctx, UpdateMetadataInput{
+		ID: item.ID, ExpectedMetadataRevision: item.MetadataRevision, Name: item.Name,
+		OwnerProjectID: owner.ID, SecretType: item.SecretType, ExpiryWarningDays: item.ExpiryWarningDays,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if selected, err := store.ListDefaultBindings(ctx, session); err != nil || len(selected) != 0 {
+		t.Fatalf("revoked default still selected: %v %v", selected, err)
+	}
+	items, err := store.ListDefaultBindings(ctx, DefaultBindingFilter{VaultItemID: item.ID})
 	if err != nil || len(items) != 1 || items[0].ID != created.ID {
 		t.Fatalf("list bindings = %#v, %v", items, err)
 	}

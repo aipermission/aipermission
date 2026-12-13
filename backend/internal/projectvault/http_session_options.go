@@ -84,7 +84,7 @@ func (h *HTTPHandlers) SessionOptions(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defaults, err := scope.Runtime.ListDefaultBindings(r.Context(), DefaultBindingFilter{
-		TargetID: target.TargetID, ProfileID: target.ProfileID,
+		TargetID: target.TargetID, ProfileID: target.ProfileID, SessionOnly: true,
 	})
 	if err != nil {
 		httptransport.WriteInternalError(w)

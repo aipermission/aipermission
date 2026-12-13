@@ -76,6 +76,12 @@ func TestStoreCreateListRevealReplaceAndDelete(t *testing.T) {
 	if total != 1 || len(sharedItems) != 1 || sharedItems[0].ID != item.ID {
 		t.Fatalf("unexpected shared list: total=%d items=%#v", total, sharedItems)
 	}
+	for query, want := range map[string]int{"%": 0, "core_api": 1, "CO_E": 0, "_": 1} {
+		matches, count, err := store.List(ctx, ListFilter{ProjectID: shared.ID, Query: query})
+		if err != nil || count != want || len(matches) != want {
+			t.Fatalf("literal search %q: %d, %d, %v", query, count, len(matches), err)
+		}
+	}
 
 	replaced, err := store.ReplaceValue(ctx, ReplaceValueInput{
 		ID:                   item.ID,
