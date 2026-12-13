@@ -81,6 +81,11 @@ npm pack --dry-run
 - Confirm Docker base images are digest-pinned.
 - Confirm published GHCR image digests have BuildKit SBOM/provenance attestations
   and a keyless Cosign signature from `publish-images.yml`.
+- Only the highest stable remote Git tag can advance `latest`. A retry of
+  an older tag can finish immutable tags but must not move `latest`. If the
+  previous digest pair cannot be matched to one of the newest 16 stable
+  version tags, inspect both images before manual reconciliation. Roll back
+  installations with an explicit version, not by rerunning an old workflow.
 - Prefer the `Publish MCP Package` workflow with npm provenance for public releases.
 - Require npm 2FA for package publishing/settings in the `aipermission` npm organization.
 - Keep `@aipermission/mcp` as the real package and `aipermission` as the unscoped placeholder.
