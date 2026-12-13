@@ -1,7 +1,9 @@
+import { renameSync, writeFileSync } from "node:fs";
+import { analyzeSourceTree } from "./architecture-graph.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { build, version } from "vite";
-import { data, createSourceFixture } from "./import-source-fixtures.mjs";
+import { version } from "vite";
+import { data, createSourceFixture, viteTraversesSource } from "./import-source-fixtures.mjs";
 
 import productionImports from "./production-test-import-check.cjs";
 import importIdentity from "./vite-import-identity.cjs";
@@ -9,20 +11,6 @@ import importIdentity from "./vite-import-identity.cjs";
 const { analyzeProductionTestImports } = productionImports;
 const { executableImportIdentity } = importIdentity;
 const policy = data.frontendPolicy;
-
-async function viteTraversesSource(frontendRoot, owner) {
-  const result = await build({
-    ...data.viteBuild,
-    root: frontendRoot,
-    build: {
-      ...data.viteBuild.build,
-      rollupOptions: { input: owner },
-    },
-  });
-  const outputs = (Array.isArray(result) ? result : [result]).flatMap((bundle) => bundle.output);
-  // Raw source/URL assets contain the import text, but not this dependency's side effect.
-  return outputs.some((output) => String(output.type === "chunk" ? output.code : output.source).includes("__viteContractExecuted"));
-}
 
 for (const [suffix, executes] of data.viteCases) {
   test(`matches offline Vite ${version} source traversal: ${suffix}`, async (context) => {
@@ -53,4 +41,19 @@ test(`offline Vite ${version} traverses worker-url bridge to raw-hash test suppo
   assert.deepEqual(analyzeProductionTestImports(root, policy), [
     "frontend/src/lib/bridge.js imports test support frontend/src/lib/helper.test.js",
   ]);
+});
+
+test("Vite and both graphs prefer literal .js then resolve its .ts fallback", async (t) => {
+  const { root, frontendRoot, owner, helper, sourceRoot } = createSourceFixture(t, "vite", { source: 'import "./helper.test.js";' });
+  const ts = helper.replace(/\.js$/, ".ts");
+  renameSync(helper, ts);
+  const typedPolicy = { ...policy, sourceBudgets: [{ ...policy.sourceBudgets[0], extensions: [".js", ".ts"] }] };
+  for (const literal of [false, true]) {
+    if (literal) writeFileSync(helper, "globalThis.literal = true;");
+    assert.equal(await viteTraversesSource(frontendRoot, owner), !literal);
+    assert.deepEqual(analyzeSourceTree(sourceRoot).graph.get(owner), [literal ? helper : ts]);
+    assert.deepEqual(analyzeProductionTestImports(root, typedPolicy), [
+      "frontend/src/lib/owner.js imports test support frontend/src/lib/helper.test." + (literal ? "js" : "ts"),
+    ]);
+  }
 });
