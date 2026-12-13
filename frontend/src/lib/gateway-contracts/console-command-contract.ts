@@ -22,7 +22,7 @@ export type ConsoleCommandDetail = {
   output_truncated?: boolean;
 };
 const statuses: ReadonlySet<string> = new Set([...connectorActionStatuses, "untracked"]);
-const maximumBatchSize = 25;
+export const maximumBatchSize = 25;
 
 export function isConsoleCommandStatus(value: unknown): value is ConsoleCommandStatus {
   return typeof value === "string" && statuses.has(value);

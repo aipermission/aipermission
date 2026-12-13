@@ -176,6 +176,25 @@ describe("backup record browsing", () => {
 });
 
 describe("backup record actions", () => {
+  it.each([1, 101, 120])("limits selections and confirmations with %i versions", async (total) => {
+    const { result } = setup();
+    const items = Array.from({ length: total }, (_, id) => ({ ...records[0], id: id + 1 }));
+    vi.mocked(apiGet).mockResolvedValueOnce({ items });
+    await act(async () => result.current.openBackupRecordsDialog(provider));
+    act(() => {
+      for (const item of items) result.current.toggleBackupRecordSelection(item.id);
+    });
+    expect(result.current.selectedBackupRecordIDs).toHaveLength(total === 1 ? 0 : 100);
+    act(() => result.current.requestDeleteBackupRecords(items.slice(0, 101)));
+    expect(result.current.backupDeleteRecords).toEqual([]);
+    if (total > 1) {
+      act(() => {
+        result.current.toggleBackupRecordSelection(1);
+        result.current.toggleBackupRecordSelection(101);
+      });
+      expect(result.current.selectedBackupRecordIDs).toContain(101);
+    }
+  });
   it("does not mutate without an active provider or target", async () => {
     const { result } = setup();
     act(() => result.current.requestPruneBackupRecords());

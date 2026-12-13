@@ -424,10 +424,10 @@
       "lines": 54.54
     },
     "src/components/settings/backup-record-dialogs.tsx": {
-      "statements": 75.75,
-      "branches": 81.31,
-      "functions": 61.9,
-      "lines": 80.64
+      "statements": 93.93,
+      "branches": 87.91,
+      "functions": 90.47,
+      "lines": 93.54
     },
     "src/components/settings/backup-retention-contracts.ts": {
       "statements": 100,

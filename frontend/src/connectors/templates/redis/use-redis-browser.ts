@@ -3,7 +3,14 @@ import { useRequestGuard } from "../../../lib/request-guard";
 import { currentWorkspaceBinding } from "../../../lib/api";
 import { runGuardedConnectorAction } from "../_shared/action-runner";
 import { useConnectorMutationOwnership } from "../_shared/use-connector-mutation-ownership";
-import { defaultRedisLimit, defaultRedisPattern, redisScanPattern, uniqueRedisKeys, valueToEditableText } from "./browser-helpers";
+import {
+  maxDeleteKeys,
+  defaultRedisLimit,
+  defaultRedisPattern,
+  redisScanPattern,
+  uniqueRedisKeys,
+  valueToEditableText,
+} from "./browser-helpers";
 import { serverProductLabel } from "./model";
 import { useRedisMutations } from "./use-redis-mutations";
 import { readRedisKey, readRedisScan } from "./browser-output";
@@ -166,7 +173,9 @@ export function useRedisBrowser({ target, approvals, session, onRefreshActivity 
   }
 
   function toggleSelection(key: string) {
-    setSelectedKeys((current) => (current.includes(key) ? current.filter((item) => item !== key) : [...current, key]));
+    setSelectedKeys((current) =>
+      current.includes(key) ? current.filter((item) => item !== key) : current.length >= maxDeleteKeys ? current : [...current, key],
+    );
   }
 
   const mutations = useRedisMutations({

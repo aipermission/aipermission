@@ -28,3 +28,5 @@ export function valueToEditableText(output: { type?: string; value?: unknown } |
   if (output.type !== "string") return formatRedisValue(output.value);
   return String(output.value ?? "");
 }
+
+export const maxDeleteKeys = 1000;

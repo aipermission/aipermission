@@ -108,4 +108,27 @@ describe("typed backup presentation", () => {
     expect(isBackupRecord({ id: 1, filename: {} })).toBe(false);
     expect(isBackupRecord({ id: 1, size_bytes: -1 })).toBe(false);
   });
+
+  it("previews record restore and prune choices without mutating the provider", async () => {
+    const user = userEvent.setup();
+    render(<BackupHarness />);
+    await user.click(await screen.findByRole("button", { name: "Backups" }));
+    await screen.findByText("new.aipdb");
+    await waitFor(() => expect(screen.getByRole("button", { name: "Save policy" })).toBeEnabled());
+    await user.click(screen.getAllByRole("button", { name: "Restore" })[1]);
+    const restore = screen.getByRole("dialog", { name: "Restore remote backup" });
+    await user.clear(within(restore).getByLabelText("New local database name"));
+    await user.type(within(restore).getByLabelText("New local database name"), "Restored copy");
+    await user.type(within(restore).getByLabelText("Backup database password"), "test-password");
+    expect(within(restore).getByRole("button", { name: "Restore" })).toBeEnabled();
+    await user.click(within(restore).getByRole("button", { name: "Cancel" }));
+    await user.click(screen.getByRole("button", { name: "Prune" }));
+    const prune = screen.getByRole("dialog", { name: "Prune old backup versions" });
+    await user.clear(within(prune).getByLabelText("Versions to keep"));
+    await user.type(within(prune).getByLabelText("Versions to keep"), "1");
+    expect(within(prune).getByText("1 of the 2 currently listed backups would be deleted.")).toBeVisible();
+    await user.click(within(prune).getByRole("button", { name: "Cancel" }));
+    expect(apiPost).not.toHaveBeenCalled();
+    expect(apiDelete).not.toHaveBeenCalled();
+  });
 });

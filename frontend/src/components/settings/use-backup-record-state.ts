@@ -3,7 +3,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { apiDownload, apiGet, apiPost } from "../../lib/api";
 import { errorMessage } from "../../lib/errors";
 import type { AsyncActionState } from "../../lib/use-async-action";
-import { backupRecordsActionBusy, parseBackupKeepLatest } from "./backup-state";
+import { backupDeletionLimit, backupRecordsActionBusy, parseBackupKeepLatest } from "./backup-state";
 import { backupItems, isBackupRecord, type BackupProvider, type BackupRecord, type LoadState } from "./backup-contracts";
 
 type RunAction = <T>(_options: {
@@ -64,20 +64,21 @@ export function useBackupRecordState({ backupProviderState, runBackupProviderAct
     if (backupRecordsProvider) await openBackupRecordsDialog(backupRecordsProvider);
   }
 
+  const selectionLimit = backupDeletionLimit(backupRecords.data.length);
   function toggleBackupRecordSelection(recordID: number) {
     setSelectedBackupRecordIDs((current) => {
       if (current.includes(recordID)) return current.filter((id) => id !== recordID);
-      if (current.length >= Math.max(0, backupRecords.data.length - 1)) return current;
+      if (current.length >= selectionLimit) return current;
       return [...current, recordID];
     });
   }
 
   function selectOlderBackupRecords() {
-    setSelectedBackupRecordIDs(backupRecords.data.slice(1, 101).map((record) => record.id));
+    setSelectedBackupRecordIDs(backupRecords.data.slice(1, 1 + selectionLimit).map((record) => record.id));
   }
 
   function requestDeleteBackupRecords(records: BackupRecord[]) {
-    if (!records.length || records.length >= backupRecords.data.length) return;
+    if (!records.length || records.length > selectionLimit) return;
     resetBackupProviderAction();
     setBackupDeleteRecords(records);
   }
@@ -88,7 +89,7 @@ export function useBackupRecordState({ backupProviderState, runBackupProviderAct
 
   async function deleteBackupRecords(event: FormEvent) {
     event.preventDefault();
-    if (!backupRecordsProvider || !backupDeleteRecords.length) return;
+    if (!backupRecordsProvider || !backupDeleteRecords.length || backupDeleteRecords.length > selectionLimit) return;
     const provider = backupRecordsProvider;
     const result = await runBackupProviderAction<CountResult>({
       pending: "deleting-records",
