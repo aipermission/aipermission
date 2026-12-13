@@ -32,6 +32,8 @@ export function useConsoleMessages({
   const [isOpen, setOpen] = useState(false);
   const [state, setState] = useState(idleState);
   const [text, setText] = useState("");
+  const sendOwner = useRef<symbol | null>(null);
+  const [sending, setSending] = useState(false);
   const draftRevision = useRef(0);
   const displayedIDs = useRef<number[]>([]);
   const [selectedTokenID, setTokenID] = useState("");
@@ -51,6 +53,8 @@ export function useConsoleMessages({
     requests.invalidate("messages");
     requests.invalidate("send");
     requests.invalidate("mark-read");
+    sendOwner.current = null;
+    setSending(false);
     draftRevision.current += 1;
     setOpen(false);
     setState(idleState);
@@ -146,6 +150,7 @@ export function useConsoleMessages({
     async function submitMessage(event: Pick<FormEvent<HTMLFormElement>, "preventDefault">) {
       event.preventDefault();
       if (
+        sendOwner.current ||
         handlers.current.submit !== submitMessage ||
         !runtimeID ||
         !text.trim() ||
@@ -156,7 +161,10 @@ export function useConsoleMessages({
         return;
       const submittedDraftRevision = draftRevision.current;
       const request = requests.begin("send");
-      setState((current) => ({ ...current, state: "sending", error: null }));
+      const owner = Symbol();
+      sendOwner.current = owner;
+      setSending(true);
+      setState((current) => ({ ...current, error: null }));
       try {
         await apiPost(
           "/api/messages",
@@ -176,6 +184,10 @@ export function useConsoleMessages({
         if (!request.isCurrent()) return;
         setState((current) => ({ ...current, state: "error", error: errorMessage(error, "Could not send message.") }));
       } finally {
+        if (sendOwner.current === owner) {
+          sendOwner.current = null;
+          setSending(false);
+        }
         request.complete();
       }
     },
@@ -190,5 +202,6 @@ export function useConsoleMessages({
     };
   }, [open, submit, close]);
 
-  return { close, isOpen, load, open, recordDisplayed, setText: updateText, setTokenID, state, submit, text, tokenID };
+  const visibleState: MessageState = sending ? { ...state, state: "sending" } : state;
+  return { close, isOpen, load, open, recordDisplayed, setText: updateText, setTokenID, state: visibleState, submit, text, tokenID };
 }
