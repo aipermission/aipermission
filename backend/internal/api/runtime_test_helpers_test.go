@@ -67,9 +67,10 @@ func databasePath(database *sql.DB) (string, error) {
 	return path, nil
 }
 
-func registerRuntimeTestOwner(runtime *gatewayinfra.WorkspaceHandle, owner runtimeTestOwner) {
+func registerRuntimeTestOwner(t testing.TB, runtime *gatewayinfra.WorkspaceHandle, owner runtimeTestOwner) {
 	if runtime != nil {
 		runtimeTestOwners.Store(runtime, owner)
+		t.Cleanup(func() { runtimeTestOwners.Delete(runtime) })
 	}
 }
 

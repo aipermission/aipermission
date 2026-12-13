@@ -241,7 +241,7 @@ func newConnectorActionTestRuntime(
 		t.Fatalf("open test runtime: %v", err)
 	}
 	t.Cleanup(func() { _ = workspaceOwner.DiscardWorkspace(runtime, nil, nil) })
-	registerRuntimeTestOwner(runtime, runtimeTestOwner{
+	registerRuntimeTestOwner(t, runtime, runtimeTestOwner{
 		workspaceOwner: workspaceOwner, accessOwner: infrastructure.AccessOwner(),
 		connectorActionOwner: infrastructure.ConnectorActionOwner(), connectorManagementOwner: infrastructure.ConnectorManagementOwner(),
 		connectorPortsOwner: infrastructure.ConnectorPortsOwner(), observationOwner: infrastructure.ObservationOwner(),

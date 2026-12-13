@@ -114,7 +114,7 @@ func newAPITestFixture(t *testing.T, catalogOptions ...testCatalogOption) apiTes
 	}
 	database := testRuntimeDatabase(t, srv, srv.activeRuntime())
 	tokenStore := tokens.NewStore(database)
-	registerRuntimeTestOwner(srv.activeRuntime(), runtimeTestOwner{
+	registerRuntimeTestOwner(t, srv.activeRuntime(), runtimeTestOwner{
 		workspaceOwner: srv.workspaceOwner, accessOwner: srv.accessOwner,
 		connectorActionOwner: srv.connectorActionOwner, connectorManagementOwner: srv.connectorManagementOwner,
 		connectorPortsOwner: srv.connectorPortsOwner, observationOwner: srv.observationOwner,
@@ -135,6 +135,20 @@ func newFixtureSSHKeyStore(t *testing.T, server *Server, runtime *gatewayinfra.W
 	}
 	resources := server.connectorRuntime.CredentialResourceRuntime(runtime, testSSHConnectorKind)
 	return newTestSSHKeyStore(resources.CredentialResources("private_key"))
+}
+
+func TestRuntimeOwnerCleanupIsFixtureScoped(t *testing.T) {
+	live := new(gatewayinfra.WorkspaceHandle)
+	other := new(gatewayinfra.WorkspaceHandle)
+	registerRuntimeTestOwner(t, live, runtimeTestOwner{})
+	t.Run("temporary", func(t *testing.T) {
+		registerRuntimeTestOwner(t, other, runtimeTestOwner{})
+		requireRuntimeTestOwner(t, other)
+	})
+	requireRuntimeTestOwner(t, live)
+	if _, ok := runtimeTestOwners.Load(other); ok {
+		t.Fatal("completed fixture retained")
+	}
 }
 
 func TestAPITestFixtureUsesRuntimeOwnedDatabase(t *testing.T) {
@@ -350,9 +364,7 @@ func TestMCPConnectorTargetsRequireValidToken(t *testing.T) {
 	token := createAPITestToken(t, fixture, ctx, "agent")
 
 	response := performJSON(fixture.server.Handler(), http.MethodGet, "/api/mcp/connector-targets", token.TokenValue, nil)
-	if response.Code != http.StatusOK {
-		t.Fatalf("expected 200, got %d: %s", response.Code, response.Body.String())
-	}
+	assertAPITestResponseStatus(t, response, http.StatusOK, "expected 200")
 	items := decodeRouteResponse[[]mcpconnector.TargetItem](t, response.Body.Bytes())
 	if len(items) != 0 {
 		t.Fatalf("new token should not see connector targets without permissions: %#v", items)
@@ -362,9 +374,7 @@ func TestMCPConnectorTargetsRequireValidToken(t *testing.T) {
 		t.Fatalf("revoke token: %v", err)
 	}
 	response = performJSON(fixture.server.Handler(), http.MethodGet, "/api/mcp/connector-targets", token.TokenValue, nil)
-	if response.Code != http.StatusUnauthorized {
-		t.Fatalf("expected revoked token to be unauthorized, got %d", response.Code)
-	}
+	assertAPITestResponseStatus(t, response, http.StatusUnauthorized, "expected revoked token to be unauthorized")
 }
 
 func TestMCPAuthenticationRejectsMalformedTokenExpiry(t *testing.T) {
@@ -375,9 +385,7 @@ func TestMCPAuthenticationRejectsMalformedTokenExpiry(t *testing.T) {
 	}
 
 	response := performJSON(fixture.server.Handler(), http.MethodGet, "/api/mcp/connector-targets", token.TokenValue, nil)
-	if response.Code != http.StatusUnauthorized {
-		t.Fatalf("malformed token expiry should fail closed, got %d: %s", response.Code, response.Body.String())
-	}
+	assertAPITestResponseStatus(t, response, http.StatusUnauthorized, "malformed token expiry should fail closed")
 }
 
 func TestMCPConnectorTargetsExposeMetadataOnlyWhenEnabled(t *testing.T) {
@@ -397,9 +405,7 @@ func TestMCPConnectorTargetsExposeMetadataOnlyWhenEnabled(t *testing.T) {
 	}
 
 	response := performJSON(fixture.server.Handler(), http.MethodGet, "/api/mcp/connector-targets", token.TokenValue, nil)
-	if response.Code != http.StatusOK {
-		t.Fatalf("list connector targets failed: %d %s", response.Code, response.Body.String())
-	}
+	assertAPITestResponseStatus(t, response, http.StatusOK, "list connector targets")
 	items := decodeRouteResponse[[]mcpconnector.TargetItem](t, response.Body.Bytes())
 	if len(items) != 1 || len(items[0].Metadata) != 0 {
 		t.Fatalf("metadata should be hidden by default: %#v", items)
@@ -411,13 +417,9 @@ func TestMCPConnectorTargetsExposeMetadataOnlyWhenEnabled(t *testing.T) {
 		securitypolicy.NewSettingsUpdateRequest(
 			securitypolicy.Settings{ExposeMCPServerMetadata: true}, settingsDocument.Revision,
 		))
-	if settingsResponse.Code != http.StatusOK {
-		t.Fatalf("enable metadata setting failed: %d %s", settingsResponse.Code, settingsResponse.Body.String())
-	}
+	assertAPITestResponseStatus(t, settingsResponse, http.StatusOK, "enable metadata setting")
 	response = performJSON(fixture.server.Handler(), http.MethodGet, "/api/mcp/connector-targets", token.TokenValue, nil)
-	if response.Code != http.StatusOK {
-		t.Fatalf("list connector targets with metadata failed: %d %s", response.Code, response.Body.String())
-	}
+	assertAPITestResponseStatus(t, response, http.StatusOK, "list connector targets with metadata")
 	items = decodeRouteResponse[[]mcpconnector.TargetItem](t, response.Body.Bytes())
 	if len(items) != 1 {
 		t.Fatalf("expected one connector target, got %#v", items)
@@ -464,9 +466,7 @@ func TestMCPConnectorActionsOnlyExposeGrantedActions(t *testing.T) {
 
 	targetRef := connectors.FormatTargetRef(testPostgresConnectorKind, target.ID, profile.ID)
 	response := performJSON(fixture.server.Handler(), http.MethodGet, "/api/mcp/connector-actions?target_ref="+url.QueryEscape(targetRef), token.TokenValue, nil)
-	if response.Code != http.StatusOK {
-		t.Fatalf("get connector actions failed: %d %s", response.Code, response.Body.String())
-	}
+	assertAPITestResponseStatus(t, response, http.StatusOK, "get connector actions")
 	body := response.Body.String()
 	if !strings.Contains(body, testPostgresGetSchemasAction) {
 		t.Fatalf("granted action missing from response: %s", body)
