@@ -10,7 +10,12 @@ const ptyProbe = String.raw`
 import errno, json, os, pty, select, subprocess, sys, termios, time
 master, slave = pty.openpty()
 initial = termios.tcgetattr(slave)
-process = subprocess.Popen([sys.argv[1], sys.argv[2], "init", "--provider", "codex", "--name", "terminal-test", "--home", sys.argv[3]], stdin=slave, stdout=slave, stderr=slave)
+preview = sys.argv[4].startswith("preview")
+args = ["--print"] if preview else ["--provider", "codex"]
+if sys.argv[4] != "preview-prompt":
+    args += ["--name", "terminal-test"]
+process = subprocess.Popen([sys.argv[1], sys.argv[2], "init", *args, "--home", sys.argv[3]], stdin=slave, stdout=slave, stderr=slave)
+named = False
 captured = b""
 sent = False
 deadline = time.monotonic() + 10
@@ -24,7 +29,13 @@ try:
                     break
                 raise
             captured += part
-            if not sent and b"API token:" in captured:
+            if preview and not sent and b"and Enter." in captured:
+                os.write(master, b"\x03" if sys.argv[4] == "preview-cancel" else b"\r")
+                sent = True
+            if preview and not named and b"MCP server name" in captured:
+                os.write(master,b"terminal-test\r")
+                named = True
+            if not preview and not sent and b"API token:" in captured:
                 if sys.argv[4] == "cancel":
                     os.write(master, b"\x03")
                 else:
@@ -49,6 +60,24 @@ finally:
     os.close(master)
     os.close(slave)
 `;
+
+test("provider selection releases the terminal without EOF, including a follow-up name prompt", async (t) => {
+  if (process.platform === "win32") return;
+  const home = await fs.mkdtemp(path.join(os.tmpdir(), "aipermission-preview-pty-"));
+  t.after(() => fs.rm(home, { recursive: true, force: true }));
+  for (const mode of ["preview", "preview-prompt", "preview-cancel"]) {
+    const result = spawnSync("python3", ["-c", ptyProbe, process.execPath, path.resolve("src/cli.js"), home, mode], {
+      encoding: "utf8",
+      timeout: 15000,
+    });
+    assert.equal(result.status, 0, result.stderr || String(result.error));
+    const probe = JSON.parse(result.stdout);
+    assert.equal(probe.sent, true);
+    assert.equal(probe.terminal_restored, true);
+    assert.equal(probe.status, mode === "preview-cancel" ? 130 : 0, probe.output);
+    if (mode !== "preview-cancel") assert.match(probe.output, /YOUR_TOKEN_HERE/);
+  }
+});
 
 test("interactive CLI hides token bytes and restores terminal on success and Ctrl+C", async (t) => {
   if (process.platform === "win32") {
