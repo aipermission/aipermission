@@ -213,8 +213,10 @@ docker compose -f docker-compose.release.yml logs --tail=100
 
 1. Create and unlock an encrypted local database.
 2. Create or select a Project.
-3. Add a credential profile.
-4. Add a connector target and bind its profile.
+3. For SSH, generate or import a key in Credentials first. For target-bound
+   credentials such as PostgreSQL, start in Connectors.
+4. In Connectors, create the target together with its first profile. Add
+   additional profiles to an existing target in Credentials.
 5. Test the connector.
 6. Create an MCP token.
 7. Enable the projects that token may discover.
