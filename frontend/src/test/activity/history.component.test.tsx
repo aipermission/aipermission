@@ -234,6 +234,8 @@ describe("HistoryPage request ownership", () => {
     render(<HistoryPage />);
 
     expect(await screen.findByText("page one")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(screen.getByRole("button", { name: "Next" })).toBeEnabled();
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(await screen.findByText("next page unavailable")).toBeVisible();
     expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
@@ -397,6 +399,7 @@ describe("HistoryPage request ownership", () => {
     render(<HistoryPage />);
 
     expect(await screen.findByText("active entry")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
     await waitFor(() => expect(historyCalls).toBe(2), { timeout: 2500 });
     await new Promise((resolve) => window.setTimeout(resolve, 1650));
     expect(historyCalls).toBe(2);

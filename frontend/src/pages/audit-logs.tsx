@@ -80,11 +80,15 @@ export function AuditLogsPage() {
         options.set(`runtime:${item.runtime_id}`, item.target_name || item.target_ref || `runtime ${item.runtime_id}`);
       }
     });
+    if (filters.targetID && !options.has(filters.targetID)) {
+      options.set(filters.targetID, filters.targetID.startsWith("runtime:") ? filters.targetID : `target ${filters.targetID}`);
+    }
     return [...options.entries()].sort((left, right) => left[1].localeCompare(right[1]));
-  }, [targets.data, state.data, filters.projectID]);
+  }, [targets.data, state.data, filters.projectID, filters.targetID]);
 
   const connectorKindOptions = useMemo(() => {
     const kinds = new Set<string>();
+    if (filters.connectorKind) kinds.add(filters.connectorKind);
     (targets.data || []).forEach((target) => {
       if (target.connector_kind) kinds.add(target.connector_kind);
     });
@@ -92,7 +96,7 @@ export function AuditLogsPage() {
       if (item.connector_kind) kinds.add(item.connector_kind);
     });
     return [...kinds].sort();
-  }, [targets.data, state.data]);
+  }, [targets.data, state.data, filters.connectorKind]);
 
   const stats = useMemo(
     () => ({

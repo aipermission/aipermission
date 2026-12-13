@@ -51,6 +51,29 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+it("keeps active connector filters selectable when their only result disappears", async () => {
+  const item = auditEntryFixture({ connector_kind: "postgres", runtime_id: 11, target_name: "Test" });
+  apiGet.mockImplementation(async (path) => {
+    if (path === "/api/projects") return { items: [] };
+    const items = path.includes("connector_kind=") ? [] : [item];
+    return { items, total: items.length, limit: 50, offset: 0 };
+  });
+  render(<AuditLogsPage />);
+  await act(async () => vi.advanceTimersByTimeAsync(250));
+  const kind = screen.getByLabelText("Filter audit logs by connector type");
+  const target = screen.getByLabelText("Filter audit logs by connector");
+  fireEvent.change(kind, { target: { value: "postgres" } });
+  fireEvent.change(target, { target: { value: "runtime:11" } });
+  await act(async () => vi.advanceTimersByTimeAsync(250));
+  expect(screen.getByText(/No audit events match/)).toBeVisible();
+  expect(kind).toHaveValue("postgres");
+  expect(target).toHaveValue("runtime:11");
+  fireEvent.change(kind, { target: { value: "" } });
+  fireEvent.change(target, { target: { value: "" } });
+  await act(async () => vi.advanceTimersByTimeAsync(250));
+  expect(apiGet.mock.calls.at(-1)?.[0]).not.toMatch(/connector_kind|runtime_id/);
+});
+
 it("reports malformed audit pages without rendering unverified rows", async () => {
   apiGet.mockImplementation((path) => {
     if (path === "/api/projects") return Promise.resolve({ items: [] });
