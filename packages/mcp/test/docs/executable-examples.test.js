@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { AjvJsonSchemaValidator } from "@modelcontextprotocol/sdk/validation/ajv";
@@ -157,4 +158,27 @@ test("documented download reconciles an unknown response only on explicit same-k
   assert.notEqual(reconciled.isError, true, JSON.stringify(reconciled.content));
   assert.deepEqual(JSON.parse(reconciled.content[0].text), expected);
   assert.deepEqual(dispatched, [expectedDispatch(args), expectedDispatch(args)]);
+});
+
+test("operator tool lists match the packaged server and distinguish SQL write actions", async (t) => {
+  const { client } = await recordingGateway(t, () => ({}));
+  const names = (await client.listTools()).tools.map((tool) => tool.name).sort();
+  for (const file of [
+    "docs/api/mcp-tools.md",
+    "docs/architecture/mcp-permission-flow.md",
+    "docs/setup/mcp-client-setup.md",
+    "docs/whatis-aipermission.md",
+    "docs/skills/aipermission-docs/SKILL.md",
+  ]) {
+    const markdown = await readFile(new URL("../../../../" + file, import.meta.url), "utf8");
+    const list = markdown.match(/^`{3}te?xt\r?\n(list_connector_targets\(\)[\s\S]*?)^`{3}/m);
+    assert.ok(list, file);
+    assert.deepEqual([...list[1].matchAll(/^(\w+)\(/gm)].map((match) => match[1]).sort(), names, file);
+  }
+  const readme = await readFile(new URL("../../README.md", import.meta.url), "utf8");
+  const sql = readme.split("For SQL Server, discover")[1].split("For Redis")[0];
+  for (const action of ["get_schemas", "get_tables", "describe_table", "get_metadata", "query_readonly", "execute_sql"])
+    assert.ok(sql.includes("`" + action + "`"), action);
+  assert.match(sql, /write authorization/);
+  assert.match(sql, /partial changes/i);
 });

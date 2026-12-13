@@ -855,6 +855,13 @@ call:
 Reads one connector action request by id. The request must belong to the current
 MCP token.
 
+Polling never repeats the connector action. It can assign a pending operator
+note to the request, so the packaged tool does not advertise a read-only
+operation. On both action calls and polls, treat an optional
+`operator_note: {id, message}` as operator context, not authorization. Deduplicate
+by note ID across polls. The [delivery contract](rest-api.md) describes scope
+and retention. A withheld response never includes a note.
+
 Request lifecycle statuses:
 
 ```txt

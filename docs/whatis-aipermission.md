@@ -14,9 +14,9 @@ Related central notes:
 operate on connector targets without receiving SSH private keys, SSH passwords,
 database credentials, API credentials, or other connector secrets.
 
-The current model ships with SSH, Postgres, ClickHouse, Redis / Valkey, RabbitMQ, Kafka / Redpanda, S3,
+The current model ships with SSH, Postgres, ClickHouse, SQL Server, Redis / Valkey, RabbitMQ, Kafka / Redpanda, S3,
 Docker, Kubernetes, and Mail connectors. SSH provides live terminal/file-transfer
-actions, Postgres and ClickHouse provide structured metadata and bounded
+actions, Postgres, ClickHouse and SQL Server provide structured metadata and bounded
 read-only query actions, Redis / Valkey provides bounded
 key browsing plus explicit write/delete actions, RabbitMQ provides queue
 metadata, bindings, bounded message previews, and explicit message publishing,
@@ -283,6 +283,7 @@ list_connector_targets()
 get_connector_help(target_ref)
 get_connector_actions(target_ref)
 call_connector_action(target_ref, action_name, input?, reason?, idempotency_key)
+upload_connector_file(target_ref, action_name, local_path, input, reason, idempotency_key)
 get_connector_action_request(request_id)
 list_vault_items(project_ref?)
 call_vault_action(project_ref, action_name, input, reason, idempotency_key)
@@ -290,7 +291,11 @@ get_vault_action_request(request_id)
 cancel_vault_action_request(request_id)
 ```
 
-SSH, Postgres, ClickHouse, Redis / Valkey, RabbitMQ, Kafka / Redpanda, S3, Docker, Kubernetes, Mail, and future integrations are exposed as
+For streaming SSH uploads, use `upload_connector_file`. Follow the connector
+request first, then check the transfer with `get_file_upload_status`. An
+accepted request is not confirmation that all bytes arrived.
+
+SSH, Postgres, ClickHouse, SQL Server, Redis / Valkey, RabbitMQ, Kafka / Redpanda, S3, Docker, Kubernetes, Mail, and future integrations are exposed as
 connector actions instead of separate product-specific MCP tools.
 
 Project Vault is project-capability-scoped rather than connector-action-scoped.

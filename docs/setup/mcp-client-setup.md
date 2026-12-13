@@ -417,11 +417,16 @@ list_connector_targets()
 get_connector_help(target_ref)
 get_connector_actions(target_ref)
 call_connector_action(target_ref, action_name, input?, reason?, idempotency_key)
+upload_connector_file(target_ref, action_name, local_path, input, reason, idempotency_key)
 get_connector_action_request(request_id)
 list_vault_items(project_ref?)
 call_vault_action(project_ref, action_name, input, reason, idempotency_key)
 get_vault_action_request(request_id)
 cancel_vault_action_request(request_id)
 ```
+
+For streaming SSH uploads, use `upload_connector_file`. Follow the connector
+request first, then check the transfer with `get_file_upload_status`. An
+accepted request is not confirmation that all bytes arrived.
 
 For tool details, see [MCP Tools](../api/mcp-tools.md).
