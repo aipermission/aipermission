@@ -544,7 +544,8 @@ state rather than retrying the already committed mutation.
 
 `PUT /api/connector-targets/{id}/with-profile/{profile_id}` updates the target
 and one credential profile in one database transaction. Prefer it for add/edit
-forms that present target and profile fields together.
+forms that present target and profile fields together. The nested `profile.secret`
+uses the same merge rules as the profile-only PUT below.
 
 `POST /api/connector-targets/{id}/operations/{operation}` runs a connector
 template UI operation for one saved target when that connector adapter supports
@@ -648,8 +649,19 @@ and pre-audit cancellation remain attached to the request; terminal audit is
 attempted with a detached five-second deadline.
 
 `PUT /api/connector-targets/{id}/profiles/{profile_id}` updates one credential
-profile. If the `secret` object is omitted, the existing encrypted secret is
-kept. If `secret` is present, the vault payload is replaced.
+profile. For this PUT and the combined PUT, the following profile fragments
+illustrate how secret fields are merged. Keep the required profile metadata
+alongside these fields. All changes remain subject to connector validation.
+
+| Profile fragment | On successful update |
+| --- | --- |
+| Omit `secret` | Keep the encrypted payload and its revision. |
+| `{"secret":{}}` | Retain all fields, re-encrypt and advance the secret revision. |
+| `{"secret":{"access_key_id":"example"}}` | Change only that field, preserving other fields, and advance the revision. |
+| `{"secret":{"session_token":null}}` | Remove the optional field and advance the revision. |
+
+Omitting a field inside the object does not clear it. Explicitly clear an
+obsolete optional field when changing credentials.
 
 `DELETE /api/connector-targets/{id}/profiles/{profile_id}` archives one
 connector credential profile. Archived profiles are hidden from future
