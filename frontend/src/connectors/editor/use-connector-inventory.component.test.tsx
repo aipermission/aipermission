@@ -70,6 +70,25 @@ it("owns connector catalog, inventory, projects, and deterministic profile selec
   expect(loadUnifiedTargets).toHaveBeenCalledOnce();
 });
 
+it.each(["/api/connectors", "/api/connectors/ssh"])("recovers %s on explicit refresh only", async (failed) => {
+  const normal = apiGet.getMockImplementation()!;
+  let failures = 0;
+  apiGet.mockImplementation((path, options) => {
+    if (path === failed && failures++ === 0) return Promise.reject(new Error("temporary"));
+    return normal(path, options);
+  });
+  const { result } = renderHook(() => useConnectorInventory({ loadUnifiedTargets: vi.fn() }));
+  await waitFor(() => expect(result.current.catalog.state).not.toBe("loading"));
+  expect(result.current.availableConnectorKinds).not.toContain("ssh");
+  await act(async () => result.current.refreshInventory());
+  expect(failures).toBe(1);
+  await act(async () => result.current.refresh());
+  expect(result.current.availableConnectorKinds).toContain("ssh");
+  expect(result.current.catalog.error).toBeNull();
+  expect(result.current.warnings.join(" ")).not.toContain("temporary");
+  expect(failures).toBe(2);
+});
+
 it("aborts superseded inventory requests", async () => {
   const signals: AbortSignal[] = [];
   apiGet.mockImplementation((path, options) => {

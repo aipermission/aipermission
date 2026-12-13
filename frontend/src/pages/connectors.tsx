@@ -57,7 +57,7 @@ export function ConnectorsPage() {
       onSelectKind={host.openCreate}
       onStateChange={host.onStateChange}
       onTestsChange={host.onTestsChange}
-      refresh={inventory.refresh}
+      refresh={inventory.refreshInventory}
     >
       <section className="mx-auto grid w-full max-w-7xl gap-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
