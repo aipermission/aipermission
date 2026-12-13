@@ -22,23 +22,26 @@ import {
 } from "./records.ts";
 import type { ActionAttempt, AttemptExpectation, PreparedRetry, RetryEntry, RetryIdentity, RetryScope } from "./records.ts";
 import { notifyChanged, usesIndexedDB } from "./runtime.ts";
-import {
-  requireMemorySigningReservation,
-  requireSigningReservation,
-  removeMemorySigningReservation,
-  removeUnusedMemorySigningKey,
-  removeUnusedSigningKey,
-} from "./signing.ts";
+import { requireMemorySigningReservation, requireSigningReservation, removeMemorySigningReservation } from "./signing.ts";
 import {
   memoryEntries,
   memoryAttempts,
   openRetryDatabase,
   requestPromise,
+  type RetryStores,
   storesTransactionPromise,
   withMemoryTransaction,
 } from "./storage.ts";
 
-type RetryStores = Record<string, IDBObjectStore>;
+import {
+  cleanupRetiredMemoryEntry,
+  cleanupRetiredStoredEntry,
+  removeExpiredMemoryAttempts,
+  removeExpiredAttempts,
+  hasMemoryAttempts,
+  removeUnusedMemorySigningKey,
+  removeUnusedSigningKey,
+} from "./attempt-cleanup.ts";
 type RetryEntries = Map<string, RetryEntry>;
 
 export async function reserveEntry(
@@ -52,6 +55,7 @@ export async function reserveEntry(
     return withMemoryTransaction(() => {
       requireMemorySigningReservation(scope, reservationID);
       removeExpiredMemoryAttempts();
+      if (memoryAttempts.size >= maxActionAttempts) throw ledgerFullError();
       const entries = memoryEntries.get(scope.key) || new Map<string, RetryEntry>();
       assertMutationReservation(Array.from(entries.values()), scope, subject, actionNames);
       let entry = entries.get(signature);
@@ -86,11 +90,11 @@ export async function reserveEntry(
   const database = await openRetryDatabase();
   const reservation = await storesTransactionPromise(
     database,
-    [entriesStore, reservationsStore, attemptsStore],
+    [entriesStore, reservationsStore, attemptsStore, keysStore],
     "readwrite",
     async (stores) => {
       await requireSigningReservation(stores.reservations, scope, reservationID);
-      await removeExpiredAttempts(stores.attempts, Date.now());
+      await removeExpiredAttempts(stores, Date.now());
       if ((await requestPromise(stores.attempts.count())) >= maxActionAttempts) throw ledgerFullError();
       const id = entryID(scope.key, signature);
       if (subject.mutation_guard)
@@ -304,7 +308,7 @@ export async function deleteEntryIfMatching(
     "readwrite",
     async (stores) => {
       const id = entryID(scope.key, signature);
-      await removeExpiredAttempts(stores.attempts, Date.now());
+      await removeExpiredAttempts(stores, Date.now());
       const entry = await readStoredEntry(stores.entries, scope, signature);
       if (!entry || entry.key !== expectedKey || entry.revision !== expectedRevision) return false;
       if (!validRetryEntry(entry, scope.key, signature)) throw storageError();
@@ -320,8 +324,6 @@ export async function deleteEntryIfMatching(
 }
 
 function reserveMemoryAttempt(scope: RetryScope, entry: RetryEntry, attemptID: string) {
-  removeExpiredMemoryAttempts();
-  if (memoryAttempts.size >= maxActionAttempts) throw ledgerFullError();
   const attempt = newActionAttempt(scope, entry, attemptID);
   memoryAttempts.set(attempt.id, attempt);
   return { ...attempt };
@@ -396,7 +398,7 @@ async function mutateAfterReleasingAttempt(
       "readwrite",
       async (stores) => {
         await releaseStoredAttempt(stores.attempts, prepared);
-        await removeExpiredAttempts(stores.attempts, Date.now());
+        await removeExpiredAttempts(stores, Date.now());
         const id = entryID(prepared.scope.key, prepared.signature);
         const entry = await readStoredEntry(stores.entries, prepared.scope, prepared.signature);
         return mutateStored(stores, id, entry);
@@ -405,33 +407,6 @@ async function mutateAfterReleasingAttempt(
   }
   if (changed) notifyChanged();
   return changed;
-}
-
-function cleanupRetiredMemoryEntry(scope: RetryScope, entries: RetryEntries | undefined, entry: RetryEntry | undefined) {
-  if (!entries || !entry || entry.state !== "retired" || hasMemoryAttempts(entry.id)) return false;
-  entries.delete(entry.signature);
-  if (entries.size === 0) memoryEntries.delete(scope.key);
-  removeUnusedMemorySigningKey(scope);
-  return true;
-}
-
-async function cleanupRetiredStoredEntry(stores: RetryStores, scope: RetryScope, id: string, entry: RetryEntry | undefined) {
-  if (!entry || entry.state !== "retired") return false;
-  if ((await requestPromise(stores.attempts.index("entry_id").count(id))) > 0) return false;
-  await requestPromise(stores.entries.delete(id));
-  await removeUnusedSigningKey(stores, scope.key);
-  return true;
-}
-
-function removeExpiredMemoryAttempts(now = Date.now()) {
-  for (const [id, attempt] of memoryAttempts) {
-    if (!validActionAttempt(attempt)) throw storageError();
-    if (Date.parse(attempt.expires_at) <= now) memoryAttempts.delete(id);
-  }
-}
-
-function hasMemoryAttempts(entryIDValue: string) {
-  return Array.from(memoryAttempts.values()).some((attempt) => attempt.entry_id === entryIDValue);
 }
 
 function deleteMemoryAttemptsForEntry(entry: RetryEntry) {
@@ -459,14 +434,6 @@ function validEntryAttempt(attempt: unknown, entry: RetryEntry): attempt is Acti
       key: entry.key,
     }) && attempt.revision <= entry.revision
   );
-}
-
-async function removeExpiredAttempts(store: IDBObjectStore, now: number) {
-  const attempts = await requestPromise<unknown[]>(store.getAll());
-  for (const attempt of attempts) {
-    if (!validActionAttempt(attempt)) throw storageError();
-    if (Date.parse(attempt.expires_at) <= now) await requestPromise(store.delete(attempt.id));
-  }
 }
 
 export async function allEntries(scope: RetryScope) {
@@ -512,10 +479,10 @@ export async function replaceReconciledEntry(
   const database = await openRetryDatabase();
   const replacement = await storesTransactionPromise(
     database,
-    [entriesStore, attemptsStore, reconciliationsStore, reservationsStore],
+    [entriesStore, attemptsStore, reconciliationsStore, reservationsStore, keysStore],
     "readwrite",
     async (stores) => {
-      await removeExpiredAttempts(stores.attempts, Date.now());
+      await removeExpiredAttempts(stores, Date.now());
       await requireSigningReservation(stores.reservations, scope, reservationID);
       if ((await requestPromise(stores.attempts.count())) >= maxActionAttempts) throw ledgerFullError();
       const current = await readStoredEntry(stores.entries, scope, expected.signature);

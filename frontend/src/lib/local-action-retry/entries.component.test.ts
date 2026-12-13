@@ -1,3 +1,6 @@
+import { maxRetryScopes, maxEntries } from "./constants.ts";
+import { newActionAttempt, newRetryEntry } from "./records.ts";
+import { storesTransactionPromise } from "./storage.ts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { IDBFactory } from "fake-indexeddb";
 import { allEntries, getEntry, releaseEntryAttempt, replaceReconciledEntry, reserveEntry, updateEntryIfMatching } from "./entries.ts";
@@ -77,4 +80,25 @@ describe("typed retry entry storage", () => {
     await expect(reserve()).rejects.toThrow("retry identity changed");
     expect(await getEntry(scope, signature)).toMatchObject({ state: "outcome_unknown", key: entry.key });
   });
+});
+
+it.each(["entries", "scopes"])("reclaims retired identities at the %s limit before admission", async (limit) => {
+  const database = await openRetryDatabase();
+  const key = await crypto.subtle.generateKey({ name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const size = limit === "entries" ? maxEntries : maxRetryScopes;
+  await storesTransactionPromise(database, ["entries", "attempts", "keys"], "readwrite", async (stores) => {
+    for (let i = 0; i < size; i++) {
+      const owner = limit === "entries" ? scope : { key: "old-" + i };
+      const entry = newRetryEntry(owner, i.toString(16).padStart(64, "0"));
+      const attempt = newActionAttempt(owner, entry, "old-attempt-" + i);
+      await requestPromise(stores.keys.put({ scope: owner.key, key, updated_at: new Date().toISOString() }));
+      await requestPromise(stores.entries.add({ ...entry, state: "retired" }));
+      await requestPromise(stores.attempts.add({ ...attempt, expires_at: new Date(0).toISOString() }));
+    }
+  });
+  const next = await reserve();
+  expect(next.created).toBe(true);
+  for (const store of ["entries", "keys", "attempts"]) {
+    expect(await requestPromise(database.transaction(store).objectStore(store).count())).toBe(1);
+  }
 });

@@ -127,6 +127,7 @@ for (const adapter of ["indexedDB", "memory"] as const) {
       }
       const next = await prepareLocalActionRetry(request({ input: { value: "new logical operation" } }), options);
       expect(next.idempotencyKey).not.toBe(first.idempotencyKey);
+      expect(await getEntry(first.scope, first.signature)).toBeUndefined();
       await releaseLocalActionRetryAttempt(next);
     });
   });

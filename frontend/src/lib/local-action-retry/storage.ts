@@ -97,11 +97,13 @@ export function transactionPromise<Result>(
   return storesTransactionPromise(database, [storeName], mode, (stores) => operation(stores[storeName]));
 }
 
+export type RetryStores = Record<string, IDBObjectStore>;
+
 export function storesTransactionPromise<Result>(
   database: IDBDatabase,
   storeNames: string[],
   mode: IDBTransactionMode,
-  operation: (_stores: Record<string, IDBObjectStore>) => Result | PromiseLike<Result>,
+  operation: (_stores: RetryStores) => Result | PromiseLike<Result>,
 ): Promise<Result> {
   return new Promise<Result>((resolve, reject) => {
     const transaction = database.transaction(storeNames, mode);

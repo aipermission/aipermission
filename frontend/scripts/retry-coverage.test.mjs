@@ -8,6 +8,7 @@ test("discovers every retry production module", () => {
     retryCoverageFiles().map((file) => file.split("/").at(-1)),
     [
       "local-action-retry.ts",
+      "attempt-cleanup.ts",
       "command-batches.ts",
       "command-observations.ts",
       "constants.ts",
