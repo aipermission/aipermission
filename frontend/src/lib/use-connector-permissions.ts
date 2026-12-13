@@ -24,6 +24,7 @@ type PermissionInput = components["schemas"]["ConnectorPermissionInput"];
 export type PermissionState = {
   state: "idle" | "loading" | "ready" | "error";
   data: Record<number, TokenActionPermission[]>;
+  failedTokenIDs?: number[];
   revisionsByToken: Record<number, string>;
   actionsByTargetRef: Record<string, Action[]>;
   error: string | null;
@@ -50,43 +51,59 @@ export function useConnectorPermissions(initialTokens: Token[] = []) {
       if (tokenItems.length === 0) {
         if (request.isCurrent()) {
           serverRevisionsRef.current = {};
-          setPermissionState((current) => ({ ...current, state: "ready", data: {}, revisionsByToken: {}, error: null }));
+          setPermissionState((current) => ({
+            ...current,
+            state: "ready",
+            data: {},
+            failedTokenIDs: [],
+            revisionsByToken: {},
+            error: null,
+          }));
         }
         request.complete();
         return {};
       }
       setPermissionState((current) => ({ ...current, state: "loading", error: null }));
       try {
-        const entries = await Promise.all(
-          tokenItems.map(async (token) => {
-            const response = await apiGet(`/api/tokens/${token.id}/connector-permissions`, { signal: request.signal });
-            if (!request.isCurrent() || revision !== permissionRevisionRef.current)
-              return [token.id, [] as TokenActionPermission[], ""] as const;
-            const permissions = tokenActionPermissionSnapshot(response);
-            return [token.id, permissions.items, permissions.revision] as const;
-          }),
+        const results = await Promise.allSettled(
+          tokenItems.map(async ({ id }) =>
+            tokenActionPermissionSnapshot(await apiGet(`/api/tokens/${id}/connector-permissions`, { signal: request.signal })),
+          ),
         );
-        const data = Object.fromEntries(entries.map(([tokenID, items]) => [tokenID, items]));
-        const revisionsByToken = Object.fromEntries(entries.map(([tokenID, _items, revision]) => [tokenID, revision]));
         if (!request.isCurrent() || revision !== permissionRevisionRef.current) {
           if (requireCurrent) throw new Error("Permission refresh was superseded before it could be applied.");
-          return data;
-        }
-        serverRevisionsRef.current = revisionsByToken;
-        setPermissionState((current) => ({ ...current, state: "ready", data, revisionsByToken, error: null }));
-        return data;
-      } catch (error) {
-        if (!request.isCurrent() || revision !== permissionRevisionRef.current) {
-          if (requireCurrent) throw error;
           return {};
         }
-        setPermissionState((current) => ({
-          ...current,
-          state: "error",
-          error: error instanceof Error ? error.message : "Failed to load connector permissions.",
-        }));
-        if (requireCurrent) throw error;
-        return {};
+        const data: PermissionState["data"] = {};
+        const revisionsByToken: PermissionState["revisionsByToken"] = {};
+        const failedTokenIDs: number[] = [];
+        let error: Error | null = null;
+        for (const [index, result] of results.entries()) {
+          const id = tokenItems[index].id;
+          if (result.status === "fulfilled") {
+            data[id] = result.value.items;
+            revisionsByToken[id] = result.value.revision;
+          } else {
+            failedTokenIDs.push(id);
+            error ??= result.reason instanceof Error ? result.reason : new Error("Failed to load connector permissions.");
+            if (serverRevisionsRef.current[id]) revisionsByToken[id] = serverRevisionsRef.current[id];
+          }
+        }
+        serverRevisionsRef.current = revisionsByToken;
+        setPermissionState((current) => {
+          const retained = { ...data };
+          for (const id of failedTokenIDs) if (current.data[id]) retained[id] = current.data[id];
+          return {
+            ...current,
+            state: error ? "error" : "ready",
+            data: retained,
+            revisionsByToken,
+            failedTokenIDs,
+            error: error?.message ?? null,
+          };
+        });
+        if (error && requireCurrent) throw error;
+        return data;
       } finally {
         request.complete();
       }
@@ -155,6 +172,7 @@ export function useConnectorPermissions(initialTokens: Token[] = []) {
         setPermissionState((current) => ({
           ...current,
           state: "ready",
+          failedTokenIDs: current.failedTokenIDs?.filter((id) => id !== tokenID),
           data: {
             ...current.data,
             [tokenID]: items,

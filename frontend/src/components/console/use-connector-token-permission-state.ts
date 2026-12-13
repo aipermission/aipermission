@@ -115,7 +115,7 @@ export function useConnectorTokenPermissionState({
     projectID: selectedTarget?.project_id,
     tokens: activeTokens,
     permissionMutationActiveRef,
-    onSaved: () => loadAllConnectorPermissions?.(activeTokens),
+    onSaved: () => loadAllConnectorPermissions?.(activeTokens, { requireCurrent: true }),
   });
 
   useEffect(() => {

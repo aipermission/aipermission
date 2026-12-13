@@ -239,6 +239,29 @@ describe("TokensPage", () => {
     expect(screen.queryByText("expired-agent")).not.toBeInTheDocument();
   });
 
+  it("does not describe an unavailable grant summary as an empty snapshot", () => {
+    connectorPermissions.state = { ...emptyPermissions(), state: "error", failedTokenIDs: [7], data: { 7: [] }, error: "offline" };
+    render(<TokensPage />);
+    expect(screen.getByText("Grants unavailable")).toBeVisible();
+    expect(screen.queryByText("No active grants")).not.toBeInTheDocument();
+  });
+
+  it("renders a confirmed empty grant snapshot without offering a reusable show-once token", () => {
+    gateway.tokens.data = [{ id: 7, name: "show-once-agent" }];
+    connectorPermissions.state = { ...emptyPermissions(), data: { 7: [] } };
+    render(<TokensPage />);
+    expect(screen.getByText("No active grants")).toBeVisible();
+    expect(screen.getByText("none")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Token is show-once or reusable copy is disabled" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Install" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Install" })).toHaveAttribute(
+      "title",
+      "Create a new token or enable reusable token copy in Settings",
+    );
+    expect(screen.getByRole("button", { name: "Connectors" })).toBeEnabled();
+    expect(apiPost).not.toHaveBeenCalled();
+  });
+
   it("summarizes active connector grants by kind and target profile", () => {
     connectorPermissions.state = {
       ...emptyPermissions(),

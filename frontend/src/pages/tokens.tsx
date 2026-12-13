@@ -72,8 +72,11 @@ export function TokensPage() {
               const status = tokenStatus(token, tokenNow);
               const revoked = Boolean(token.revoked_at);
               const inactive = status !== "active";
-              const permissions = connectorPermissionState.data[token.id] || [];
-              const grantSummary = connectorGrantSummary(permissions);
+              const permissions = connectorPermissionState.data[token.id];
+              const grantSummary =
+                permissions && !connectorPermissionState.failedTokenIDs?.includes(token.id) && connectorPermissionState.state !== "loading"
+                  ? connectorGrantSummary(permissions)
+                  : null;
               return (
                 <tr className="hover:bg-stone-50" key={token.id}>
                   <td className="px-4 py-4">
@@ -98,21 +101,27 @@ export function TokensPage() {
                     </div>
                   </td>
                   <td className="px-4 py-4">
-                    <div className="grid gap-1.5 text-xs">
-                      <div className="flex flex-wrap gap-1">
-                        {grantSummary.kinds.map((kind) => (
-                          <Badge key={kind} tone="neutral">
-                            {kind}
-                          </Badge>
-                        ))}
-                        {grantSummary.kinds.length === 0 ? <Badge tone="neutral">none</Badge> : null}
+                    {grantSummary ? (
+                      <div className="grid gap-1.5 text-xs">
+                        <div className="flex flex-wrap gap-1">
+                          {grantSummary.kinds.map((kind) => (
+                            <Badge key={kind} tone="neutral">
+                              {kind}
+                            </Badge>
+                          ))}
+                          {grantSummary.kinds.length === 0 ? <Badge tone="neutral">none</Badge> : null}
+                        </div>
+                        <span className="text-stone-500">
+                          {grantSummary.activeActions === 0
+                            ? "No active grants"
+                            : `${grantSummary.activeActions} action grant${grantSummary.activeActions === 1 ? "" : "s"} / ${grantSummary.targetProfiles} target profile${grantSummary.targetProfiles === 1 ? "" : "s"}`}
+                        </span>
                       </div>
-                      <span className="text-stone-500">
-                        {grantSummary.activeActions === 0
-                          ? "No active grants"
-                          : `${grantSummary.activeActions} action grant${grantSummary.activeActions === 1 ? "" : "s"} / ${grantSummary.targetProfiles} target profile${grantSummary.targetProfiles === 1 ? "" : "s"}`}
+                    ) : (
+                      <span className="text-xs text-stone-500">
+                        {connectorPermissionState.state === "loading" ? "Loading grants..." : "Grants unavailable"}
                       </span>
-                    </div>
+                    )}
                   </td>
                   <td className="px-4 py-4">
                     <Badge tone={status === "active" ? "good" : status === "expired" ? "warn" : "bad"}>{status}</Badge>
@@ -203,7 +212,7 @@ export function TokensPage() {
         token={connectorPermissionDialog}
         onClose={() => setConnectorPermissionDialog(null)}
         onSaved={async () => {
-          await loadAllConnectorPermissions(tokens.data);
+          await loadAllConnectorPermissions(tokens.data, { requireCurrent: true });
         }}
       />
       <VaultPermissionDialog
@@ -211,7 +220,7 @@ export function TokensPage() {
         token={vaultPermissionDialog}
         onClose={() => setVaultPermissionDialog(null)}
         onSaved={async () => {
-          await loadAllConnectorPermissions(tokens.data);
+          await loadAllConnectorPermissions(tokens.data, { requireCurrent: true });
         }}
       />
       <TokenInstallDialog

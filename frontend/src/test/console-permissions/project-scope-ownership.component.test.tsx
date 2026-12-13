@@ -179,6 +179,7 @@ it("clears busy state on failure and uses the saved revision even if refreshing 
     await result.current.setProjectVisibility(token, false);
   });
   expect(result.current.projectScopeError).toContain("Project visibility saved, but refreshing");
+  expect(options.loadAllConnectorPermissions).toHaveBeenLastCalledWith([token], { requireCurrent: true });
   expect(result.current.projectEnabledForToken(5)).toBe(false);
   put.mockResolvedValueOnce(snapshot(true, "r3"));
   await act(async () => {

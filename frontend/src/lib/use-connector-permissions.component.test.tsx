@@ -325,3 +325,44 @@ it.each([new Error("Write unavailable"), null])("preserves grants and the origin
     error: failure instanceof Error ? failure.message : "Failed to update connector permissions.",
   });
 });
+
+it("commits confirmed rows separately and invalidates failed summaries until retry", async () => {
+  const { result } = renderHook(() => useConnectorPermissions());
+  const tokens = [{ id: 3 }, { id: 4 }];
+  for (const strict of [false, true]) {
+    vi.mocked(apiGet)
+      .mockResolvedValueOnce(snapshot([permission()], "r1"))
+      .mockRejectedValueOnce(new Error("offline"));
+    await act(async () => {
+      const load = result.current.loadAllConnectorPermissions(tokens, { requireCurrent: strict });
+      if (strict) await expect(load).rejects.toThrow("offline");
+      else await expect(load).resolves.toEqual({ 3: [permission()] });
+    });
+    expect(result.current.connectorPermissionState).toMatchObject({ state: "error", failedTokenIDs: [4], data: { 3: [permission()] } });
+  }
+  vi.mocked(apiGet).mockResolvedValue(snapshot([], "r2"));
+  await act(async () => result.current.loadAllConnectorPermissions(tokens));
+  expect(result.current.connectorPermissionState).toMatchObject({ state: "ready", failedTokenIDs: [], data: { 3: [], 4: [] } });
+});
+
+it("clears only the repaired token's failed summary after its permission write is confirmed", async () => {
+  vi.mocked(apiGet)
+    .mockResolvedValueOnce(snapshot([permission()], "r1"))
+    .mockRejectedValueOnce(new Error("token 4 unavailable"))
+    .mockRejectedValueOnce(new Error("token 5 unavailable"));
+  const { result } = renderHook(() => useConnectorPermissions());
+  await act(async () => result.current.loadAllConnectorPermissions([{ id: 3 }, { id: 4 }, { id: 5 }]));
+  expect(result.current.connectorPermissionState.failedTokenIDs).toEqual([4, 5]);
+  vi.mocked(apiPut).mockResolvedValueOnce(snapshot([], "repaired-4"));
+  await act(async () => result.current.replaceTokenConnectorPermissions(4, []));
+  expect(apiPut).toHaveBeenCalledWith(
+    "/api/tokens/4/connector-permissions",
+    { permissions: [], expected_revision: "" },
+    { signal: expect.any(AbortSignal) },
+  );
+  expect(result.current.connectorPermissionState).toMatchObject({
+    data: { 3: [permission()], 4: [] },
+    failedTokenIDs: [5],
+    revisionsByToken: { 3: "r1", 4: "repaired-4" },
+  });
+});
