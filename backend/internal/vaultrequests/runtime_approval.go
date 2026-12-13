@@ -51,7 +51,7 @@ func (r *Runtime) DeclinePending(ctx context.Context, id int64, userNote string)
 		func() any { return RequestAuditPayload(item, userNote) },
 		func(tx *sql.Tx) error {
 			var declineErr error
-			item, declineErr = NewTxStore(tx).Decline(ctx, id, userNote)
+			item, declineErr = r.store.withinMutation(tx).Decline(ctx, id, userNote)
 			return declineErr
 		},
 	)
@@ -68,7 +68,7 @@ func (r *Runtime) CancelOwned(ctx context.Context, id, tokenID int64) (Request, 
 		func() any { return RequestAuditPayload(item, "") },
 		func(tx *sql.Tx) error {
 			var cancelErr error
-			item, cancelErr = NewTxStore(tx).CancelOwned(ctx, id, tokenID)
+			item, cancelErr = r.store.withinMutation(tx).CancelOwned(ctx, id, tokenID)
 			return cancelErr
 		},
 	)

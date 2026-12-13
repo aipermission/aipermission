@@ -129,7 +129,7 @@ func (r *Runtime) Call(ctx context.Context, input CallInput) (Request, error) {
 		func() any { return RequestAuditPayload(request, "") },
 		func(tx *sql.Tx) error {
 			var createErr error
-			request, created, createErr = NewTxStore(tx).CreateSealed(ctx, createInput, func(requestID int64) (string, error) {
+			request, created, createErr = r.store.withinMutation(tx).CreateSealed(ctx, createInput, func(requestID int64) (string, error) {
 				return r.sealRequest(requestID, envelope)
 			})
 			if createErr == nil && !created {

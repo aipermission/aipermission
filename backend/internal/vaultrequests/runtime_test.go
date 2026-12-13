@@ -438,6 +438,38 @@ func TestRuntimeGetOwnedPreservesPendingApprovalForTemporaryOutputWithholding(t 
 	}
 }
 
+func TestCancellationAuditsIncidentalExpiryInSameTransaction(t *testing.T) {
+	h := newRuntimeHarness(t)
+	expiring := h.call(t, "expiring")
+	cancel := h.call(t, "cancel")
+	if _, err := h.database.Exec("UPDATE vault_action_requests SET expires_at=datetime('now','-1 minute') WHERE id=?", expiring.ID); err != nil {
+		t.Fatal(err)
+	}
+	reject := errors.New("audit unavailable")
+	count := 0
+	h.store.WithMutationHook(func(_ context.Context, executor Executor, item Request) error {
+		if _, ok := executor.(*sql.Tx); !ok || item.ID != expiring.ID || item.Status != StatusExpired {
+			t.Fatalf("unexpected event %d %s", item.ID, item.Status)
+		}
+		count++
+		if count == 1 {
+			return reject
+		}
+		return nil
+	})
+	if _, err := h.runtime.CancelOwned(t.Context(), cancel.ID, h.tokenID); !errors.Is(err, reject) {
+		t.Fatalf("want audit failure, got %v", err)
+	}
+	for _, id := range []int64{expiring.ID, cancel.ID} {
+		if item, err := h.store.getRaw(t.Context(), id); err != nil || item.Status != StatusApprovalPending {
+			t.Fatalf("partial transition %d %s %v", id, item.Status, err)
+		}
+	}
+	if item, err := h.runtime.CancelOwned(t.Context(), cancel.ID, h.tokenID); err != nil || item.Status != StatusCanceled || count != 2 {
+		t.Fatalf("cancellation %s count=%d err=%v", item.Status, count, err)
+	}
+}
+
 func TestRuntimeApprovalAndCancellationTransitions(t *testing.T) {
 	t.Run("run", func(t *testing.T) {
 		harness := newRuntimeHarness(t)

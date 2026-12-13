@@ -81,6 +81,7 @@ type MutationPort interface {
 // RequestStore is the persistence behavior required by the request workflow.
 // Its private raw lookup keeps audit identity reads inside this package.
 type RequestStore interface {
+	withinMutation(*sql.Tx) *Store
 	Get(context.Context, int64) (Request, error)
 	GetByIdempotencyKey(context.Context, int64, string) (Request, error)
 	Complete(context.Context, int64, string, any, string, string) (Request, error)
