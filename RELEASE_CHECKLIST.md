@@ -135,7 +135,12 @@ cosign verify ghcr.io/aipermission/aipermission-backend:vX.Y.Z \
 - Confirm frontend nginx returns 403 for non-local Host headers.
 - Confirm browser-like mutating requests without allowed `Origin` or `Referer` are rejected.
 - Confirm docs describe AIPermission as local-only, not LAN-shareable, not remotely hostable, and not a DevOps platform.
-- Confirm no credentials, `.aipdb` files, `.env` files, or SSH private keys are tracked.
+- Run `node scripts/secret-scan.js`. Do not track credentials, local databases,
+  private environment files, or SSH private keys. The only permitted `.aipdb`
+  files are the following required synthetic compatibility fixtures. Both must
+  match the SHA-256 values pinned by that command:
+  - `backend/internal/db/testdata/sqlcipher-4.4.2.aipdb`
+  - `backend/internal/db/testdata/aipermission-schema13-sqlcipher-4.4.2.aipdb`
 - Confirm command examples do not print secrets by default.
 
 ## Public Repository Polish

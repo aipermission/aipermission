@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 const { execFileSync } = require("node:child_process");
 const { readFileSync } = require("node:fs");
+const { createHash } = require("node:crypto");
 const path = require("node:path");
 
 const tracked = execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" })
@@ -18,9 +19,9 @@ const fixturePatterns = [
 // Test sources intentionally contain synthetic credential-shaped strings for
 // redaction coverage. Full-history Gitleaks still scans these paths; this fast
 // scanner skips them to avoid maintaining a second fixture allowlist.
-const allowedEncryptedFixtures = new Set([
-  "backend/internal/db/testdata/aipermission-schema13-sqlcipher-4.4.2.aipdb",
-  "backend/internal/db/testdata/sqlcipher-4.4.2.aipdb",
+const allowedEncryptedFixtures = new Map([
+  ["backend/internal/db/testdata/aipermission-schema13-sqlcipher-4.4.2.aipdb", "f99ce9213896517a77fd0eabb59a349cc1fc29b758fd0f1984a5140b58fb7233"],
+  ["backend/internal/db/testdata/sqlcipher-4.4.2.aipdb", "5970ba8021680c642a0514a7d3675f09f9ffd142861f8b6c97c5e68511cc896d"],
 ]);
 const blockedTrackedNames = [
   /^\.env$/,
@@ -47,7 +48,14 @@ function isSkipped(file) {
 const findings = [];
 for (const file of tracked) {
   const normalized = file.split(path.sep).join("/");
-  if (allowedEncryptedFixtures.has(normalized)) continue;
+  const expectedHash = allowedEncryptedFixtures.get(normalized);
+  if (expectedHash) {
+    if (createHash("sha256").update(readFileSync(file)).digest("hex") !== expectedHash) {
+      findings.push(`${file}: compatibility fixture digest mismatch`);
+    }
+    allowedEncryptedFixtures.delete(normalized);
+    continue;
+  }
   if (blockedTrackedNames.some((pattern) => pattern.test(normalized))) {
     findings.push(`${file}: tracked local secret-like file name`);
     continue;
@@ -67,6 +75,8 @@ for (const file of tracked) {
     }
   }
 }
+
+for (const file of allowedEncryptedFixtures.keys()) findings.push(`${file}: required compatibility fixture is not tracked`);
 
 if (findings.length > 0) {
   console.error("Secret scan failed:");
