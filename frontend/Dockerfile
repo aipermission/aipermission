@@ -28,7 +28,8 @@ RUN apk del --no-cache nginx-module-geoip nginx-module-image-filter nginx-module
     && apk add --upgrade --no-cache 'busybox>=1.37.0-r35' 'busybox-binsh>=1.37.0-r35' 'ssl_client>=1.37.0-r35' 'libcrypto3>=3.5.10-r0' 'libssl3>=3.5.10-r0' 'pcre2>=10.49-r0' 'tiff>=4.7.2-r0' 'libx11>=1.8.14-r0' 'nginx>=1.30.7-r0' 'brotli-libs>=1.2.1-r0' 'curl>=8.23.0-r0' 'libcurl>=8.23.0-r0' 'libexpat>=2.10.0-r0' 'musl>=1.2.6-r3' 'musl-utils>=1.2.6-r3' 'libxslt>=1.1.43-r4' 'libxml2>=2.13.9-r5'
 USER 101
 
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY --chmod=0644 nginx.conf /etc/nginx/conf.d/default.conf
+RUN nginx -t
 COPY --from=build /app/dist /usr/share/nginx/html
 
 EXPOSE 3210
