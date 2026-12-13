@@ -81,6 +81,26 @@ test("doctor reads VS Code JSONC comments and trailing commas without changing t
   assert.doesNotMatch(JSON.stringify(result), /CANARY|SECRET/);
 });
 
+for (const [client, root] of [
+  ["vscode", "servers"],
+  ["cursor", "mcpServers"],
+]) {
+  test(`doctor rejects duplicate ${client} paths even when the last server is valid`, async (t) => {
+    const { options, written } = await setupDoctor(t, client, "DUPLICATE_CANARY_SECRET");
+    const source = await fs.readFile(written.path, "utf8");
+    assert.equal((await inspectClientSetup(options)).ok, true);
+    for (const name of [root, "aipermission"]) {
+      const duplicate = source.replace(`"${name}"`, `"${name}":{},"${name}"`);
+      assert.notEqual(duplicate, source);
+      await fs.writeFile(written.path, duplicate);
+      const result = await inspectClientSetup(options);
+      assert.equal(result.ok, false);
+      assert.doesNotMatch(JSON.stringify(result), /CANARY|SECRET/);
+      assert.equal(await fs.readFile(written.path, "utf8"), duplicate);
+    }
+  });
+}
+
 for (const client of ["cursor", "copilot"]) {
   test(`doctor keeps ${client} configs strict JSON`, async (t) => {
     const { options, written } = await setupDoctor(t, client, "STRICT_CANARY_SECRET");

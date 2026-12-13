@@ -108,7 +108,7 @@ async function inspectSkill(target) {
 function readJSONServer(contents, rootKey, name, jsonc) {
   let root;
   try {
-    root = jsonc ? parseJSONCConfig(contents) : JSON.parse(contents);
+    root = parseJSONCConfig(contents, jsonc, rootKey, name);
   } catch {
     throw new Error("JSON parsing failed; no file contents were included in this diagnostic");
   }
