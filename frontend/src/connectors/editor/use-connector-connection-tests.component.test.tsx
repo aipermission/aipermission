@@ -1,6 +1,8 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { connectorTestKey, useConnectorConnectionTests } from "./use-connector-connection-tests";
+import { inventoryTargetFixture } from "../../test/connector-inventory-fixtures";
+import { deferredResponse } from "../../test/deferred-response";
 
 const target = { connector_kind: "example", id: 7 };
 const profile = { id: 9 };
@@ -10,6 +12,36 @@ afterEach(() => {
 });
 
 describe("useConnectorConnectionTests", () => {
+  it.each(["target", "profile"])("drops completed and pending tests when the %s changes", async (field) => {
+    const row = inventoryTargetFixture();
+    const credential = row.profiles![0];
+    const key = connectorTestKey(row, credential);
+    const pending = deferredResponse<{ ok: boolean }>();
+    const model = { test: vi.fn().mockResolvedValueOnce({ ok: true }).mockReturnValueOnce(pending.promise) };
+    const { result, rerender } = renderHook(
+      (version: string) =>
+        useConnectorConnectionTests({
+          modelForKind: () => model,
+          inventory: [
+            field === "target" ? { ...row, updated_at: version } : { ...row, profiles: [{ ...credential, updated_at: version }] },
+          ],
+        }),
+      { initialProps: "first" },
+    );
+    await act(async () => result.current.run(row, credential));
+    expect(result.current.tests[key]?.state).toBe("ok");
+    rerender("changed");
+    expect(result.current.tests[key]).toBeUndefined();
+    act(() => {
+      void result.current.run(row, credential);
+    });
+    expect(result.current.tests[key]?.state).toBe("testing");
+    rerender("last");
+    await act(async () => pending.resolve({ ok: true }));
+    act(() => result.current.applyOperationResult(key, { ok: true }));
+    expect(result.current.tests[key]).toBeUndefined();
+  });
+
   it("records success and releases the cooldown deterministically", async () => {
     vi.useFakeTimers();
     const model = { test: vi.fn(async () => ({ ok: true, error: null, data: { duration_ms: 3 } })) };
@@ -33,6 +65,18 @@ describe("useConnectorConnectionTests", () => {
 
     expect(model.test).not.toHaveBeenCalled();
     expect(result.current.tests[connectorTestKey(target, null)].error).toBe("Select a credential profile before testing.");
+  });
+
+  it.each(["target", "profile"])("rejects a connection test when its %s is absent from current inventory", async (missing) => {
+    const row = inventoryTargetFixture();
+    const credential = row.profiles![0];
+    const model = { test: vi.fn() };
+    const { result } = renderHook(() =>
+      useConnectorConnectionTests({ modelForKind: () => model, inventory: missing === "target" ? [] : [{ ...row, profiles: [] }] }),
+    );
+    await act(async () => expect(await result.current.run(row, credential)).toBe(false));
+    expect(model.test).not.toHaveBeenCalled();
+    expect(result.current.tests).toEqual({});
   });
 
   it("returns connector-owned recovery operations without inventing shared behavior", async () => {
@@ -65,16 +109,15 @@ describe("useConnectorConnectionTests", () => {
     await act(async () => result.current.run(target, profile));
     const key = connectorTestKey(target, profile);
     expect(result.current.tests[key].error).toBe("Connection refused");
+    act(() => result.current.applyOperationResult(key, { ok: false, error: "Recovery refused" }));
+    expect(result.current.tests[key]).toMatchObject({ state: "error", error: "Recovery refused", data: null });
     act(() => result.current.applyOperationResult(key, { ok: true, data: { duration_ms: 4 } }));
     expect(result.current.tests[key]).toMatchObject({ state: "ok", error: null, data: { duration_ms: 4 } });
   });
 
   it("does not issue duplicate connection tests for the same profile", async () => {
-    let resolve!: (_value: { ok: boolean }) => void;
-    const pending = new Promise<{ ok: boolean }>((done) => {
-      resolve = done;
-    });
-    const model = { test: vi.fn(() => pending) };
+    const pending = deferredResponse<{ ok: boolean }>();
+    const model = { test: vi.fn(() => pending.promise) };
     const { result } = renderHook(() => useConnectorConnectionTests({ modelForKind: () => model }));
     let first!: Promise<boolean>;
     let second!: Promise<boolean>;
@@ -84,7 +127,7 @@ describe("useConnectorConnectionTests", () => {
     });
     const calls = model.test.mock.calls.length;
     await act(async () => {
-      resolve({ ok: true });
+      pending.resolve({ ok: true });
       await first;
       await second;
     });
@@ -94,11 +137,8 @@ describe("useConnectorConnectionTests", () => {
 
   it("does not schedule a cooldown after an unmounted request completes", async () => {
     vi.useFakeTimers();
-    let resolve!: (_value: { ok: boolean }) => void;
-    const pending = new Promise<{ ok: boolean }>((done) => {
-      resolve = done;
-    });
-    const model = { test: vi.fn(() => pending) };
+    const pending = deferredResponse<{ ok: boolean }>();
+    const model = { test: vi.fn(() => pending.promise) };
     const { result, unmount } = renderHook(() => useConnectorConnectionTests({ modelForKind: () => model }));
     let first!: Promise<boolean>;
     act(() => {
@@ -106,7 +146,7 @@ describe("useConnectorConnectionTests", () => {
     });
     unmount();
     await act(async () => {
-      resolve({ ok: true });
+      pending.resolve({ ok: true });
       await first;
     });
     expect(vi.getTimerCount()).toBe(0);
