@@ -1,4 +1,4 @@
-import { act, renderHook } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { apiDelete, apiGet, apiPost } from "../../lib/api";
 import { useHistoryPageState } from "../../pages/use-history-page-state";
@@ -149,5 +149,34 @@ describe("History detail and label ownership", () => {
     });
     expect(hook.result.current.selected?.summary).toBe("Current detail");
     expect(hook.result.current.selected?.labels).toEqual([added]);
+  });
+
+  it("updates list labels and removes only the entry detached from the active label filter", async () => {
+    const second = historyEntryFixture({ id: 2, labels: [original] });
+    vi.mocked(apiGet).mockImplementation(async (path) => {
+      if (path === "/api/history-labels") return [original, added];
+      if (path === "/api/history/targets" || path === "/api/projects") return { items: [] };
+      if (path === "/api/history/1") return item;
+      return { items: [item, second], total: 2, limit: 50, has_more: false };
+    });
+    const hook = renderHook(() => useHistoryPageState());
+    await waitFor(() => expect(hook.result.current.state.state).toBe("ready"));
+    await act(async () => hook.result.current.openHistoryItem(item));
+    vi.mocked(apiPost).mockResolvedValue([original, added]);
+    await act(async () => hook.result.current.attachLabel(1, { name: added.name }));
+    expect(hook.result.current.state.data[0].labels).toEqual([original, added]);
+    expect(hook.result.current.state.data[1]).toEqual(second);
+    act(() => hook.result.current.updateFilters((current) => ({ ...current, labelID: String(original.id) })));
+    await waitFor(() => expect(vi.mocked(apiGet).mock.calls.some(([path]) => path.includes("label_id=1"))).toBe(true));
+    await waitFor(() => expect(hook.result.current.state.state).toBe("ready"));
+    vi.mocked(apiDelete).mockResolvedValue([]);
+    await act(async () => hook.result.current.detachLabel(1, original.id));
+    expect(apiDelete).toHaveBeenCalledWith("/api/history/1/labels/1");
+    expect(hook.result.current.state.data).toEqual([second]);
+    expect(hook.result.current.state.total).toBe(1);
+    expect(hook.result.current.selected?.labels).toEqual([]);
+    const requests = vi.mocked(apiGet).mock.calls.length;
+    act(() => hook.result.current.previous());
+    expect(apiGet).toHaveBeenCalledTimes(requests);
   });
 });

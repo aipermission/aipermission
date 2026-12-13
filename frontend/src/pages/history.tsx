@@ -65,6 +65,7 @@ export function HistoryPage() {
       />
       <HistoryDialog
         item={view.selected}
+        progress={view.detailProgress}
         labels={view.labels.data}
         onClose={view.closeHistoryItem}
         onAttachLabel={view.attachLabel}

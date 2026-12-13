@@ -1,3 +1,4 @@
+import { useActivityDetail, DetailPlaceholder, type DetailProgress } from "../components/activity-detail";
 import type { ComponentProps, Dispatch, SetStateAction } from "react";
 import { errorMessage } from "../lib/errors";
 import { formatDateTime, formatShortTime } from "../lib/activity-date";
@@ -49,7 +50,12 @@ export function AuditLogsPage() {
     next_offset: null,
     error: null,
   });
-  const [selected, setSelected] = useState<AuditEntry | null>(null);
+  const {
+    selected,
+    open: openAuditItem,
+    close: closeAuditItem,
+    progress,
+  } = useActivityDetail<AuditEntry>(async (id, signal) => auditEntryResponse(await apiGet(`/api/audit-logs/${id}`, { signal }), id));
   const requests = useRequestGuard("audit-logs");
   const loadProjectsForEffect = useEffectEvent(() => loadAuditProjects(requests, setProjects));
   const loadAuditLogsForEffect = useEffectEvent((offset: number) => loadAuditLogs(offset));
@@ -140,26 +146,6 @@ export function AuditLogsPage() {
     } finally {
       request.complete();
     }
-  }
-
-  async function openAuditItem(item: AuditEntry) {
-    const request = requests.begin("detail");
-    setSelected(item);
-    try {
-      const detail = await apiGet(`/api/audit-logs/${item.id}`, { signal: request.signal });
-      if (!request.isCurrent()) return;
-      setSelected(auditEntryResponse(detail, item.id));
-    } catch {
-      if (!request.isCurrent()) return;
-      setSelected(item);
-    } finally {
-      request.complete();
-    }
-  }
-
-  function closeAuditItem() {
-    requests.invalidate("detail");
-    setSelected(null);
   }
 
   const pageStart = state.total === 0 ? 0 : state.offset + 1;
@@ -269,7 +255,7 @@ export function AuditLogsPage() {
         hasNext={state.next_offset !== null && state.next_offset !== undefined}
       />
 
-      <AuditDialog item={selected} onClose={closeAuditItem} />
+      <AuditDialog progress={progress} item={selected} onClose={closeAuditItem} />
     </section>
   );
 }
@@ -372,7 +358,7 @@ function AuditStat({ label, value, tone = "neutral" }: { label: string; value: n
   );
 }
 
-function AuditDialog({ item, onClose }: { item: AuditEntry | null; onClose: () => void }) {
+function AuditDialog({ item, progress, onClose }: { progress?: DetailProgress; item: AuditEntry | null; onClose: () => void }) {
   if (!item) return null;
   const payload = prettyPayload(item.payload_json);
 
@@ -397,13 +383,17 @@ function AuditDialog({ item, onClose }: { item: AuditEntry | null; onClose: () =
           </div>
         </div>
 
-        <div className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)] gap-2 p-5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold uppercase text-stone-500">Payload</span>
-            <CopyButton value={payload} variant="outline" className="h-8 px-2 text-xs" iconClassName="h-3.5 w-3.5" />
+        {progress && progress.state !== "ready" ? (
+          <DetailPlaceholder progress={progress} />
+        ) : (
+          <div className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)] gap-2 p-5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold uppercase text-stone-500">Payload</span>
+              <CopyButton value={payload} variant="outline" className="h-8 px-2 text-xs" iconClassName="h-3.5 w-3.5" />
+            </div>
+            <TerminalBlock>{payload}</TerminalBlock>
           </div>
-          <TerminalBlock>{payload}</TerminalBlock>
-        </div>
+        )}
       </div>
     </Dialog>
   );
