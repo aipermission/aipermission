@@ -172,6 +172,18 @@ func (r *Runtime) buildEnvironmentSnapshot(
 	}, nil
 }
 
+func (r *Runtime) resolveApprovedEnvironment(ctx context.Context, snapshot environmentSnapshot, selections []projectvault.SessionSelection) (projectvault.SessionResolution, error) {
+	resolved, err := r.sessionItems.ResolveSession(ctx, selections)
+	if err != nil {
+		return projectvault.SessionResolution{}, err
+	}
+	if resolved.ContentHash != snapshot.EnvironmentContentHash {
+		resolved.Destroy()
+		return projectvault.SessionResolution{}, staleContext("Vault items changed before secret delivery")
+	}
+	return resolved, nil
+}
+
 func (r *Runtime) environmentPreparer(
 	snapshot environmentSnapshot,
 	selections []projectvault.SessionSelection,
@@ -202,13 +214,9 @@ func (r *Runtime) environmentPreparer(
 		if err := r.validateEnvironmentContext(ctx, snapshot, actualPeerIdentity); err != nil {
 			return fail(err)
 		}
-		resolved, err := r.sessionItems.ResolveSession(ctx, selections)
+		resolved, err := r.resolveApprovedEnvironment(ctx, snapshot, selections)
 		if err != nil {
 			return fail(err)
-		}
-		if resolved.ContentHash != snapshot.EnvironmentContentHash {
-			resolved.Destroy()
-			return fail(staleContext("Vault items changed before secret delivery"))
 		}
 		return EnvironmentPreparation{
 			Environment: resolved.Environment, Release: release,
