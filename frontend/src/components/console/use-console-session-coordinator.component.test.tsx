@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { apiGet, apiPost } from "../../lib/api";
 import { useConsoleConnections } from "./use-console-connections";
 import { useConsoleSessionCoordinator } from "./use-console-session-coordinator";
+import { deferredResponse as deferred } from "../../test/deferred-response";
 
 vi.mock("../../lib/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../lib/api")>()),
@@ -10,14 +11,6 @@ vi.mock("../../lib/api", async (importOriginal) => ({
   apiPost: vi.fn(),
 }));
 vi.mock("./use-console-connections", () => ({ useConsoleConnections: vi.fn() }));
-
-function deferred() {
-  let resolve!: (_value: unknown) => void;
-  const promise = new Promise<unknown>((resolvePromise) => {
-    resolve = resolvePromise;
-  });
-  return { promise, resolve };
-}
 
 function renderCoordinator() {
   const connections = {

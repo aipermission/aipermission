@@ -8,6 +8,8 @@ import (
 	"github.com/aipermission/aipermission/backend/internal/sqldb"
 )
 
+type TokenPrincipalProvider func(int64) (executionprincipal.Principal, error)
+
 type LeaseAuthorizer interface {
 	Authorize(context.Context, executionprincipal.Principal, console.SessionAuthorization, console.SessionOperation) error
 }

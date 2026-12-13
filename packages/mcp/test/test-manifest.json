@@ -33,6 +33,7 @@
     "test/transport/action-identity.test.js",
     "test/transport/dispatcher-timeout.test.js",
     "test/transport/http-transport.test.js",
+    "test/transport/operator-note.test.js",
     "test/transport/origin.test.js",
     "test/transport/session-shutdown.test.js",
     "test/transport/withheld-output.test.js",
