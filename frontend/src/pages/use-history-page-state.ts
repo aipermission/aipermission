@@ -157,12 +157,14 @@ export function useHistoryPageState() {
   }
 
   function updateFilters(updater: SetStateAction<Filters>) {
+    const next = typeof updater === "function" ? updater(filters) : updater;
+    if ((Object.keys(initialFilters) as (keyof Filters)[]).every((key) => filters[key] === next[key])) return;
     filterGenerationRef.current += 1;
     filterTransitionPendingRef.current = true;
     requestGuard.invalidate("list");
     requestGuard.invalidate("poll");
     setState((current) => ({ ...current, ...firstHistoryPage(current.limit), nextCursor: null }));
-    setFilters(updater);
+    setFilters(next);
   }
 
   async function openHistoryItem(item: HistoryEntry) {
