@@ -1,3 +1,4 @@
+import { useConsoleSessionCoordinator } from "../console/use-console-session-coordinator";
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { apiGet as realGet, apiPost as realPost } from "../../lib/api";
@@ -461,4 +462,22 @@ describe("Vault decision reconciliation", () => {
 
     expect(result.current.dialog).toMatchObject({ approval: pendingApproval, state: "failed" });
   });
+});
+
+it("reports an unsuccessful session GET from the real coordinator after a completed decision", async () => {
+  apiGet.mockResolvedValueOnce([pendingApproval]).mockImplementation(async (path) => {
+    if (path === "/api/console/sessions") throw new Error("temporarily unavailable");
+    return [];
+  });
+  apiPost.mockResolvedValue(decisionApproval("completed"));
+  const { result } = renderHook(() => {
+    const pollIsCurrent = () => true;
+    const coordinator = useConsoleSessionCoordinator({ pollIsCurrent });
+    return useVaultActionApprovals({ pollIsCurrent, refreshConsoleSessions: coordinator.loadSessions });
+  });
+  await act(async () => result.current.load());
+  await act(async () => result.current.run());
+  expect(result.current.dialog.error).toContain("refreshing sessions failed");
+  expect(result.current.dialog.state).toBe("stale");
+  expect(apiPost).toHaveBeenCalledOnce();
 });

@@ -50,17 +50,19 @@ export function useConsoleSessionCoordinator({ pollIsCurrent }: { pollIsCurrent:
   });
 
   const loadSessions = useCallback(
-    async (generation?: number) => {
+    async (generation?: number): Promise<boolean> => {
       const request = requests.begin("load");
       try {
         const data = await apiGet("/api/console/sessions", pollReadOptions(request.signal, generation));
-        if (!request.isCurrent() || !pollIsCurrent(generation)) return;
+        if (!request.isCurrent() || !pollIsCurrent(generation)) return false;
         const verified = consoleSessions(data);
         setSessions((current) => ({ state: "ready", data: mergeConsoleSessionData(verified, current.data), error: null }));
         verified.filter((session) => isLiveConsoleSession(session)).forEach((session) => attachSession(session.id));
+        return true;
       } catch (error) {
-        if (!request.isCurrent() || !pollIsCurrent(generation)) return;
+        if (!request.isCurrent() || !pollIsCurrent(generation)) return false;
         setSessions((current) => failedResource(current, error));
+        return false;
       } finally {
         request.complete();
       }
