@@ -46,18 +46,24 @@ const defaultBindingSelect = `
 	JOIN connector_targets t ON t.id = b.target_id
 	JOIN connector_credential_profiles cp ON cp.id = b.profile_id AND cp.target_id = b.target_id`
 
-func (s *Store) ListDefaultBindings(ctx context.Context, vaultItemID, targetID, profileID int64) ([]DefaultBinding, error) {
+func (s *Store) ListDefaultBindings(ctx context.Context, filter DefaultBindingFilter) ([]DefaultBinding, error) {
 	where := " WHERE 1 = 1"
 	args := []any{}
-	if vaultItemID > 0 {
+	if filter.SessionOnly {
+		where += ` AND vi.status='active' AND p.status='active' AND t.status='active' AND cp.status='active'
+			AND (vi.owner_project_id = p.id OR EXISTS (
+				SELECT 1 FROM vault_item_projects vip WHERE vip.vault_item_id=vi.id AND vip.project_id=p.id
+			))`
+	}
+	if vaultItemID := filter.VaultItemID; vaultItemID > 0 {
 		where += " AND b.vault_item_id = ?"
 		args = append(args, vaultItemID)
 	}
-	if targetID > 0 {
+	if targetID := filter.TargetID; targetID > 0 {
 		where += " AND b.target_id = ?"
 		args = append(args, targetID)
 	}
-	if profileID > 0 {
+	if profileID := filter.ProfileID; profileID > 0 {
 		where += " AND b.profile_id = ?"
 		args = append(args, profileID)
 	}

@@ -6,6 +6,7 @@ import (
 )
 
 type DefaultBindingFilter struct {
+	SessionOnly bool
 	VaultItemID int64
 	TargetID    int64
 	ProfileID   int64
@@ -15,7 +16,7 @@ func (r *Runtime) ListDefaultBindings(ctx context.Context, filter DefaultBinding
 	if r == nil || r.store == nil {
 		return nil, ErrRuntimeUnavailable
 	}
-	return r.store.ListDefaultBindings(ctx, filter.VaultItemID, filter.TargetID, filter.ProfileID)
+	return r.store.ListDefaultBindings(ctx, filter)
 }
 
 func (r *Runtime) SaveDefaultBinding(ctx context.Context, input DefaultBindingInput) (DefaultBinding, error) {

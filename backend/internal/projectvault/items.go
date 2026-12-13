@@ -113,9 +113,9 @@ func (s *Store) List(ctx context.Context, filter ListFilter) ([]Item, int, error
 		args = append(args, filter.ProjectID, filter.ProjectID)
 	}
 	if query != "" {
-		like := "%" + query + "%"
-		where = append(where, `(vi.name LIKE ? OR vi.provider LIKE ? OR vi.environment LIKE ? OR vi.description LIKE ?)`)
-		args = append(args, like, like, like, like)
+		where = append(where, `(instr(lower(vi.name),lower(?)) OR instr(lower(vi.provider),lower(?))
+			OR instr(lower(vi.environment),lower(?)) OR instr(lower(vi.description),lower(?)))`)
+		args = append(args, query, query, query, query)
 	}
 	whereSQL := strings.Join(where, " AND ")
 	var total int
