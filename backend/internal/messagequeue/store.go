@@ -194,49 +194,6 @@ func EnqueueUserNote(ctx context.Context, executor Executor, tokenID int64, mess
 	return err
 }
 
-func (s *Store) ConsumeNextUser(ctx context.Context, tokenID, runtimeID, sessionID int64) (*string, error) {
-	if err := s.ready(); err != nil {
-		return nil, err
-	}
-	tx, err := s.database.BeginTx(ctx, nil)
-	if err != nil {
-		return nil, err
-	}
-	defer tx.Rollback()
-
-	var id int64
-	var message string
-	err = tx.QueryRowContext(ctx, `SELECT mq.id, mq.message FROM message_queue mq`+nextUserClause(), nextUserArgs(tokenID, runtimeID, sessionID)...).Scan(&id, &message)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	result, err := tx.ExecContext(ctx, `UPDATE message_queue SET consumed_at = ? WHERE id = ? AND consumed_at IS NULL`, nowUTC(), id)
-	if err != nil {
-		return nil, err
-	}
-	affected, err := result.RowsAffected()
-	if err != nil {
-		return nil, err
-	}
-	if affected != 1 {
-		return nil, errors.New("message was already consumed")
-	}
-	if err := tx.Commit(); err != nil {
-		return nil, err
-	}
-	return &message, nil
-}
-
-func (s *Store) NextUser(ctx context.Context, tokenID, runtimeID, sessionID int64) (Record, error) {
-	if err := s.ready(); err != nil {
-		return Record{}, err
-	}
-	return scanRecord(s.database.QueryRowContext(ctx, selectSQL()+nextUserClause(), nextUserArgs(tokenID, runtimeID, sessionID)...))
-}
-
 func (s *Store) validateScope(ctx context.Context, request *CreateRequest) error {
 	var exists int
 	if err := s.database.QueryRowContext(ctx, `SELECT 1 FROM api_tokens WHERE id = ?`, request.TokenID).Scan(&exists); errors.Is(err, sql.ErrNoRows) {
@@ -278,26 +235,6 @@ func (s *Store) ready() error {
 		return errors.New("message queue database is unavailable")
 	}
 	return nil
-}
-
-func nextUserClause() string {
-	return `
-		WHERE mq.token_id = ? AND mq.direction = 'user_to_ai' AND mq.consumed_at IS NULL
-			AND ((? > 0 AND mq.runtime_id = ?) OR mq.runtime_id IS NULL)
-			AND ((? > 0 AND mq.session_id = ?) OR mq.session_id IS NULL)
-		ORDER BY
-			CASE
-				WHEN ? > 0 AND mq.session_id = ? THEN 0
-				WHEN mq.runtime_id = ? THEN 1
-				ELSE 2
-			END,
-			mq.created_at ASC,
-			mq.id ASC
-		LIMIT 1`
-}
-
-func nextUserArgs(tokenID, runtimeID, sessionID int64) []any {
-	return []any{tokenID, runtimeID, runtimeID, sessionID, sessionID, sessionID, sessionID, runtimeID}
 }
 
 func selectSQL() string {

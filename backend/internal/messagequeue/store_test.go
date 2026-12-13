@@ -100,7 +100,8 @@ func TestStorePrefersSessionThenRuntimeThenGeneric(t *testing.T) {
 	assertNextMessage(t, store, tokenID, runtimeID, 0, "runtime")
 	assertNextMessage(t, store, tokenID, runtimeID, sessionOne, "session-one")
 	assertNextMessage(t, store, tokenID, runtimeID, 0, "generic")
-	if note, err := store.ConsumeNextUser(context.Background(), tokenID, runtimeID, 0); err != nil || note != nil {
+	empty := insertTestAction(t, database, tokenID, runtimeID, nil)
+	if note, err := store.DeliveryForAction(t.Context(), tokenID, empty, nil); err != nil || note != nil {
 		t.Fatalf("expected empty queue, note=%v err=%v", note, err)
 	}
 }
@@ -118,10 +119,11 @@ func TestStoreConsumesMessageAtMostOnceConcurrently(t *testing.T) {
 	var failures atomic.Int32
 	var wait sync.WaitGroup
 	for range 8 {
+		requestID := insertTestAction(t, database, tokenID, runtimeID, nil)
 		wait.Add(1)
 		go func() {
 			defer wait.Done()
-			note, err := store.ConsumeNextUser(context.Background(), tokenID, runtimeID, 0)
+			note, err := store.DeliveryForAction(t.Context(), tokenID, requestID, nil)
 			if err != nil {
 				failures.Add(1)
 				return
@@ -166,14 +168,32 @@ func TestEnqueueUserNoteParticipatesInCallerTransaction(t *testing.T) {
 
 func assertNextMessage(t *testing.T, store *Store, tokenID, runtimeID, sessionID int64, want string) {
 	t.Helper()
-	peeked, err := store.NextUser(context.Background(), tokenID, runtimeID, sessionID)
-	if err != nil || peeked.Message != want {
-		t.Fatalf("peek next: got=%#v want=%q err=%v", peeked, want, err)
+	var session *int64
+	if sessionID > 0 {
+		session = &sessionID
 	}
-	note, err := store.ConsumeNextUser(context.Background(), tokenID, runtimeID, sessionID)
-	if err != nil || note == nil || *note != want {
+	requestID := insertTestAction(t, store.database, tokenID, runtimeID, session)
+	note, err := store.DeliveryForAction(t.Context(), tokenID, requestID, session)
+	if err != nil || note == nil || note.Message != want {
 		t.Fatalf("consume next: got=%v want=%q err=%v", note, want, err)
 	}
+	replay, err := store.DeliveryForAction(t.Context(), tokenID, requestID, session)
+	if err != nil || replay == nil || *replay != *note {
+		t.Fatalf("replay: got=%v want=%v err=%v", replay, note, err)
+	}
+}
+
+func insertTestAction(t *testing.T, database *sql.DB, tokenID, runtimeID int64, session *int64) int64 {
+	t.Helper()
+	result, err := database.Exec(`INSERT INTO connector_action_requests
+ (token_id,target_id,profile_id,connector_kind,action_name,status,created_at,session_id,session_generation)
+ SELECT ?,target_id,profile_id,connector_kind,'inspect','running',datetime('now'),?,(SELECT generation FROM console_sessions WHERE id=?)
+ FROM connector_runtime_surfaces WHERE id=?`, tokenID, session, session, runtimeID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, _ := result.LastInsertId()
+	return id
 }
 
 func openTestDatabase(t *testing.T) *sql.DB {
