@@ -140,6 +140,7 @@ export function captureConnectorFamily<
       onOperation: recover,
     });
     const tests = useConnectorConnectionTests<Target, Profile, Operation>({
+      inventory: targets,
       modelForKind: () => definition.model,
       onOperation: recover,
       claimRecovery: () => {
