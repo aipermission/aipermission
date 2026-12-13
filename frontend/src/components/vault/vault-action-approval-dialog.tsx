@@ -23,10 +23,8 @@ type Props = {
 export function VaultActionApprovalDialog({ approval, note, action, onNoteChange, onRun, onDecline, onClose }: Props) {
   const input = approval ? JSON.stringify(approval.input || {}, null, 2) : "";
   const age = approval ? formatRelativeAge(approval.created_at) : "";
-  const timestamp = approval ? formatLocalTimestamp(approval.created_at) : "";
-  const expiry = approval ? formatRelativeDeadline(approval.expires_at) : "";
-  const expiryTimestamp = approval ? formatLocalTimestamp(approval.expires_at) : "";
-  const terminal = terminalStates.has(action.state);
+  const pending = approval?.status === "approval_pending";
+  const terminal = !pending || terminalStates.has(action.state);
   const context = approval?.approval_context || {};
   const approvedItems = context.items || [];
   const appliesSessionEnvironment = approvedItems.length > 0;
@@ -45,18 +43,7 @@ export function VaultActionApprovalDialog({ approval, note, action, onNoteChange
       {approval ? (
         <div className="grid h-[calc(100vh-196px)] min-h-0 grid-rows-[minmax(0,1fr)_auto]">
           <div className={`grid min-h-0 gap-3 p-5 ${vaultApprovalGridClass(approvedItems.length)}`}>
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge tone="warn">pending</Badge>
-              <Badge>{approval.token_name}</Badge>
-              <Badge>{approval.project_name}</Badge>
-              <Badge>{approval.action_name}</Badge>
-              {age ? <Badge title={timestamp}>sent {age}</Badge> : null}
-              {expiry ? (
-                <Badge tone="warn" title={expiryTimestamp}>
-                  {expiry}
-                </Badge>
-              ) : null}
-            </div>
+            <ApprovalBadges approval={approval} age={age} pending={pending} />
             <div className="rounded-md border border-stone-200 bg-stone-50 p-3">
               <p className="text-xs font-semibold uppercase text-stone-500">Reason</p>
               <p className="mt-1 text-sm text-stone-800">{approval.reason || "No reason supplied."}</p>
@@ -99,7 +86,7 @@ export function VaultActionApprovalDialog({ approval, note, action, onNoteChange
               Decision note
               <Textarea
                 value={note}
-                disabled={action.state === "running" || action.state === "declining"}
+                disabled={terminal || action.state === "running" || action.state === "declining"}
                 onChange={(event) => onNoteChange(event.target.value)}
                 placeholder="Optional guidance for the AI."
                 rows={2}
@@ -130,4 +117,22 @@ export function VaultActionApprovalDialog({ approval, note, action, onNoteChange
 
 function vaultApprovalGridClass(itemCount: number) {
   return itemCount > 0 ? "grid-rows-[auto_auto_auto_auto_minmax(0,1fr)]" : "grid-rows-[auto_auto_auto_minmax(0,1fr)]";
+}
+
+function ApprovalBadges({ approval, age, pending }: { approval: VaultApproval; age: string; pending: boolean }) {
+  const expiry = formatRelativeDeadline(approval.expires_at);
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Badge tone={pending ? "warn" : undefined}>{pending ? "pending" : approval.status}</Badge>
+      <Badge>{approval.token_name}</Badge>
+      <Badge>{approval.project_name}</Badge>
+      <Badge>{approval.action_name}</Badge>
+      {age ? <Badge title={formatLocalTimestamp(approval.created_at)}>sent {age}</Badge> : null}
+      {pending && expiry ? (
+        <Badge tone="warn" title={formatLocalTimestamp(approval.expires_at)}>
+          {expiry}
+        </Badge>
+      ) : null}
+    </div>
+  );
 }
