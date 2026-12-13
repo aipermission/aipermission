@@ -18,15 +18,25 @@ test("runs approval, stale rejection, lock, and restart against the real backend
   await expect(page.getByText("e2e-target", { exact: true }).first()).toBeVisible();
 
   await test.step("persist a connector permission through the real UI", async () => {
+    const path = `/api/tokens/${fixture.token.id}/connector-permissions`;
+    const before = await uiRequest(page, path, "GET");
+    expect(before.items).toEqual([]);
     await page.locator('aside a[href="/tokens"]').click();
     await page.getByRole("button", { name: "Connectors" }).click();
     const dialog = page.getByRole("dialog", { name: "real-browser-agent connector permissions" });
     await dialog.getByRole("button", { name: /e2e-target/ }).click();
     await dialog.getByRole("button", { name: "Prompt", exact: true }).click();
+    const update = page.waitForResponse((response) => new URL(response.url()).pathname === path && response.request().method() === "PUT");
     await dialog.getByRole("button", { name: "Save connector permissions" }).click();
+    const saved = await update;
+    expect(saved.ok()).toBe(true);
+    expect(saved.request().postDataJSON().expected_revision).toBe(before.revision);
     await expect(dialog.getByText("Connector permissions saved.")).toBeVisible();
 
-    const permissions = await uiRequest(page, `/api/tokens/${fixture.token.id}/connector-permissions`, "GET");
+    const permissions = await uiRequest(page, path, "GET");
+    expect(permissions.revision).toBeTruthy();
+    expect(permissions.revision).not.toBe(before.revision);
+    expect(permissions.revision).toBe((await saved.json()).revision);
     expect(permissions.items).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -104,9 +114,6 @@ async function seedConnectorFixture(page) {
   });
   const token = await uiRequest(page, "/api/tokens", "POST", { name: "real-browser-agent" });
   const profile = target.profiles[0];
-  await setConnectorPermissions(page, token.id, [
-    { target_id: target.id, profile_id: profile.id, action_name: "echo", execution_rule: "approval_required" },
-  ]);
   return { token, targetID: target.id, profileID: profile.id, targetRef: `e2e:${target.id}:${profile.id}` };
 }
 
