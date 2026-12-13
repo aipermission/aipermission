@@ -41,6 +41,14 @@ function renderDialog(
 }
 
 describe("VaultActionApprovalDialog", () => {
+  it.each(["completed", "declined"] as const)("reflects a confirmed %s decision even if refresh failed", (status) => {
+    renderDialog({ approval: { status }, action: { state: "stale", error: "Refresh failed." } });
+    expect(screen.getByText(status)).toBeVisible();
+    expect(screen.queryByText("pending")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Run" })).not.toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Decision note" })).toBeDisabled();
+  });
+
   it.each(["running", "declining"])("blocks every dismissal path and note edits while %s", async (state) => {
     const user = userEvent.setup();
     const handlers = renderDialog({ action: { state, error: "" } });
