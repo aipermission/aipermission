@@ -88,12 +88,14 @@ it.each(["pending", "failed", "malformed", "oversized", "duplicate"])("does not 
 it("uses the newly rendered token and refreshed window without acknowledging stale or consumed rows", async () => {
   vi.mocked(apiGet)
     .mockResolvedValueOnce([message(1), message(2, 6)])
+    .mockResolvedValueOnce([message(2, 6)])
     .mockResolvedValueOnce([message(4, 6), { ...message(5, 6), consumed_at: "2026-10-03" }]);
   render(<Fixture />);
   fireEvent.click(screen.getByRole("button", { name: "Open notes" }));
   await screen.findByText("Note 1");
   fireEvent.change(screen.getByRole("combobox"), { target: { value: "6" } });
-  expect(screen.getByText("Note 2")).toBeVisible();
+  expect(await screen.findByText("Note 2")).toBeVisible();
+  expect(apiGet).toHaveBeenLastCalledWith("/api/messages?runtime_id=3&token_id=6", expect.anything());
   fireEvent.click(screen.getByRole("button", { name: "Refresh messages" }));
   await screen.findByText("Note 4");
   fireEvent.click(screen.getByRole("button", { name: "Close drawer" }));

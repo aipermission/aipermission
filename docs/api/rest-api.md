@@ -2202,8 +2202,13 @@ POST /api/messages/read
 
 User-to-AI messages are token-scoped. If `runtime_id` is set, the note is consumed only by matching target profile runtime responses. If `session_id` is also set, it is consumed only by MCP responses attached to that exact persistent console session. Generic notes can omit both `runtime_id` and `session_id`.
 
-Unread AI-to-user messages contribute to Console sidebar and connector list
-badge counts for connector targets. Closing the Messages drawer acknowledges
+GET `/api/messages?summary=unread` returns compact unread counts grouped by
+token and runtime, without note bodies. Console counts exclude messages with
+no runtime because they cannot be acknowledged in a console. The operator
+can read and acknowledge a token's unread notes even after it expires;
+that does not grant permission to send new notes. The conversation list filters by
+`token_id` and `runtime_id` before the 100-message limit. Unread AI notes
+come first, so older unread notes remain reachable across refreshes. Closing the Messages drawer acknowledges
 only unread AI notes in the successfully loaded, rendered token-filtered window.
 Pending, failed or malformed loads do not acknowledge unseen notes.
 

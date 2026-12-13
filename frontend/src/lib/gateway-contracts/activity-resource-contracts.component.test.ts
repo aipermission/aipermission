@@ -1,9 +1,71 @@
 import { describe, expect, it } from "vitest";
-import { backupFreshnessResponse, runtimeMessagesResponse } from "./activity-resource-contracts.ts";
+import {
+  backupFreshnessResponse,
+  runtimeMessagesResponse,
+  unreadGroupsResponse,
+  unreadMessageTotal,
+} from "./activity-resource-contracts.ts";
 
 const message = { id: 1, token_id: 2, direction: "ai_to_user", message: "Note", created_at: "2026-09-26" };
 
 describe("activity resource responses", () => {
+  it("normalizes unread scopes without forwarding message bodies or merging distinct conversations", () => {
+    const values = [
+      { token_id: 2, runtime_id: 3, unread_count: 105, message: "Not summary data" },
+      { token_id: 2, runtime_id: null, unread_count: 2 },
+      { token_id: 4, unread_count: 3 },
+      { token_id: 4, runtime_id: 3, unread_count: 5 },
+    ];
+    const original = structuredClone(values);
+    const groups = unreadGroupsResponse(values);
+    expect(groups).toEqual([
+      { token_id: 2, runtime_id: 3, direction: "ai_to_user", unread_count: 105 },
+      { token_id: 2, runtime_id: null, direction: "ai_to_user", unread_count: 2 },
+      { token_id: 4, runtime_id: null, direction: "ai_to_user", unread_count: 3 },
+      { token_id: 4, runtime_id: 3, direction: "ai_to_user", unread_count: 5 },
+    ]);
+    expect(unreadMessageTotal(groups)).toBe(115);
+    expect(values).toEqual(original);
+    expect(unreadGroupsResponse([])).toEqual([]);
+  });
+
+  it.each(
+    [
+      null,
+      {},
+      [null],
+      [[]],
+      [{ token_id: "2", runtime_id: 3, unread_count: 1 }],
+      [{ token_id: 2, runtime_id: "3", unread_count: 1 }],
+      [{ token_id: 2, runtime_id: 0, unread_count: 1 }],
+      ...[undefined, 0, -1, 1.5, "2", NaN, Infinity, Number.MAX_SAFE_INTEGER + 1].map((unread_count) => [
+        { token_id: 2, runtime_id: 3, unread_count },
+      ]),
+    ].map((value) => ({ value })),
+  )("rejects malformed unread summaries $value", ({ value }) => {
+    expect(() => unreadGroupsResponse(value)).toThrow("Invalid runtime messages response");
+  });
+
+  it.each([3, null, undefined])("rejects duplicate unread scope for runtime %s", (runtime_id) => {
+    const group = { token_id: 2, runtime_id, unread_count: 1 };
+    expect(() => unreadGroupsResponse([group, { ...group, unread_count: 5 }])).toThrow("Invalid runtime messages response");
+  });
+
+  it("treats absent and null runtimes as the same unread scope", () => {
+    expect(() =>
+      unreadGroupsResponse([
+        { token_id: 2, unread_count: 1 },
+        { token_id: 2, runtime_id: null, unread_count: 2 },
+      ]),
+    ).toThrow("Invalid runtime messages response");
+  });
+
+  it("counts legacy messages individually and never trusts invalid summary counts", () => {
+    const values = [message, null, {}, { unread_count: "5" }, { unread_count: 0 }, { unread_count: -1 }, { unread_count: 7 }];
+    expect(unreadMessageTotal(values)).toBe(13);
+    expect(unreadMessageTotal([])).toBe(0);
+  });
+
   it("preserves validated message routing and display fields", () => {
     const values = [
       message,

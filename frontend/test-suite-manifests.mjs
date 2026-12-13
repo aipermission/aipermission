@@ -26,7 +26,10 @@ export const asyncStateOwnerTests = {
     "src/test/console-permissions/project-refresh.component.test.tsx",
   ],
   "src/components/console/use-console-connections.ts": ["src/components/console/use-console-connections.component.test.tsx"],
-  "src/components/console/use-console-messages.ts": ["src/components/console/use-console-messages.component.test.tsx"],
+  "src/components/console/use-console-messages.ts": [
+    "src/components/console/use-console-messages.component.test.tsx",
+    "src/test/console/message-routing.component.test.tsx",
+  ],
   "src/components/console/use-console-recovery-state.ts": ["src/components/console/use-console-recovery-state.component.test.ts"],
   "src/components/console/use-console-session-coordinator.ts": [
     "src/components/console/use-console-session-coordinator.component.test.tsx",

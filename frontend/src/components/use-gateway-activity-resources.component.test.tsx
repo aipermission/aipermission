@@ -26,12 +26,12 @@ const pendingApproval: ConnectorApproval = {
   created_at: "2026-09-16T00:00:00Z",
 };
 
-const message = { id: 3, token_id: 1, runtime_id: 7, direction: "ai_to_user", message: "note", created_at: "2026-09-26" };
+const message = { token_id: 1, runtime_id: 7, direction: "ai_to_user", unread_count: 105 };
 
 it("refreshes validated approvals after running an action and marks runtime messages read", async () => {
   vi.mocked(apiGet).mockImplementation(async (path) => {
     if (path === "/api/connector-action-approvals") return [pendingApproval];
-    if (path === "/api/messages") return [message];
+    if (path === "/api/messages?summary=unread") return [message];
     throw new Error(`Unexpected GET ${path}`);
   });
   vi.mocked(apiPost).mockResolvedValue({ ...pendingApproval, status: "completed" });
@@ -47,8 +47,8 @@ it("refreshes validated approvals after running an action and marks runtime mess
   });
   expect(apiGet).toHaveBeenCalledTimes(2);
 
-  await act(async () => result.current.markRuntimeMessagesRead("7", [message.id]));
-  expect(apiPost).toHaveBeenCalledWith("/api/messages/read", { runtime_id: 7, message_ids: [message.id] });
+  await act(async () => result.current.markRuntimeMessagesRead("7", [3]));
+  expect(apiPost).toHaveBeenCalledWith("/api/messages/read", { runtime_id: 7, message_ids: [3] });
   expect(result.current.messages).toMatchObject({ state: "ready", data: [message] });
 });
 
@@ -114,7 +114,7 @@ it("keeps the last approval snapshot through a transient failure and recovers", 
 it("declines approvals, refreshes messages, and preserves freshness data on failure", async () => {
   vi.mocked(apiGet).mockImplementation(async (path) => {
     if (path === "/api/connector-action-approvals") return [];
-    if (path === "/api/messages") return [{ ...message, id: 4 }];
+    if (path === "/api/messages?summary=unread") return [{ ...message, unread_count: 4 }];
     if (path === "/api/backup/freshness") return { items: [{ provider_id: 2 }], check_errors: [] };
     throw new Error(`Unexpected GET ${path}`);
   });
@@ -128,7 +128,7 @@ it("declines approvals, refreshes messages, and preserves freshness data on fail
     user_note: "not now",
     approval_context_hash: "approval-context",
   });
-  expect(result.current.messages.data).toEqual([{ ...message, id: 4 }]);
+  expect(result.current.messages.data).toEqual([{ ...message, unread_count: 4 }]);
   expect(result.current.backupFreshness.data).toEqual([{ provider_id: 2 }]);
 
   vi.mocked(apiGet).mockRejectedValue(new Error("provider offline"));

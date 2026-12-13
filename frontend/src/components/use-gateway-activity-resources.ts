@@ -4,8 +4,8 @@ import { failedResource, pollReadOptions } from "../lib/async-resource";
 import { useRequestGuard } from "../lib/request-guard";
 import { connectorApproval, connectorApprovals } from "../lib/gateway-contracts/security-contracts";
 import type { ConnectorApproval } from "../lib/gateway-contracts/security-contracts";
-import { backupFreshnessResponse, runtimeMessagesResponse } from "../lib/gateway-contracts/activity-resource-contracts.ts";
-import type { BackupCheckError, BackupFreshnessItem, RuntimeMessage } from "../lib/gateway-contracts/activity-resource-contracts.ts";
+import { backupFreshnessResponse, unreadGroupsResponse } from "../lib/gateway-contracts/activity-resource-contracts.ts";
+import type { BackupCheckError, BackupFreshnessItem, UnreadGroup } from "../lib/gateway-contracts/activity-resource-contracts.ts";
 
 const runApprovalStatuses = ["completed", "failed", "canceled", "running", "blocked", "stale", "error", "outcome_unknown"] as const;
 const declineApprovalStatuses = ["declined"] as const;
@@ -19,7 +19,7 @@ export function useGatewayActivityResources({ pollIsCurrent }: Props) {
     data: [],
     error: null,
   });
-  const [messages, setMessages] = useState<ListResource<RuntimeMessage>>({ state: "loading", data: [], error: null });
+  const [messages, setMessages] = useState<ListResource<UnreadGroup>>({ state: "loading", data: [], error: null });
   const [backupFreshness, setBackupFreshness] = useState<ListResource<BackupFreshnessItem> & { checkErrors: BackupCheckError[] }>({
     state: "loading",
     data: [],
@@ -49,9 +49,9 @@ export function useGatewayActivityResources({ pollIsCurrent }: Props) {
     async (generation?: number) => {
       const request = requests.begin("messages");
       try {
-        const data = await apiGet("/api/messages", pollReadOptions(request.signal, generation));
+        const data = await apiGet("/api/messages?summary=unread", pollReadOptions(request.signal, generation));
         if (!request.isCurrent() || !pollIsCurrent(generation)) return;
-        setMessages({ state: "ready", data: runtimeMessagesResponse(data), error: null });
+        setMessages({ state: "ready", data: unreadGroupsResponse(data), error: null });
       } catch (error) {
         if (!request.isCurrent() || !pollIsCurrent(generation)) return;
         setMessages((current) => failedResource(current, error));

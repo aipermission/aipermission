@@ -1,7 +1,7 @@
 import type { ComponentProps, ComponentType, ReactNode } from "react";
 import type { GatewayTarget } from "../../lib/gateway-contracts/core-resource-contracts";
 import type { ConnectorApproval, ConsoleSession } from "../../lib/gateway-contracts/security-contracts";
-import type { RuntimeMessage } from "../../lib/gateway-contracts/activity-resource-contracts";
+import type { UnreadGroup } from "../../lib/gateway-contracts/activity-resource-contracts";
 import type { ConsoleRuntimeTarget } from "../use-gateway-resources";
 import type { ConnectorActivityDialog } from "./connector-activity-dialog";
 import type { ConsoleRecoveryPanel } from "./console-recovery-panel";
@@ -49,7 +49,7 @@ export type ConsoleToolbarSlotProps = {
   selectedRuntimeTarget: ConsoleRuntimeTarget | null;
   selectedSession: LiveSession;
   selectedSessionLive: boolean;
-  selectedUnreadMessages: RuntimeMessage[];
+  selectedUnreadMessages: UnreadGroup[];
   liveConsoleTargets: ConsoleRuntimeTarget[];
   onOpenMessages: ConsoleWorkspaceActions["openMessages"];
   onRefreshSessions: ConsoleWorkspaceActions["refreshSessions"];
@@ -92,7 +92,7 @@ export type ConsoleWorkspacePanelProps = {
     selectedTargetProfiles: GatewayTarget[];
     selectedPendingApprovals: ConnectorApproval[];
     runningApprovalCount: number;
-    selectedUnreadMessages: RuntimeMessage[];
+    selectedUnreadMessages: UnreadGroup[];
   };
   theme: "light" | "dark";
   warnings: {

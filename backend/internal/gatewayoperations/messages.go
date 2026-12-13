@@ -43,6 +43,15 @@ func (handlers *MessageHTTPHandlers) List(w http.ResponseWriter, request *http.R
 	if !ok {
 		return
 	}
+	if request.URL.Query().Get("summary") == "unread" {
+		groups, err := store.store.Unread(request.Context())
+		if err != nil {
+			httptransport.WriteInternalError(w)
+			return
+		}
+		httptransport.WriteJSON(w, http.StatusOK, groups)
+		return
+	}
 	filter := messagequeue.Filter{Direction: strings.TrimSpace(request.URL.Query().Get("direction"))}
 	if raw := strings.TrimSpace(request.URL.Query().Get("runtime_id")); raw != "" {
 		runtimeID, valid := httptransport.ParseQueryInt64(w, raw, "runtime_id")
@@ -50,6 +59,13 @@ func (handlers *MessageHTTPHandlers) List(w http.ResponseWriter, request *http.R
 			return
 		}
 		filter.RuntimeID = runtimeID
+	}
+	if raw := strings.TrimSpace(request.URL.Query().Get("token_id")); raw != "" {
+		tokenID, valid := httptransport.ParseQueryInt64(w, raw, "token_id")
+		if !valid {
+			return
+		}
+		filter.TokenID = tokenID
 	}
 	items, err := store.store.List(request.Context(), filter)
 	if err != nil {

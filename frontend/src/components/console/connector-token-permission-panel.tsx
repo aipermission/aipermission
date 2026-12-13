@@ -1,3 +1,4 @@
+import { unreadMessageTotal } from "../../lib/gateway-contracts/activity-resource-contracts";
 import { KeyRound, PanelRightClose, PanelRightOpen, RefreshCcw, TicketCheck } from "lucide-react";
 import {
   connectorTargetProfileLifetime,
@@ -39,7 +40,7 @@ export type ConnectorTokenPermissionPanelProps = Omit<ConnectorTokenPermissionOp
   unreadMessages?: Pick<RuntimeMessage, "runtime_id" | "token_id">[];
   compact?: boolean;
   onToggleCompact?: () => void;
-  onOpenMessages?: (_id: number) => void;
+  onOpenMessages?: (_id: number, _runtimeID: number) => void;
 };
 type Panel = ReturnType<typeof useConnectorTokenPermissionState>;
 type ActionProps = {
@@ -218,13 +219,15 @@ export function ConnectorTokenPermissionPanel({
           {activeTokens.map((token) => {
             const selectedCount = selectedCountByToken[token.id] || 0;
             const profile = selectedConnectorProfile(token.id, selectedTarget, targetProfiles, profileByToken);
-            const unreadCount = targetSupportsMessages(selectedTarget)
-              ? unreadMessages.filter(
-                  (message) =>
-                    Number(message.runtime_id) === Number(profile?.runtime_id || selectedTarget?.runtime_id) &&
-                    Number(message.token_id) === Number(token.id),
-                ).length
-              : 0;
+            const messageRuntime = Number(profile?.runtime_id || selectedTarget?.runtime_id);
+            const unreadCount =
+              messageRuntime && targetSupportsMessages(selectedTarget)
+                ? unreadMessageTotal(
+                    unreadMessages.filter(
+                      (message) => Number(message.runtime_id) === messageRuntime && Number(message.token_id) === Number(token.id),
+                    ),
+                  )
+                : 0;
             return (
               <section
                 className={`grid gap-3 rounded-lg border p-3 transition ${selectedCount > 0 ? "border-emerald-200 bg-emerald-50" : "border-stone-200 bg-white"}`}
@@ -237,7 +240,7 @@ export function ConnectorTokenPermissionPanel({
                       className={`flex max-w-full min-w-0 items-center gap-2 text-left text-sm font-semibold ${
                         unreadCount > 0 ? "cursor-pointer hover:text-emerald-700" : "cursor-default"
                       }`}
-                      onClick={() => unreadCount > 0 && onOpenMessages?.(token.id)}
+                      onClick={() => unreadCount > 0 && onOpenMessages?.(token.id, messageRuntime)}
                     >
                       <KeyRound className="h-4 w-4 shrink-0 text-stone-500" />
                       <span className="truncate">{token.name}</span>

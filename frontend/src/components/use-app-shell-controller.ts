@@ -1,3 +1,4 @@
+import { unreadMessageTotal } from "../lib/gateway-contracts/activity-resource-contracts";
 import { useCallback, useEffect, useEffectEvent, useRef } from "react";
 import { createPollGenerationGuard } from "./app-shell-runtime";
 import { useLocalActionReconciliation } from "./use-local-action-reconciliation";
@@ -107,7 +108,7 @@ export function useAppShellController({
     (approval) => approval.status === "approval_pending",
   ).length;
   const pendingVaultActionApprovalCount = vaultApprovals.approvals.data.filter((approval) => approval.status === "approval_pending").length;
-  const unreadMessageCount = resources.messages.data.filter(isUnreadMessage).length;
+  const unreadMessageCount = unreadMessageTotal(resources.messages.data.filter(isUnreadMessage));
   const consoleAttentionCount = pendingConnectorActionApprovalCount + pendingVaultActionApprovalCount + unreadMessageCount;
   const gatewayContext = {
     ...gatewayResources,

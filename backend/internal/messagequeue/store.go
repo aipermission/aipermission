@@ -128,7 +128,7 @@ func (s *Store) List(ctx context.Context, filter Filter) ([]Record, error) {
 	}
 	rows, err := s.database.QueryContext(ctx, selectSQL()+`
 		WHERE `+strings.Join(where, " AND ")+`
-		ORDER BY mq.created_at DESC, mq.id DESC
+		ORDER BY (mq.direction = 'ai_to_user' AND mq.consumed_at IS NULL) DESC, mq.created_at DESC, mq.id DESC
 		LIMIT ?`, append(args, MaxReadMessages)...)
 	if err != nil {
 		return nil, err

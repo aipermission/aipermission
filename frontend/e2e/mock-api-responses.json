@@ -491,7 +491,7 @@
       },
       "json": []
     },
-    "/api/messages": {
+    "/api/messages?summary=unread": {
       "json": []
     },
     "/api/settings/redaction-rules": {
