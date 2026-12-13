@@ -19,6 +19,7 @@ type MaintenanceConsoleDescriptor struct {
 }
 
 type MaintenanceConsoleSnapshot struct {
+	Generation string
 	Status     string
 	Shell      string
 	Transcript string
@@ -29,8 +30,9 @@ type MaintenanceConsoleRuntime interface {
 	Snapshot() (MaintenanceConsoleSnapshot, bool)
 	Open() (MaintenanceConsoleSnapshot, error)
 	Active() bool
-	Attach(*websocket.Conn)
+	Attach(*websocket.Conn, string)
 	Close() bool
+	CloseGeneration(string) bool
 }
 
 type RuntimeOpenRequest struct {

@@ -2,6 +2,7 @@ package gatewayoperations
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"time"
 
@@ -76,7 +77,7 @@ func (h *MaintenanceHTTPHandlers) Open(w http.ResponseWriter, r *http.Request) {
 		"scope": "local-ui-only", "mode": "realtime-pty", "shell": snapshot.Shell,
 	})
 	httptransport.WriteJSON(w, http.StatusOK, map[string]any{
-		"opened": true, "mode": "realtime-pty", "shell": snapshot.Shell,
+		"opened": true, "generation": snapshot.Generation, "mode": "realtime-pty", "shell": snapshot.Shell,
 		"status": snapshot.Status, "opened_at": time.Now().UTC().Format(time.RFC3339),
 	})
 }
@@ -86,15 +87,32 @@ func (h *MaintenanceHTTPHandlers) Close(w http.ResponseWriter, r *http.Request) 
 	if !ok {
 		return
 	}
+	var generation string
+	if r.ContentLength != 0 {
+		var request *struct {
+			Generation json.RawMessage `json:"generation"`
+		}
+		if !httptransport.DecodeJSON(w, r, &request, httptransport.DefaultJSONBodyBytes) {
+			return
+		}
+		if request == nil || (request.Generation != nil && (json.Unmarshal(request.Generation, &generation) != nil || generation == "")) {
+			httptransport.WriteError(w, http.StatusBadRequest, "invalid maintenance console generation")
+			return
+		}
+	}
 	closed := false
 	if scope.Runtime != nil {
-		closed = scope.Runtime.Close()
+		if generation != "" {
+			closed = scope.Runtime.CloseGeneration(generation)
+		} else {
+			closed = scope.Runtime.Close()
+		}
 	}
 	scope.Observe(r.Context(), "maintenance_console.closed", map[string]any{
 		"scope": "local-ui-only", "mode": "realtime-pty", "closed": closed,
 	})
 	httptransport.WriteJSON(w, http.StatusOK, map[string]any{
-		"closed": true, "closed_at": time.Now().UTC().Format(time.RFC3339),
+		"closed": closed, "closed_at": time.Now().UTC().Format(time.RFC3339),
 	})
 }
 
@@ -115,7 +133,7 @@ func (h *MaintenanceHTTPHandlers) Attach(w http.ResponseWriter, r *http.Request)
 	if err != nil {
 		return
 	}
-	scope.Runtime.Attach(ws)
+	scope.Runtime.Attach(ws, r.URL.Query().Get("generation"))
 }
 
 func (h *MaintenanceHTTPHandlers) resolve(w http.ResponseWriter, requirement maintenanceHTTPRequirement) (MaintenanceHTTPScope, bool) {

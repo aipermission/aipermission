@@ -27,8 +27,11 @@ func (r *fakeMaintenanceRuntime) Open() (MaintenanceConsoleSnapshot, error) {
 	r.active = true
 	return r.snapshot, nil
 }
-func (r *fakeMaintenanceRuntime) Active() bool           { return r.active }
-func (r *fakeMaintenanceRuntime) Attach(*websocket.Conn) {}
+func (r *fakeMaintenanceRuntime) Active() bool                   { return r.active }
+func (r *fakeMaintenanceRuntime) Attach(*websocket.Conn, string) {}
+func (r *fakeMaintenanceRuntime) CloseGeneration(generation string) bool {
+	return r.snapshot.Generation == generation && r.Close()
+}
 func (r *fakeMaintenanceRuntime) Close() bool {
 	closed := r.active
 	r.active = false
@@ -39,7 +42,7 @@ func (r *fakeMaintenanceRuntime) Close() bool {
 func TestMaintenanceHTTPHandlersOwnLifecycleResponses(t *testing.T) {
 	runtime := &fakeMaintenanceRuntime{
 		descriptor: MaintenanceConsoleDescriptor{Supported: true, Shell: "/bin/sh", MaxInputBytes: 1024, MaxTranscriptBytes: 2048},
-		snapshot:   MaintenanceConsoleSnapshot{Status: "connected", Shell: "/bin/sh"},
+		snapshot:   MaintenanceConsoleSnapshot{Generation: "current", Status: "connected", Shell: "/bin/sh"},
 	}
 	observed := make([]string, 0, 2)
 	handlers := NewMaintenanceHTTPHandlers(func(http.ResponseWriter) (MaintenanceHTTPScope, bool) {
@@ -56,7 +59,7 @@ func TestMaintenanceHTTPHandlersOwnLifecycleResponses(t *testing.T) {
 	}
 	opened := httptest.NewRecorder()
 	handlers.Open(opened, httptest.NewRequest(http.MethodPost, "/open", nil))
-	if opened.Code != http.StatusOK || !runtime.active || len(observed) != 1 || observed[0] != "maintenance_console.opened" {
+	if opened.Code != http.StatusOK || !strings.Contains(opened.Body.String(), `"generation":"current"`) || !runtime.active || len(observed) != 1 || observed[0] != "maintenance_console.opened" {
 		t.Fatalf("open response = %d %s active=%v observed=%v", opened.Code, opened.Body.String(), runtime.active, observed)
 	}
 	closed := httptest.NewRecorder()
@@ -79,5 +82,30 @@ func TestMaintenanceHTTPHandlersUseRequirementSpecificPorts(t *testing.T) {
 	handlers.Open(opened, httptest.NewRequest(http.MethodPost, "/open", nil))
 	if opened.Code != http.StatusInternalServerError {
 		t.Fatalf("open without observation port = %d %s", opened.Code, opened.Body.String())
+	}
+}
+
+func TestMaintenanceCloseDoesNotReleaseNewerOpen(t *testing.T) {
+	runtime := &fakeMaintenanceRuntime{active: true, snapshot: MaintenanceConsoleSnapshot{Generation: "new"}}
+	h := NewMaintenanceHTTPHandlers(func(http.ResponseWriter) (MaintenanceHTTPScope, bool) {
+		return MaintenanceHTTPScope{Runtime: runtime, Observe: func(context.Context, string, map[string]any) {}}, true
+	})
+	for _, body := range []string{`{"generation":null}`, `{"generation":""}`, `null`} {
+		req := httptest.NewRequest(http.MethodPost, "/close", strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		res := httptest.NewRecorder()
+		h.Close(res, req)
+		if res.Code != 400 || !runtime.active {
+			t.Fatalf("bad close %s: %d", body, res.Code)
+		}
+	}
+	for _, generation := range []string{"old", "new"} {
+		req := httptest.NewRequest(http.MethodPost, "/close", strings.NewReader(`{"generation":"`+generation+`"}`))
+		req.Header.Set("Content-Type", "application/json")
+		res := httptest.NewRecorder()
+		h.Close(res, req)
+		if res.Code != 200 || runtime.active != (generation == "old") {
+			t.Fatalf("%s: %d %s", generation, res.Code, res.Body)
+		}
 	}
 }

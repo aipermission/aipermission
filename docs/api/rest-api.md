@@ -1347,6 +1347,13 @@ POST   /api/settings/maintenance-console/close
 GET    /api/settings/diagnostics
 ```
 
+Maintenance console open returns an opaque `generation`, renewed even when
+opening the same shell. Reconnect via WebSocket attach with `?generation=...`
+instead of opening it again. Pass it as `{"generation":"..."}` to close.
+A provided null or empty generation is not a legacy close and is rejected.
+A superseded generation returns `closed: false` and leaves the active shell
+alone. An empty legacy close request targets the current console unconditionally.
+
 Token create returns the token value once. `expires_at` is optional and must be
 an RFC3339 timestamp in the future when present:
 

@@ -434,3 +434,26 @@ func waitForMaintenanceClientWriter(t *testing.T, session *Session) *sync.Mutex 
 	t.Fatal("timed out waiting for maintenance websocket client")
 	return nil
 }
+
+func TestReopeningLiveMaintenanceSessionTransfersCleanupOwnership(t *testing.T) {
+	runtime := NewRuntime()
+	session := &Session{status: "connected", closed: make(chan struct{})}
+	runtime.session = session
+	first, err := runtime.Open()
+	if err != nil {
+		t.Fatal(err)
+	}
+	next, err := runtime.Open()
+	if err != nil || first.Generation == "" || first.Generation == next.Generation {
+		t.Fatalf("open generations: %+v %+v %v", first, next, err)
+	}
+	if runtime.activeSession(first.Generation) != nil || runtime.activeSession(next.Generation) == nil {
+		t.Fatal("a reconnect must match the active generation")
+	}
+	if runtime.CloseGeneration(first.Generation) || runtime.CloseGeneration("") || !runtime.Active() {
+		t.Fatal("stale panel closed newer terminal")
+	}
+	if !runtime.CloseGeneration(next.Generation) || runtime.Active() {
+		t.Fatal("current panel could not close its terminal")
+	}
+}

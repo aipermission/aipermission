@@ -1,6 +1,7 @@
 package maintenanceconsole
 
 import (
+	"crypto/rand"
 	"errors"
 	"fmt"
 	"io"
@@ -45,8 +46,9 @@ type maintenanceConsoleServerMessage struct {
 }
 
 type Runtime struct {
-	mu      sync.Mutex
-	session *Session
+	mu         sync.Mutex
+	session    *Session
+	generation string
 }
 
 type Session struct {
@@ -93,13 +95,13 @@ func (m *Runtime) Snapshot() (gatewayoperations.MaintenanceConsoleSnapshot, bool
 	return session.Snapshot(), true
 }
 
-func (m *Runtime) activeSession() *Session {
+func (m *Runtime) activeSession(generation string) *Session {
 	if m == nil {
 		return nil
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if m.session == nil || !m.session.isLive() {
+	if (generation != "" && generation != m.generation) || m.session == nil || !m.session.isLive() {
 		return nil
 	}
 	return m.session
@@ -110,31 +112,31 @@ func (m *Runtime) Open() (gatewayoperations.MaintenanceConsoleSnapshot, error) {
 		return gatewayoperations.MaintenanceConsoleSnapshot{}, fmt.Errorf("maintenance console runtime is not initialized")
 	}
 	m.mu.Lock()
-	if m.session != nil && m.session.isLive() {
-		session := m.session
-		m.mu.Unlock()
-		return session.Snapshot(), nil
+	defer m.mu.Unlock()
+	if m.session == nil || !m.session.isLive() {
+		if m.session != nil {
+			m.session.Close()
+			m.session = nil
+		}
+		session, err := startMaintenanceConsoleSession()
+		if err != nil {
+			return gatewayoperations.MaintenanceConsoleSnapshot{}, err
+		}
+		m.session = session
 	}
-	if m.session != nil {
-		m.session.Close()
-		m.session = nil
-	}
-	session, err := startMaintenanceConsoleSession()
-	if err != nil {
-		m.mu.Unlock()
-		return gatewayoperations.MaintenanceConsoleSnapshot{}, err
-	}
-	m.session = session
-	m.mu.Unlock()
-	return session.Snapshot(), nil
+	// Reopening the same PTY transfers cleanup ownership to the latest panel.
+	m.generation = rand.Text()
+	snapshot := m.session.Snapshot()
+	snapshot.Generation = m.generation
+	return snapshot, nil
 }
 
 func (m *Runtime) Active() bool {
-	return m.activeSession() != nil
+	return m.activeSession("") != nil
 }
 
-func (m *Runtime) Attach(ws *websocket.Conn) {
-	session := m.activeSession()
+func (m *Runtime) Attach(ws *websocket.Conn, generation string) {
+	session := m.activeSession(generation)
 	if session == nil {
 		_ = ws.Close()
 		return
@@ -143,7 +145,15 @@ func (m *Runtime) Attach(ws *websocket.Conn) {
 }
 
 func (m *Runtime) Close() bool {
-	session := m.detach()
+	return m.closeMatching("")
+}
+
+func (m *Runtime) CloseGeneration(generation string) bool {
+	return generation != "" && m.closeMatching(generation)
+}
+
+func (m *Runtime) closeMatching(generation string) bool {
+	session := m.detach(generation)
 	if session == nil {
 		return false
 	}
@@ -151,14 +161,18 @@ func (m *Runtime) Close() bool {
 	return true
 }
 
-func (m *Runtime) detach() *Session {
+func (m *Runtime) detach(generation string) *Session {
 	if m == nil {
 		return nil
 	}
 	m.mu.Lock()
+	defer m.mu.Unlock()
+	if generation != "" && generation != m.generation {
+		return nil
+	}
 	session := m.session
 	m.session = nil
-	m.mu.Unlock()
+	m.generation = ""
 	return session
 }
 
