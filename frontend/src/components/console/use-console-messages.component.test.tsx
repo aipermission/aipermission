@@ -9,10 +9,8 @@ import { eligibilityTokens, tokenEligibilityNow } from "../../test/console-permi
 vi.mock("../../lib/api", () => ({ apiGet: vi.fn(), apiPost: vi.fn() }));
 
 function deferred() {
-  let resolve: (_value: unknown) => void = () => {
-    throw new Error("Deferred request is not initialized");
-  };
-  let reject!: (_reason: unknown) => void;
+  let resolve!: (_value: unknown) => void;
+  let reject!: (_error: unknown) => void;
   const promise = new Promise<unknown>((done, fail) => {
     resolve = done;
     reject = fail;
@@ -150,6 +148,10 @@ describe("useConsoleMessages", () => {
     act(() => {
       submission = result.current.submit({ preventDefault: vi.fn() });
     });
+    await act(async () => result.current.load());
+    expect(result.current.state.state).toBe("sending");
+    await act(async () => result.current.submit({ preventDefault: vi.fn() }));
+    expect(apiPost).toHaveBeenCalledOnce();
     act(() => {
       result.current.setText("new draft");
       result.current.setText("same draft");
