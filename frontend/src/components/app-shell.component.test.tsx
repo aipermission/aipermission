@@ -188,6 +188,24 @@ it("serializes route polling and stops scheduling after unmount", async () => {
   expect(state.resources?.loadStatus).toHaveBeenCalledTimes(2);
 });
 
+it("ignores a polling callback already queued when its shell is unmounted", async () => {
+  vi.useRealTimers();
+  const timers = vi.spyOn(window, "setTimeout");
+  try {
+    const view = render(<Shell theme="dark" setTheme={vi.fn()} />);
+    await act(async () => {});
+    const callback = timers.mock.calls.find(([, delay]) => delay === 5000)?.[0];
+    if (typeof callback !== "function") throw new Error("Shell poll was not scheduled");
+    expect(state.resources?.loadStatus).toHaveBeenCalledOnce();
+    view.unmount();
+    await act(async () => callback());
+    expect(state.resources?.loadStatus).toHaveBeenCalledOnce();
+    expect(timers).toHaveBeenCalledOnce();
+  } finally {
+    timers.mockRestore();
+  }
+});
+
 it("offers a way back to a dismissed pending Vault approval", () => {
   if (!state.vault) throw new Error("Vault fixture not initialized");
   state.vault.approvals = { state: "ready", data: [{ id: 42, status: "approval_pending" }] };
@@ -260,7 +278,7 @@ it("uses full initial polling, reduced console polling, and full polling on othe
   expect(resources.loadStatus).toHaveBeenCalledTimes(2);
   expect(resources.loadTokens).toHaveBeenCalledOnce();
   expect(resources.loadCredentials).toHaveBeenCalledOnce();
-  expect(resources.loadMCPRuntime).toHaveBeenCalledOnce();
+  expect(resources.loadMCPRuntime).toHaveBeenCalledTimes(2);
   for (const loader of [
     state.database!.loadStatus,
     resources.loadTargets,
@@ -374,7 +392,7 @@ it("starts the five-second delay only after a slow poll settles", async () => {
 it.each([
   ["ready", { unlocked: true, database_name: "Named" }, true, "Started - Named"],
   ["ready", { state: "unlocked", database_id: "db-2" }, false, "Stopped - db-2"],
-  ["ready", { state: "unlocked" }, undefined, "Stopped - Database"],
+  ["ready", { state: "unlocked" }, undefined, "Unknown - Database"],
   ["ready", { state: "locked" }, true, "AIPermission"],
   ["loading", { unlocked: true }, true, "AIPermission"],
   ["ready", undefined, true, "AIPermission"],

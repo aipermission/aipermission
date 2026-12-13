@@ -39,9 +39,10 @@ export function useGatewayCoreResources({ connectorKinds, pollIsCurrent, resolve
     errors: [],
   });
   const [tokens, setTokens] = useState(loadingList<GatewayToken>);
-  const [mcpRuntime, setMCPRuntime] = useState<Resource<MCPRuntime>>({
+  const mcpWritePending = useRef(false);
+  const [mcpRuntime, setMCPRuntime] = useState<Resource<MCPRuntime | null>>({
     state: "loading",
-    data: { enabled: false, start_enabled: false },
+    data: null,
     error: null,
   });
   const credentialSlices = useRef(new Map<string, Credential[]>());
@@ -142,18 +143,18 @@ export function useGatewayCoreResources({ connectorKinds, pollIsCurrent, resolve
 
   const loadMCPRuntime = useCallback(
     async (generation?: number) => {
+      if (mcpWritePending.current) return null;
       const request = requests.begin("mcp-runtime");
-      const fallback = { enabled: false, start_enabled: false };
       try {
         const response: unknown = await apiGet("/api/settings/mcp-runtime", pollReadOptions(request.signal, generation));
-        if (!request.isCurrent() || !pollIsCurrent(generation)) return fallback;
+        if (!request.isCurrent() || !pollIsCurrent(generation)) return null;
         const data = mcpRuntimeResponse(response);
         setMCPRuntime({ state: "ready", data, error: null });
         return data;
       } catch (error) {
-        if (!request.isCurrent() || !pollIsCurrent(generation)) return fallback;
+        if (!request.isCurrent() || !pollIsCurrent(generation)) return null;
         setMCPRuntime((current) => failedResource(current, error));
-        return fallback;
+        return null;
       } finally {
         request.complete();
       }
@@ -163,16 +164,24 @@ export function useGatewayCoreResources({ connectorKinds, pollIsCurrent, resolve
 
   const setMCPRuntimeEnabled = useCallback(
     async (enabled: boolean) => {
+      if (mcpWritePending.current) throw new Error("MCP runtime update already in progress.");
+      mcpWritePending.current = true;
       const request = requests.begin("mcp-runtime");
+      let reconcile = false;
       try {
         const data = mcpRuntimeResponse(await apiPut("/api/settings/mcp-runtime", { enabled }));
         if (request.isCurrent()) setMCPRuntime({ state: "ready", data, error: null });
         return data;
+      } catch (error) {
+        reconcile = request.isCurrent();
+        throw error;
       } finally {
         request.complete();
+        mcpWritePending.current = false;
+        if (reconcile) void loadMCPRuntime();
       }
     },
-    [requests],
+    [requests, loadMCPRuntime],
   );
 
   return {

@@ -57,6 +57,32 @@ beforeEach(() => {
   vi.mocked(apiPut).mockReset();
 });
 
+it("keeps MCP unknown on initial failure, protects a pending write and reconciles a lost response", async () => {
+  const { result } = renderResources();
+  apiGet.mockRejectedValueOnce(new Error("offline"));
+  await act(async () => result.current.loadMCPRuntime(1));
+  expect(result.current.mcpRuntime).toMatchObject({ state: "error", data: null });
+  const pending = deferred();
+  apiPut.mockReturnValueOnce(pending.promise);
+  let write!: Promise<unknown>;
+  act(() => {
+    write = result.current.setMCPRuntimeEnabled(true);
+  });
+  await act(async () => result.current.loadMCPRuntime(2));
+  expect(apiGet).toHaveBeenCalledTimes(1);
+  await act(async () => {
+    pending.resolve({ enabled: true, start_enabled: true });
+    await write;
+  });
+  expect(result.current.mcpRuntime.data?.enabled).toBe(true);
+  apiPut.mockRejectedValueOnce(new Error("lost response"));
+  apiGet.mockResolvedValueOnce({ enabled: false, start_enabled: true });
+  await act(async () => {
+    await expect(result.current.setMCPRuntimeEnabled(false)).rejects.toThrow("lost response");
+  });
+  expect(result.current.mcpRuntime.data?.enabled).toBe(false);
+});
+
 describe("useGatewayResources", () => {
   it("ignores a superseded target response", async () => {
     const older = deferred();

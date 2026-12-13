@@ -1,6 +1,7 @@
 import { unreadMessageTotal } from "../lib/gateway-contracts/activity-resource-contracts";
 import { useCallback, useEffect, useEffectEvent, useRef } from "react";
 import { createPollGenerationGuard } from "./app-shell-runtime";
+import { mcpRuntimeLabel } from "../lib/mcp-runtime-label";
 import { useLocalActionReconciliation } from "./use-local-action-reconciliation";
 import { useTransferCenterState } from "./file-transfer/use-transfer-center-state";
 import { isUnreadMessage } from "./console/helpers";
@@ -44,6 +45,7 @@ export function useAppShellController({
   async function refreshAll(generation?: number, includeColdResources = true) {
     const requests: Promise<unknown>[] = [
       resources.loadStatus(generation),
+      loadMCPRuntime(generation),
       database.loadStatus(generation),
       resources.loadTargets(generation),
       consoleCoordinator.loadSessions(generation),
@@ -53,7 +55,7 @@ export function useAppShellController({
       transferCenter.loadBatches({ keepData: true }, generation),
     ];
     if (includeColdResources) {
-      requests.push(loadMCPRuntime(generation), resources.loadCredentials(generation), resources.loadTokens(generation));
+      requests.push(resources.loadCredentials(generation), resources.loadTokens(generation));
     }
     await Promise.allSettled(requests);
   }
@@ -92,7 +94,7 @@ export function useAppShellController({
       document.title = "AIPermission";
       return;
     }
-    const runtimeLabel = resources.mcpRuntime.data?.enabled ? "Started" : "Stopped";
+    const runtimeLabel = mcpRuntimeLabel(resources.mcpRuntime.state, resources.mcpRuntime.data?.enabled);
     const databaseName = database.status.data?.database_name || database.status.data?.database_id || "Database";
     document.title = `${runtimeLabel} - ${databaseName}`;
   }, [
@@ -102,6 +104,7 @@ export function useAppShellController({
     database.status.data?.database_name,
     database.status.data?.database_id,
     resources.mcpRuntime.data?.enabled,
+    resources.mcpRuntime.state,
   ]);
 
   const pendingConnectorActionApprovalCount = resources.connectorActionApprovals.data.filter(

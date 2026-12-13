@@ -2823,6 +2823,12 @@
       "functions": 100,
       "lines": 100
     },
+    "src/lib/mcp-runtime-label.ts": {
+      "statements": 100,
+      "branches": 100,
+      "functions": 100,
+      "lines": 100
+    },
     "src/lib/mcp-setup-command.ts": {
       "statements": 100,
       "branches": 100,
