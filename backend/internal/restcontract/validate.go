@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -103,6 +104,9 @@ func validateSchemaValue(path string, value any, schema map[string]any, schemas 
 		integer, err := number.Int64()
 		if err != nil {
 			return fmt.Errorf("%s must be an integer: %w", path, err)
+		}
+		if allowed, ok := schema["enum"].([]int); ok && !slices.ContainsFunc(allowed, func(candidate int) bool { return int64(candidate) == integer }) {
+			return fmt.Errorf("%s value %d is outside enum %v", path, integer, allowed)
 		}
 		return validateIntegerBounds(path, integer, schema)
 	case "boolean":
