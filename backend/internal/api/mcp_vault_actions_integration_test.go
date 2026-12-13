@@ -262,10 +262,7 @@ func TestMCPVaultGenerateRequiresLocalApprovalAndNeverReturnsSecret(t *testing.T
 	if call.Code != http.StatusOK || !strings.Contains(call.Body.String(), `"status":"approval_pending"`) {
 		t.Fatalf("call Vault action: %d %s", call.Code, call.Body.String())
 	}
-	var pending map[string]any
-	if err := json.Unmarshal(call.Body.Bytes(), &pending); err != nil {
-		t.Fatal(err)
-	}
+	pending := decodeRouteResponse[map[string]any](t, call.Body.Bytes())
 	requestID := int64(pending["request_id"].(float64))
 
 	if _, err := fixture.db.Exec(`
@@ -333,10 +330,7 @@ func TestMCPVaultGenerateRequiresLocalApprovalAndNeverReturnsSecret(t *testing.T
 	}
 	cancelCall := performJSON(fixture.server.Handler(), http.MethodPost, "/api/mcp/vault-actions/call", token.TokenValue, cancelBody)
 	assertAPITestResponseStatus(t, cancelCall, http.StatusOK, "call cancelable Vault action")
-	var cancelPending map[string]any
-	if err := json.Unmarshal(cancelCall.Body.Bytes(), &cancelPending); err != nil {
-		t.Fatal(err)
-	}
+	cancelPending := decodeRouteResponse[map[string]any](t, cancelCall.Body.Bytes())
 	cancelID := int64(cancelPending["request_id"].(float64))
 	cancel := performJSON(fixture.server.Handler(), http.MethodPost, "/api/mcp/vault-action-requests/"+strconv.FormatInt(cancelID, 10)+"/cancel", token.TokenValue, map[string]any{})
 	if cancel.Code != http.StatusOK || !strings.Contains(cancel.Body.String(), `"status":"canceled"`) ||
@@ -385,10 +379,7 @@ func TestMCPVaultGenerateAlwaysRunsWithoutReturningSecret(t *testing.T) {
 		strings.Contains(call.Body.String(), `"value"`) || strings.Contains(call.Body.String(), "encrypted_value") {
 		t.Fatalf("always Vault action: %d %s", call.Code, call.Body.String())
 	}
-	var completed map[string]any
-	if err := json.Unmarshal(call.Body.Bytes(), &completed); err != nil {
-		t.Fatal(err)
-	}
+	completed := decodeRouteResponse[map[string]any](t, call.Body.Bytes())
 	if completed["project_ref"] != callBody.ProjectRef {
 		t.Fatalf("Vault call reference = %v, want %s", completed["project_ref"], callBody.ProjectRef)
 	}
@@ -487,10 +478,7 @@ func testVaultPublicMetadata(t *testing.T, mode string) {
 		!strings.Contains(call.Body.String(), "[REDACTED]") || strings.Contains(call.Body.String(), canary) {
 		t.Fatalf("redacted Vault call: %d %s", call.Code, call.Body.String())
 	}
-	var response map[string]any
-	if err := json.Unmarshal(call.Body.Bytes(), &response); err != nil {
-		t.Fatal(err)
-	}
+	response := decodeRouteResponse[map[string]any](t, call.Body.Bytes())
 	requestID := int64(response["request_id"].(float64))
 	var publicInput, publicReason, publicContext, publicOutput, sealed string
 	if err := fixture.db.QueryRow(`
@@ -675,10 +663,7 @@ func TestMCPVaultSessionApplyPromptAlwaysAndHumanIsolation(t *testing.T) {
 	if always.Code != http.StatusOK || !strings.Contains(always.Body.String(), `"status":"completed"`) {
 		t.Fatalf("Always session apply: %d %s", always.Code, always.Body.String())
 	}
-	var alwaysResponse map[string]any
-	if err := json.Unmarshal(always.Body.Bytes(), &alwaysResponse); err != nil {
-		t.Fatal(err)
-	}
+	alwaysResponse := decodeRouteResponse[map[string]any](t, always.Body.Bytes())
 	if alwaysResponse["project_ref"] != callBody.ProjectRef {
 		t.Fatalf("session call reference = %v, want %s", alwaysResponse["project_ref"], callBody.ProjectRef)
 	}
@@ -690,6 +675,19 @@ func TestMCPVaultSessionApplyPromptAlwaysAndHumanIsolation(t *testing.T) {
 		t.Fatal(err)
 	}
 	observer := vaultsessions.NewObserver(fixture.db, testRuntimeLeases(t, fixture.server, runtime))
+	short := performJSON(fixture.server.Handler(), http.MethodPost, "/api/vault-items", "", projectvault.CreateHTTPRequest{
+		Name: "UNSUITABLE_SHORT_VALUE", Value: "short", OwnerProjectID: project.ID, SecretType: "api_key", Source: "imported",
+	})
+	assertAPITestResponseStatus(t, short, http.StatusCreated, "create short item")
+	bad := callBody
+	bad.IdempotencyKey = "reject-short-replacement"
+	bad.Input = map[string]any{"target_ref": target.TargetRef, "items": []any{map[string]any{
+		"item_id": decodeRouteResponse[projectvault.Item](t, short.Body.Bytes()).ID, "source_project_id": project.ID,
+	}}}
+	rejected := performJSON(fixture.server.Handler(), http.MethodPost, "/api/mcp/vault-actions/call", token.TokenValue, bad)
+	if !strings.Contains(rejected.Body.String(), "minimum") || openCount.Load() != 1 {
+		t.Fatalf("invalid replacement: %d %s", rejected.Code, rejected.Body.String())
+	}
 	if !observer.Authorized(ctx, principal, vaultsessions.ObserveRequest{
 		SessionID: alwaysSessionID, SessionGeneration: alwaysGeneration,
 		ExpectedRuntimeID: target.ID, RequireEnvironment: true,
@@ -704,10 +702,7 @@ func TestMCPVaultSessionApplyPromptAlwaysAndHumanIsolation(t *testing.T) {
 	if prompt.Code != http.StatusOK || !strings.Contains(prompt.Body.String(), `"status":"approval_pending"`) {
 		t.Fatalf("Prompt session apply: %d %s", prompt.Code, prompt.Body.String())
 	}
-	var pending map[string]any
-	if err := json.Unmarshal(prompt.Body.Bytes(), &pending); err != nil {
-		t.Fatal(err)
-	}
+	pending := decodeRouteResponse[map[string]any](t, prompt.Body.Bytes())
 	requestID := int64(pending["request_id"].(float64))
 	approval := performJSON(fixture.server.Handler(), http.MethodGet, "/api/vault-action-approvals/"+strconv.FormatInt(requestID, 10), "", nil)
 	if approval.Code != http.StatusOK || strings.Contains(approval.Body.String(), itemName) {

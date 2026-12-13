@@ -3,11 +3,14 @@ package projectvault
 import (
 	"context"
 	"errors"
+	"fmt"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/aipermission/aipermission/backend/internal/connectortargets"
 	projectstore "github.com/aipermission/aipermission/backend/internal/projects"
+	"github.com/aipermission/aipermission/backend/internal/sessionenv"
 )
 
 func TestResolveSessionValidatesAssignmentAndDrift(t *testing.T) {
@@ -154,6 +157,31 @@ func TestResolveSessionRejectsStoredValuesThatAreTooShortForSafeRedaction(t *tes
 		ItemID: item.ID, SourceProjectID: project.ID,
 	}}); err == nil {
 		t.Fatal("short Vault value should not be injectable")
+	}
+}
+
+func TestSessionEnvelopeChecksAggregateSizeAcrossValidItems(t *testing.T) {
+	db, store := openTestStore(t)
+	project, err := projectstore.NewStore(db).Create(t.Context(), "Size limit")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var selections []SessionSelection
+	for i := 0; i <= sessionenv.MaxTotalBytes/sessionenv.MaxValueBytes; i++ {
+		item, err := store.Create(t.Context(), CreateInput{Name: fmt.Sprintf("SIZE_ITEM_%d", i),
+			Value: strings.Repeat("a", sessionenv.MaxValueBytes), OwnerProjectID: project.ID, SecretType: "generic_secret", Source: "imported"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		selections = append(selections, SessionSelection{ItemID: item.ID, SourceProjectID: project.ID})
+	}
+	valid, err := store.ResolveSession(t.Context(), selections[:len(selections)-1])
+	if err != nil {
+		t.Fatal(err)
+	}
+	valid.Destroy()
+	if _, err := store.ResolveSession(t.Context(), selections); err == nil || !strings.Contains(err.Error(), "secret environment exceeds") {
+		t.Fatalf("aggregate error: %v", err)
 	}
 }
 

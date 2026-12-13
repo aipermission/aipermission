@@ -247,6 +247,16 @@ func (r *Runtime) executeSessionApply(
 	if rows < 1 {
 		rows = 32
 	}
+	selections := input.SessionSelections()
+	if approval.ExpectedSessionID > 0 {
+		// Validate the envelope before closing the current console. Never
+		// reuse these values: delivery must resolve again after peer checks.
+		preview, err := r.resolveApprovedEnvironment(ctx, snapshot, selections)
+		if err != nil {
+			return nil, err
+		}
+		preview.Destroy()
+	}
 	startupAdmissionRelease, err := admission.claim()
 	if err != nil {
 		return nil, err
@@ -254,7 +264,7 @@ func (r *Runtime) executeSessionApply(
 	createRequest := console.CreateRequest{
 		RuntimeID: approval.RuntimeID, Name: fmt.Sprintf("Vault session for %s", request.ProjectName),
 		CloseExisting: false, Cols: cols, Rows: rows, WaitForStart: true, Principal: principal,
-		PrepareEnvironment:      consoleEnvironmentPreparer(r.environmentPreparer(snapshot, input.SessionSelections(), authorize, finalize, startupAdmissionRelease)),
+		PrepareEnvironment:      consoleEnvironmentPreparer(r.environmentPreparer(snapshot, selections, authorize, finalize, startupAdmissionRelease)),
 		StartupAdmissionRelease: startupAdmissionRelease,
 		EnvironmentContentHash:  approval.EnvironmentContentHash,
 		ApprovalContextHash:     request.ApprovalContextHash,
