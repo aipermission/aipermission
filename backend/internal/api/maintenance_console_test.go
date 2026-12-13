@@ -1,6 +1,7 @@
 package api
 
 import (
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -50,21 +51,15 @@ func TestMaintenanceConsoleRoutesOpenRealtimeLocalPTY(t *testing.T) {
 
 func TestMaintenanceConsoleRequiresUnlockedDatabase(t *testing.T) {
 	locked := NewLockedServer(fixtureConfigForLockedTest(t))
-	if response := performJSON(locked.Handler(), http.MethodGet, "/api/settings/maintenance-console/status", "", nil); response.Code != http.StatusLocked {
-		t.Fatalf("locked maintenance status should fail, got %d %s", response.Code, response.Body.String())
-	}
-	if response := performJSON(locked.Handler(), http.MethodPost, "/api/settings/maintenance-console/open", "", map[string]any{}); response.Code != http.StatusLocked {
-		t.Fatalf("locked maintenance open should fail, got %d %s", response.Code, response.Body.String())
-	}
+	assertAPITestResponseStatus(t, performJSON(locked.Handler(), http.MethodGet, "/api/settings/maintenance-console/status", "", nil), http.StatusLocked, "locked maintenance status should fail")
+	assertAPITestResponseStatus(t, performJSON(locked.Handler(), http.MethodPost, "/api/settings/maintenance-console/open", "", map[string]any{}), http.StatusLocked, "locked maintenance open should fail")
 }
 
 func TestMaintenanceConsoleLockClosesAttachedSession(t *testing.T) {
 	requireMaintenanceConsoleSupported(t)
 	fixture := newAPITestFixture(t)
 	handler := fixture.server.Handler()
-	if response := performJSON(handler, http.MethodPost, "/api/settings/maintenance-console/open", "", map[string]any{}); response.Code != http.StatusOK {
-		t.Fatalf("open maintenance console: %d %s", response.Code, response.Body.String())
-	}
+	assertAPITestResponseStatus(t, performJSON(handler, http.MethodPost, "/api/settings/maintenance-console/open", "", map[string]any{}), http.StatusOK, "open maintenance console")
 	if !fixture.server.maintenanceConsole.Active() {
 		t.Fatal("maintenance session is not active")
 	}
@@ -83,13 +78,20 @@ func TestMaintenanceConsoleLockClosesAttachedSession(t *testing.T) {
 		t.Fatalf("attach maintenance websocket: %v", err)
 	}
 	defer ws.Close()
-	if response := performJSON(handler, http.MethodPost, "/api/lock", "", map[string]string{"scope": "all"}); response.Code != http.StatusOK {
-		t.Fatalf("lock all databases: %d %s", response.Code, response.Body.String())
+	assertAPITestResponseStatus(t, performJSON(handler, http.MethodPost, "/api/lock", "", map[string]string{"scope": "all"}), http.StatusOK, "lock all databases")
+	if fixture.server.maintenanceConsole.Active() {
+		t.Fatal("lock retained the session")
 	}
-	_ = ws.SetReadDeadline(time.Now().Add(2 * time.Second))
+	if err := ws.SetReadDeadline(time.Now().Add(2 * time.Second)); err != nil {
+		t.Fatal(err)
+	}
 	for {
 		if _, _, err := ws.ReadMessage(); err != nil {
-			break
+			var closed *websocket.CloseError
+			if !errors.As(err, &closed) {
+				t.Fatalf("expected peer close before deadline: %v", err)
+			}
+			return
 		}
 	}
 }
