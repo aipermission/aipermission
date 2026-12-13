@@ -2067,9 +2067,9 @@ modified by clients. `offset` is rejected on this endpoint.
 
 `q` searches command text, structured connector input/output JSON, reason,
 status, captured output, error, target/profile name, action name, and token
-name. Command text and output fields use SQLCipher-backed FTS4 indexes where
-available; connector JSON, target/profile names, action names, and token names
-remain regular filtered fields:
+name. History uses SQL `LIKE` patterns, not full-text indexing. Connector
+action reasons are searchable while the source request is retained, even
+when a separate summary is displayed. Use the `status` filter for an exact match:
 
 ```txt
 GET /api/history?limit=50&q=docker&connector_kind=ssh&status=completed&label_id=4

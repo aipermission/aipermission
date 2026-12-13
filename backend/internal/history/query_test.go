@@ -10,6 +10,30 @@ import (
 	"testing"
 )
 
+func TestHistorySearchCountsAndListsStatusAndIndependentActionReason(t *testing.T) {
+	db := openTestDB(t)
+	target, profile := insertTargetProfile(t, db, "postgres", "orders-db", "username_password", "readonly")
+	id := insertConnectorActionRequest(t, db, insertToken(t, db), target, profile)
+	if _, err := db.Exec("UPDATE connector_action_requests SET reason='Inventory reconciliation' WHERE id=?", id); err != nil {
+		t.Fatal(err)
+	}
+	if err := NewStore(db).SyncConnectorActionRequest(t.Context(), id); err != nil {
+		t.Fatal(err)
+	}
+	store := NewQueryStore(db)
+	for _, q := range []string{"completed", "reconciliation"} {
+		filter := QueryFilter{Query: q, ConnectorKind: "postgres", Limit: 10}
+		count, err := store.Count(t.Context(), filter)
+		if err != nil || count != 1 {
+			t.Fatalf("%q count %d %v", q, count, err)
+		}
+		rows, _, err := store.List(t.Context(), filter)
+		if err != nil || len(rows) != 1 || rows[0].SourceRefID != id {
+			t.Fatalf("%q rows %v %v", q, rows, err)
+		}
+	}
+}
+
 func TestQueryStoreListPreservesSummaryBoundaryPaginationAndLabels(t *testing.T) {
 	database := openTestDB(t)
 	tokenID := insertToken(t, database)
