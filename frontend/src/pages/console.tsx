@@ -168,7 +168,7 @@ export function ConsolePage() {
       loadConnectorActions={loadConnectorActions}
       replaceTokenConnectorPermissions={replaceTokenConnectorPermissions}
       onToggleCompact={() => setTokensCompact((current) => !current)}
-      onOpenMessages={(tokenID) => messageDialog.open(tokenID)}
+      onOpenMessages={messageDialog.open}
       onRefresh={async () => {
         const tokenItems = await loadTokens();
         await Promise.all([
@@ -260,7 +260,7 @@ export function ConsolePage() {
             refresh: loadConnectorActionApprovals,
           }}
           approvalDialog={{ ...approvalDialog, presentation: connectorView.ApprovalPresentation }}
-          messageDialog={{ ...messageDialog, target: selectedRuntimeTarget, tokens: selectedTokenOptions }}
+          messageDialog={messageDialog}
           operationDialog={{
             onChange: connectorView.setOperation,
             onComplete: completeConnectorOperation,

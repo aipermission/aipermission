@@ -11,8 +11,10 @@ import type { SSHConsoleRuntime, SSHToolbarProps } from "./console-types";
 import type { ComponentType } from "react";
 import type { ConsoleToolbarSlotProps } from "../../../components/console/console-workspace-types";
 import { gatewayTargetFixture } from "../../../test/connector-inventory-fixtures";
+import { deferredResponse } from "../../../test/deferred-response";
 const apiPost = vi.mocked(realPost);
 const model = vi.mocked(realModel);
+const deferred = deferredResponse<SSHDockerResponse>;
 
 vi.mock("../../../lib/api", async () => ({
   ...(await vi.importActual<typeof import("../../../lib/api")>("../../../lib/api")),
@@ -26,12 +28,20 @@ vi.mock("./model", async () => ({
 }));
 
 vi.mock("../../../components/file-transfer/file-transfer-dialog", () => ({
-  FileTransferDialog: ({ open, runtimeTarget }: { open: boolean; runtimeTarget?: { id: number } | null }) =>
-    open ? <p data-testid="transfer-runtime">{runtimeTarget?.id || "none"}</p> : null,
+  FileTransferDialog: ({ open, runtimeTarget, onClose }: { open: boolean; runtimeTarget?: { id: number } | null; onClose: () => void }) =>
+    open ? (
+      <button data-testid="transfer-runtime" onClick={onClose}>
+        {runtimeTarget?.id || "none"}
+      </button>
+    ) : null,
 }));
 vi.mock("./bulk-command-dialog", () => ({
-  BulkCommandDialog: ({ open, targets }: { open: boolean; targets: SSHConsoleRuntime[] }) =>
-    open ? <p data-testid="bulk-targets">{targets.map((target) => target.connector_kind).join(",")}</p> : null,
+  BulkCommandDialog: ({ open, targets, onClose }: { open: boolean; targets: SSHConsoleRuntime[]; onClose: () => void }) =>
+    open ? (
+      <button data-testid="bulk-targets" onClick={onClose}>
+        {targets.map((target) => target.connector_kind).join(",")}
+      </button>
+    ) : null,
 }));
 
 function toolbarProps(overrides: Partial<SSHToolbarProps> = {}): SSHToolbarProps {
@@ -43,16 +53,6 @@ function toolbarProps(overrides: Partial<SSHToolbarProps> = {}): SSHToolbarProps
     liveConsoleTargets: [],
     ...overrides,
   };
-}
-
-function deferred() {
-  let resolve!: (_value: SSHDockerResponse) => void;
-  let reject!: (_error: unknown) => void;
-  const promise = new Promise<SSHDockerResponse>((done, fail) => {
-    resolve = done;
-    reject = fail;
-  });
-  return { promise, resolve, reject };
 }
 
 function OperationsHarness({ initialValue }: { initialValue: SSHOperation }) {
@@ -116,8 +116,12 @@ it("shows only SSH runtimes in Bulk and requires the file-transfer surface for F
 
   await user.click(screen.getByRole("button", { name: "Bulk" }));
   expect(screen.getByTestId("bulk-targets")).toHaveTextContent("ssh");
+  await user.click(screen.getByTestId("bulk-targets"));
+  expect(screen.queryByTestId("bulk-targets")).not.toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Files" }));
   expect(screen.getByTestId("transfer-runtime")).toHaveTextContent("17");
+  await user.click(screen.getByTestId("transfer-runtime"));
+  expect(screen.queryByTestId("transfer-runtime")).not.toBeInTheDocument();
 
   view.rerender(
     <SSHConnectorToolbarActionsTemplate

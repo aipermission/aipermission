@@ -238,3 +238,46 @@ func insertTestSession(t *testing.T, database *sql.DB, runtimeID int64, name str
 	id, _ := result.LastInsertId()
 	return id
 }
+
+func TestUnreadGroupsReachBeyondRecentConversationAcrossTokens(t *testing.T) {
+	db := openTestDatabase(t)
+	store := NewStore(db, nil)
+	runtimeID := insertTestRuntime(t, db, "first", "active", "live_console")
+	first, second := insertTestToken(t, db), insertTestToken(t, db)
+	removed := insertTestRuntime(t, db, "removed", "active", "live_console")
+	for _, runtime := range []*int64{nil, &removed} {
+		if _, err := store.Insert(t.Context(), CreateRequest{TokenID: first, RuntimeID: runtime, Direction: "ai_to_user", Message: "no console"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := db.Exec("DELETE FROM connector_runtime_surfaces WHERE id=?", removed); err != nil {
+		t.Fatal(err)
+	}
+	for _, input := range []struct {
+		token     int64
+		direction string
+		count     int
+	}{{first, "ai_to_user", 1}, {first, "user_to_ai", 101}, {second, "ai_to_user", 102}} {
+		if _, err := db.Exec(`WITH RECURSIVE seq(n) AS (VALUES(1) UNION ALL SELECT n+1 FROM seq WHERE n<?)
+			INSERT INTO message_queue(token_id,runtime_id,direction,message,created_at) SELECT ?,?,?,'note',datetime('now') FROM seq`, input.count, input.token, runtimeID, input.direction); err != nil {
+			t.Fatal(err)
+		}
+	}
+	groups, err := store.Unread(t.Context())
+	if err != nil || len(groups) != 2 || groups[0].Count != 102 || groups[1].Count != 1 || groups[1].TokenID != first {
+		t.Fatalf("unread: %+v %v", groups, err)
+	}
+	for _, token := range []int64{first, second} {
+		items, err := store.List(t.Context(), Filter{TokenID: token, RuntimeID: runtimeID})
+		if err != nil || len(items) != 100 || items[0].TokenID != token || items[0].Direction != "ai_to_user" {
+			t.Fatalf("page: token=%d rows=%d err=%v", token, len(items), err)
+		}
+		if _, err := store.MarkRuntimeRead(t.Context(), runtimeID, []int64{items[0].ID}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	groups, err = store.Unread(t.Context())
+	if err != nil || len(groups) != 1 || groups[0].TokenID != second || groups[0].Count != 101 {
+		t.Fatalf("remaining: %+v %v", groups, err)
+	}
+}

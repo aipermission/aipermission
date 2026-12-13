@@ -325,15 +325,18 @@ describe("console message token eligibility", () => {
     expect(result.current.text).toBe("Keep draft");
   });
 
-  it("skips an expired preferred and unread token in favor of the first eligible unread scope", async () => {
+  it("keeps an expired unread conversation readable without changing the send recipient", async () => {
     const selectedUnreadMessages = [
       { ...message(1, "expired scope"), token_id: 7 },
       { ...message(2, "active scope"), token_id: 6 },
     ];
     const { result } = renderHook(() => useConsoleMessages(baseProps({ selectedTokenOptions: eligibilityTokens, selectedUnreadMessages })));
     await act(async () => result.current.open(7));
-    expect(result.current.tokenID).toBe("6");
+    expect(result.current.tokenID).toBe("7");
     act(() => result.current.setText("Active scope only"));
+    await act(async () => result.current.submit({ preventDefault: vi.fn() }));
+    expect(apiPost).not.toHaveBeenCalled();
+    act(() => result.current.setTokenID("6"));
     await act(async () => result.current.submit({ preventDefault: vi.fn() }));
     expect(apiPost).toHaveBeenCalledWith("/api/messages", expect.objectContaining({ token_id: 6 }), expect.anything());
   });
@@ -350,7 +353,7 @@ describe("console message token eligibility", () => {
     await act(async () => result.current.open());
     act(() => result.current.setText("No recipient"));
     await act(async () => result.current.submit({ preventDefault: vi.fn() }));
-    expect(result.current.tokenID).toBe("");
+    expect(result.current.tokenID).toBe("7");
     expect(apiPost).not.toHaveBeenCalled();
   });
 

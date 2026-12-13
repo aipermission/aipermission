@@ -381,7 +381,7 @@ describe("ConnectorTokenPermissionPanel modes", () => {
       onOpenMessages,
     });
     await userEvent.click(await screen.findByRole("button", { name: /codex/ }));
-    expect(onOpenMessages).toHaveBeenCalledWith(5);
+    expect(onOpenMessages).toHaveBeenCalledWith(5, 21);
   });
 });
 

@@ -10,7 +10,7 @@ type Messages = ReturnType<typeof useConsoleMessages>;
 type Props = {
   open: boolean;
   target: { name?: string } | null;
-  tokens: { id: number; name: string }[];
+  tokens: { id: number; name: string; readOnly?: boolean }[];
   tokenID: Messages["tokenID"];
   state: Messages["state"];
   text: string;
@@ -37,6 +37,7 @@ export function MessagesDialog({
   onRendered,
 }: Props) {
   const messageListRef = useRef<HTMLDivElement>(null);
+  const canSend = tokens.some((token) => String(token.id) === tokenID && !token.readOnly);
   const filteredMessages = (tokenID ? state.data.filter((message) => Number(message.token_id) === Number(tokenID)) : state.data)
     .slice()
     .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime() || Number(a.id) - Number(b.id));
@@ -99,6 +100,7 @@ export function MessagesDialog({
           <label className="grid gap-1 text-sm font-medium text-stone-800">
             <span className="sr-only">Message to AI</span>
             <Textarea
+              disabled={!canSend}
               value={text}
               onChange={(event) => onTextChange(event.target.value)}
               placeholder="Note to send to the AI in the next MCP response..."
@@ -106,7 +108,7 @@ export function MessagesDialog({
               className="h-10 !min-h-10 max-h-24 resize-none overflow-y-auto py-2"
             />
           </label>
-          <Button type="submit" className="h-10 px-3" disabled={!tokenID || !text.trim() || state.state === "sending"}>
+          <Button type="submit" className="h-10 px-3" disabled={!canSend || !text.trim() || state.state === "sending"}>
             <Send className="h-4 w-4" />
             Send
           </Button>

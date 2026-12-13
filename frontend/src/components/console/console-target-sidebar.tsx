@@ -1,3 +1,4 @@
+import { unreadMessageTotal } from "../../lib/gateway-contracts/activity-resource-contracts";
 import { ChevronDown, ChevronRight, Circle, Database, FolderKanban, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { connectorTargetKey, profilesForConnectorTarget } from "../../lib/connector-permissions";
 import { ConnectorIcon } from "../../connectors/templates/common";
@@ -211,7 +212,8 @@ function TargetListItem({
   const runningCount = connectorActionApprovals.data.filter(
     (approval) => approval.status === "running" && refs.has(approval.target_ref),
   ).length;
-  const unreadCount = runtimeIDs.size > 0 ? unreadMessages.filter((message) => runtimeIDs.has(Number(message.runtime_id))).length : 0;
+  const unreadCount =
+    runtimeIDs.size > 0 ? unreadMessageTotal(unreadMessages.filter((message) => runtimeIDs.has(Number(message.runtime_id)))) : 0;
   const attentionCount = pendingCount + unreadCount;
   const status = selectedTargetStatus({ target, session, pendingCount, runningCount });
   const profileLabel = targetProfileLabel(target);

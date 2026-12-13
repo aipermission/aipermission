@@ -1,3 +1,4 @@
+import { unreadMessageTotal } from "../../../lib/gateway-contracts/activity-resource-contracts";
 import { Files, ListChecks, MessageSquare, RefreshCcw, Square, XCircle } from "lucide-react";
 import { useState } from "react";
 import { CountBadge } from "../../../components/ui/badge";
@@ -54,7 +55,7 @@ export function SSHConnectorToolbarActionsTemplate({
         <MessageSquare className="h-3.5 w-3.5" />
         Messages
         {selectedUnreadMessages.length > 0 ? (
-          <CountBadge className="absolute -right-1 -top-1">{selectedUnreadMessages.length}</CountBadge>
+          <CountBadge className="absolute -right-1 -top-1">{unreadMessageTotal(selectedUnreadMessages)}</CountBadge>
         ) : null}
       </Button>
       <Button

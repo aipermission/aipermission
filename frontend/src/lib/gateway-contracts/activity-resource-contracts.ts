@@ -11,6 +11,34 @@ export type RuntimeMessage = {
   created_at: string;
 };
 
+export type UnreadGroup = Pick<RuntimeMessage, "token_id" | "runtime_id" | "direction" | "consumed_at"> & { unread_count?: number };
+
+export function unreadGroupsResponse(value: unknown): UnreadGroup[] {
+  if (!Array.isArray(value)) throw new Error("Invalid runtime messages response.");
+  const seen = new Set<string>();
+  return value.map((entry: unknown) => {
+    const row = objectRecord(entry);
+    if (!row || !positiveID(row.token_id) || !optionalID(row.runtime_id) || !positiveID(row.unread_count))
+      throw new Error("Invalid runtime messages response.");
+    const key = String(row.token_id) + ":" + String(row.runtime_id ?? 0);
+    if (seen.has(key)) throw new Error("Invalid runtime messages response.");
+    seen.add(key);
+    return {
+      token_id: Number(row.token_id),
+      runtime_id: row.runtime_id == null ? null : Number(row.runtime_id),
+      direction: "ai_to_user",
+      unread_count: Number(row.unread_count),
+    };
+  });
+}
+
+export function unreadMessageTotal(items: readonly unknown[]) {
+  return items.reduce<number>((total, item) => {
+    const count = objectRecord(item)?.unread_count;
+    return total + (typeof count === "number" && positiveID(count) ? count : 1);
+  }, 0);
+}
+
 export type BackupFreshnessItem = {
   provider_id: number;
   provider_name?: string;
