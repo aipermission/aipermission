@@ -44,3 +44,14 @@ func TestIntegerBoundsPreserveExactInt64AndRejectInvalidSchemas(t *testing.T) {
 		})
 	}
 }
+
+func TestConsoleCleanupResponseUsesPublishedDurations(t *testing.T) {
+	for _, method := range []string{"GET", "PUT"} {
+		for _, value := range []int{0, 10, 20, 30, 45, 60, 90, 120, 180, 360, 361} {
+			err := ValidateTypedResponse(method, "/api/settings/console-cleanup", 200, []byte(fmt.Sprintf(`{"enabled":false,"idle_minutes":%d}`, value)))
+			if valid := value != 0 && value != 90 && value != 361; (err == nil) != valid {
+				t.Fatalf("%s idle_minutes=%d err=%v", method, value, err)
+			}
+		}
+	}
+}
