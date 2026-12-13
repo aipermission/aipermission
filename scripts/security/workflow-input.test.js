@@ -88,3 +88,37 @@ test("workflow inline scripts never interpolate dispatch or event data", () => {
     }
   }
 });
+
+test("release check restricts tracked databases to the two exact compatibility fixtures", (t) => {
+  const cwd = fs.mkdtempSync(
+    path.join(os.tmpdir(), "aipermission-fixture-check-"),
+  );
+  t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
+  const dir = "backend/internal/db/testdata";
+  fs.mkdirSync(path.join(cwd, dir), { recursive: true });
+  const git = (...args) =>
+    assert.equal(spawnSync("git", args, { cwd }).status, 0);
+  git("init", "-q");
+  const check = () =>
+    spawnSync(process.execPath, [path.join(root, "scripts/secret-scan.js")], {
+      cwd,
+      encoding: "utf8",
+    });
+  const files = [
+    "sqlcipher-4.4.2.aipdb",
+    "aipermission-schema13-sqlcipher-4.4.2.aipdb",
+  ];
+  const copy = (file) =>
+    fs.copyFileSync(path.join(root, dir, file), path.join(cwd, dir, file));
+  files.forEach(copy);
+  git("add", "-f", dir);
+  assert.equal(check().status, 0);
+  for (const file of files) {
+    fs.appendFileSync(path.join(cwd, dir, file), "changed");
+    assert.match(check().stderr, /fixture digest mismatch/);
+    copy(file);
+  }
+  fs.copyFileSync(path.join(cwd, dir, files[0]), path.join(cwd, "other.aipdb"));
+  git("add", "-f", "other.aipdb");
+  assert.match(check().stderr, /other\.aipdb: tracked/);
+});
