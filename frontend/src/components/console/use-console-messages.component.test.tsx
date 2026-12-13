@@ -5,18 +5,9 @@ import { apiGet, apiPost } from "../../lib/api";
 import { useConsoleMessages } from "./use-console-messages";
 import type { RuntimeMessage } from "../../lib/gateway-contracts/activity-resource-contracts.ts";
 import { eligibilityTokens, tokenEligibilityNow } from "../../test/console-permissions/token-eligibility-fixtures";
+import { deferredResponse as deferred } from "../../test/deferred-response";
 
 vi.mock("../../lib/api", () => ({ apiGet: vi.fn(), apiPost: vi.fn() }));
-
-function deferred() {
-  let resolve!: (_value: unknown) => void;
-  let reject!: (_error: unknown) => void;
-  const promise = new Promise<unknown>((done, fail) => {
-    resolve = done;
-    reject = fail;
-  });
-  return { promise, resolve, reject };
-}
 
 type Props = Parameters<typeof useConsoleMessages>[0];
 function baseProps(overrides: Partial<Props> = {}): Props {

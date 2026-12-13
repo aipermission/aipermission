@@ -110,7 +110,7 @@ type MCPOutputAuthorization struct {
 	Leases     *vaultsessions.Store
 	Delivery   DeliveryGate
 	MCPStarted func() bool
-	Principal  func(int64) (Principal, error)
+	Principal  vaultsessions.TokenPrincipalProvider
 	Now        func() time.Time
 }
 

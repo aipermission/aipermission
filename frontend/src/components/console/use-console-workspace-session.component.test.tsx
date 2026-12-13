@@ -1,14 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { useConsoleWorkspaceSession } from "./use-console-workspace-session";
-
-function deferred() {
-  let reject!: (_reason: unknown) => void;
-  const promise = new Promise<unknown>((_, fail) => {
-    reject = fail;
-  });
-  return { promise, reject };
-}
+import { deferredResponse as deferred } from "../../test/deferred-response";
 
 type Props = Parameters<typeof useConsoleWorkspaceSession>[0];
 function props(overrides: Partial<Props> = {}): Props {

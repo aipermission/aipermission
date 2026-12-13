@@ -11,8 +11,8 @@ import (
 	"github.com/aipermission/aipermission/backend/internal/actions"
 	"github.com/aipermission/aipermission/backend/internal/connectors"
 	"github.com/aipermission/aipermission/backend/internal/connectortargets"
-	"github.com/aipermission/aipermission/backend/internal/executionprincipal"
 	"github.com/aipermission/aipermission/backend/internal/httptransport"
+	"github.com/aipermission/aipermission/backend/internal/messagequeue"
 	"github.com/aipermission/aipermission/backend/internal/tokens"
 	"github.com/aipermission/aipermission/backend/internal/vaultsessions"
 )
@@ -23,7 +23,7 @@ type OutputAuthorization struct {
 	Leases     *vaultsessions.Store
 	Delivery   DeliveryGate
 	MCPStarted func() bool
-	Principal  func(int64) (executionprincipal.Principal, error)
+	Principal  vaultsessions.TokenPrincipalProvider
 	Now        func() time.Time
 }
 
@@ -80,10 +80,19 @@ func (authorization *OutputAuthorization) Deliver(w http.ResponseWriter, r *http
 	if !authorization.authorizedLocked(r.Context(), tokenID, request) {
 		actions.Withhold(&response)
 		encoded, err = json.Marshal(response)
-		if err != nil {
-			httptransport.WriteInternalError(w)
-			return
+	} else if !response.OutputWithheld && request.ID > 0 && r.Header.Get("X-AIPermission-Operator-Notes") == "1" {
+		// A note is optional. A queue failure must not discard a known result.
+		queue := messagequeue.NewStore(authorization.Database, nil)
+		if note, noteErr := queue.DeliveryForAction(r.Context(), tokenID, request.ID, request.SessionID); noteErr == nil && note != nil {
+			encoded, err = json.Marshal(struct {
+				actions.Response
+				Note *messagequeue.Delivery `json:"operator_note"`
+			}{response, note})
 		}
+	}
+	if err != nil {
+		httptransport.WriteInternalError(w)
+		return
 	}
 	controller := http.NewResponseController(w)
 	_ = controller.SetWriteDeadline(time.Now().Add(5 * time.Second))

@@ -63,4 +63,22 @@ describe("MessagesDialog", () => {
     expect(screen.getByText("No token has access to this target.")).toBeInTheDocument();
     expect(screen.getByText(/unknown time/)).toBeInTheDocument();
   });
+
+  it("keeps archived conversations read-only and retires displayed IDs on close", () => {
+    const value = props({
+      target: null,
+      tokens: [{ id: 5, name: "Archived agent", readOnly: true }],
+      state: { state: "ready", data: [{ ...message(7, 5, ""), direction: "user_to_ai" }], error: null },
+    });
+    const view = render(<MessagesDialog {...value} />);
+    expect(screen.getByRole("heading", { name: "Messages" })).toBeVisible();
+    expect(screen.getByText("Note 7")).toBeVisible();
+    expect(screen.getByText(/You/)).toBeVisible();
+    expect(screen.getByRole("textbox", { name: "Message to AI" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+    expect(value.onRendered).toHaveBeenLastCalledWith([7]);
+    view.rerender(<MessagesDialog {...value} open={false} />);
+    expect(value.onRendered).toHaveBeenLastCalledWith([]);
+    expect(value.onSubmit).not.toHaveBeenCalled();
+  });
 });

@@ -55,7 +55,7 @@ export function MessagesDialog({
     <Drawer
       open={open}
       title={target ? `${target.name} messages` : "Messages"}
-      description="Send a note to the AI through the next MCP response, or read notes sent by the AI."
+      description="Queue a note for a matching connector action in a compatible MCP client, or read notes from the AI."
       onClose={onClose}
       bodyClassName="overflow-hidden"
     >
@@ -103,7 +103,7 @@ export function MessagesDialog({
               disabled={!canSend}
               value={text}
               onChange={(event) => onTextChange(event.target.value)}
-              placeholder="Note to send to the AI in the next MCP response..."
+              placeholder="Note for the next matching connector action..."
               rows={1}
               className="h-10 !min-h-10 max-h-24 resize-none overflow-y-auto py-2"
             />

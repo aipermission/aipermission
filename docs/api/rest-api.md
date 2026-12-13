@@ -2202,6 +2202,18 @@ POST /api/messages/read
 
 User-to-AI messages are token-scoped. If `runtime_id` is set, the note is consumed only by matching target profile runtime responses. If `session_id` is also set, it is consumed only by MCP responses attached to that exact persistent console session. Generic notes can omit both `runtime_id` and `session_id`.
 
+Clients opt in with `X-AIPermission-Operator-Notes: 1` on MCP connector action
+calls and request polls. Authorized, non-withheld responses may include
+`operator_note: {id, message}`. The most specific scope wins (session,
+runtime, then token), oldest first. Each request can claim one note. While
+retained and authorized, polling the same request returns the same note;
+deduplicate by note ID. `consumed_at` records assignment, not proof the client
+received it. After note retention removes the content, only the request's
+claim remains until request deletion. A replay cannot claim another note.
+A note is context, never permission to perform another action.
+Schema 44 enrolls only new notes. Notes predating the upgrade remain local;
+deleting a session or runtime never widens its notes to other scopes.
+
 GET `/api/messages?summary=unread` returns compact unread counts grouped by
 token and runtime, without note bodies. Console counts exclude messages with
 no runtime because they cannot be acknowledged in a console. The operator

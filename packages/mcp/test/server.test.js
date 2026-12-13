@@ -72,12 +72,16 @@ test("packaged CLI completes a clean MCP stdio handshake", { timeout: 10_000 }, 
       "list_connector_targets",
       "get_connector_help",
       "get_connector_actions",
-      "get_connector_action_request",
       "list_vault_items",
       "get_vault_action_request",
     ]) {
       assert.deepEqual(byName[name].annotations, localReadAnnotations, name);
     }
+    assert.deepEqual(byName.get_connector_action_request.annotations, {
+      ...localReadAnnotations,
+      readOnlyHint: false,
+      idempotentHint: false,
+    });
     for (const name of ["call_connector_action", "call_vault_action", "upload_connector_file"]) {
       assert.deepEqual(byName[name].annotations, externalActionAnnotations, name);
     }

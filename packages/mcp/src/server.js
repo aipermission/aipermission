@@ -127,7 +127,7 @@ server.tool(
             reason: reason || "",
             idempotency_key,
           },
-          { signal },
+          { signal, operatorNotes: true },
         ),
       (value) => projectGatewaySuccess(responseContracts.connectorActionCall, value, { target_ref, action_name }),
       { idempotencyKey: idempotency_key },
@@ -137,14 +137,14 @@ server.tool(
 
 server.tool(
   "get_connector_action_request",
-  "Read one connector action request by id. Use this after call_connector_action returns approval_pending or running.",
+  "Poll a connector action after approval_pending or running. This may assign one operator note to the request, but does not repeat the action.",
   {
     request_id: z.number().int().positive().describe("Request id returned by call_connector_action."),
   },
-  localReadAnnotations,
+  { ...localReadAnnotations, readOnlyHint: false, idempotentHint: false },
   async ({ request_id }, { signal }) => {
     return jsonToolResult(
-      () => apiGet(`/api/mcp/connector-action-requests/${request_id}`, { signal }),
+      () => apiGet(`/api/mcp/connector-action-requests/${request_id}`, { signal, operatorNotes: true }),
       (value) => projectGatewaySuccess(responseContracts.connectorActionRequest, value, { request_id }),
     );
   },
@@ -267,7 +267,11 @@ async function apiRequest(path, options, idempotencyKey, context = {}) {
   try {
     request = new Request(`${apiUrl}${path}`, {
       ...options,
-      headers: new Headers({ Authorization: `Bearer ${apiToken}`, ...(options.headers || {}) }),
+      headers: new Headers({
+        Authorization: `Bearer ${apiToken}`,
+        ...(context.operatorNotes ? { "X-AIPermission-Operator-Notes": "1" } : {}),
+        ...(options.headers || {}),
+      }),
     });
   } catch {
     throw new Error("Invalid local gateway request configuration; check the API URL and token.");

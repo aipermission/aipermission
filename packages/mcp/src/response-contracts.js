@@ -148,12 +148,17 @@ const connectorActionRequestSchema = z
     retry_after_seconds: nonNegativeInteger.max(3600, { abort: true }).optional(),
     assistant_hint: z.string().optional(),
     output_withheld: z.boolean().optional(),
+    operator_note: z
+      .object({ id: positiveID, message: z.string().min(1).max(8192) })
+      .strict()
+      .optional(),
     replayed: z.boolean().optional(),
   })
   .strict()
   .superRefine((value, context) => {
     if (value.output_withheld) {
       if (
+        value.operator_note !== undefined ||
         value.input !== undefined ||
         value.output !== undefined ||
         value.display_text !== undefined ||

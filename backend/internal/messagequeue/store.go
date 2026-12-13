@@ -83,6 +83,9 @@ func (s *Store) Insert(ctx context.Context, request CreateRequest) (Record, erro
 	}
 	if s.redact != nil {
 		request.Message = s.redact(ctx, request.Message)
+		if strings.TrimSpace(request.Message) == "" || len(request.Message) > MaxMessageBytes {
+			return Record{}, errors.New("redacted message is empty or too long")
+		}
 	}
 
 	result, err := s.database.ExecContext(ctx, `
