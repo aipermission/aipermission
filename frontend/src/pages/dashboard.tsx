@@ -5,6 +5,7 @@ import { apiUrl, mcpApiUrl } from "../lib/api";
 import { Badge } from "../components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
 import { useGateway } from "../lib/gateway-context";
+import { connectorTargetKey } from "../lib/connector-permissions";
 import { isActiveToken } from "../lib/token-status";
 import { useTokenExpiryClock } from "../lib/use-token-expiry-clock";
 
@@ -12,37 +13,43 @@ export function DashboardPage() {
   const { targets, credentials, tokens, gatewayState } = useGateway();
   const tokenNow = useTokenExpiryClock(tokens.data);
   const activeTokens = tokens.data.filter((token) => isActiveToken(token, tokenNow)).length;
+  const activeTargets = new Set(targets.data.map(connectorTargetKey)).size;
+  const activeProfiles = new Set(targets.data.map((target) => target.ref)).size;
 
   return (
     <section className="grid gap-5">
       <section className="grid gap-4 md:grid-cols-3">
-        <Metric to="/connectors" icon={Cable} title="Connectors" value={targets.data.length} detail="registered targets" />
+        <Metric to="/connectors" icon={Cable} title="Connectors" value={activeTargets} detail="targets with active profiles" />
         <Metric to="/tokens" icon={TicketCheck} title="Tokens" value={activeTokens} detail="active MCP/API tokens" />
-        <Metric to="/credentials" icon={KeyRound} title="Credentials" value={credentials.data.length} detail="gateway-owned profiles" />
+        <Metric
+          to="/credentials"
+          icon={KeyRound}
+          title="Profiles"
+          value={activeProfiles}
+          detail={`active profiles · standalone credentials: ${credentials.data.length}`}
+        />
       </section>
 
       <section className="grid gap-5 xl:grid-cols-[1fr_0.85fr]">
         <Card>
           <CardHeader>
             <CardTitle>Getting Started</CardTitle>
-            <CardDescription>
-              Small path, clear control: create a credential, add a connector, give a token permission, then let the AI work through MCP.
-            </CardDescription>
+            <CardDescription>Start with a connector. For SSH, generate or import a key in Credentials first.</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-3">
             <LifecycleStep
               number="1"
-              to="/credentials"
-              icon={KeyRound}
-              title="Create a credential"
-              text="Generate or import a connector credential. aipermission keeps private material local and encrypted."
-            />
-            <LifecycleStep
-              number="2"
               to="/connectors"
               icon={Cable}
               title="Add a connector"
-              text="Create a connector target, attach a credential profile, then test it through the connector pipeline."
+              text="Create the target with its first profile, then test the connection."
+            />
+            <LifecycleStep
+              number="2"
+              to="/credentials"
+              icon={KeyRound}
+              title="Manage credentials"
+              text="Add more profiles to an existing target or manage standalone SSH keys."
             />
             <LifecycleStep
               number="3"
