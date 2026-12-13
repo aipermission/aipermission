@@ -178,6 +178,7 @@ func (s *Store) create(ctx context.Context, input CreateInput, seal func(int64) 
 		return Request{}, false, ErrIdempotencyExpired
 	}
 	finalStatus := input.InitialStatus
+	startedAt := sql.NullString{String: now, Valid: finalStatus == StatusRunning}
 	storedStatus := finalStatus
 	if seal != nil {
 		storedStatus = "preparing"
@@ -186,12 +187,12 @@ func (s *Store) create(ctx context.Context, input CreateInput, seal func(int64) 
 		INSERT INTO vault_action_requests (
 			token_id, project_id, runtime_id, action_name, source, input_json, reason,
 			status, approval_context_json, approval_context_hash, idempotency_key,
-			created_at, expires_at, updated_at
-		) VALUES (?, ?, ?, ?, 'mcp', ?, ?, ?, ?, ?, ?, ?, ?, ?)
+			created_at, expires_at, updated_at, started_at
+		) VALUES (?, ?, ?, ?, 'mcp', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT(token_id, idempotency_key) DO NOTHING`,
 		input.TokenID, input.ProjectID, input.RuntimeID, input.ActionName, string(inputJSON),
 		input.Reason, storedStatus, string(contextJSON), input.ApprovalContextHash,
-		input.IdempotencyKey, now, expiresAt, now,
+		input.IdempotencyKey, now, expiresAt, now, startedAt,
 	)
 	if err != nil {
 		return Request{}, false, fmt.Errorf("create Vault action request: %w", err)
@@ -334,9 +335,9 @@ func (s *Store) Claim(ctx context.Context, id int64) (Request, error) {
 	affected, err := s.mutateAndSync(ctx, id, func(executor storeDB) (sql.Result, error) {
 		return executor.ExecContext(ctx, `
 			UPDATE vault_action_requests
-			SET status = ?, error = '', updated_at = ?
+			SET status = ?, error = '', updated_at = ?, started_at = ?
 			WHERE id = ? AND status = ? AND julianday(expires_at) > julianday(?)`,
-			StatusRunning, now, id, StatusApprovalPending, now,
+			StatusRunning, now, now, id, StatusApprovalPending, now,
 		)
 	})
 	if err != nil {

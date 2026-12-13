@@ -64,7 +64,7 @@ var historyProjectionStatements = []string{
 		r.output_json, r.error,
 		CASE WHEN r.status = 'approval_pending' THEN 1 ELSE 0 END,
 		r.user_note, r.created_at,
-		CASE WHEN r.status = 'running' OR r.completed_at IS NOT NULL THEN r.updated_at ELSE NULL END,
+		r.started_at,
 		r.completed_at, r.updated_at
 	FROM vault_action_requests r
 	JOIN projects p ON p.id = r.project_id

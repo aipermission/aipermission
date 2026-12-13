@@ -90,6 +90,11 @@ func migrations() []migration {
 		migration{version: 42, description: "durable command dispatch admission", statements: []string{finality.DispatchColumn}},
 		actionCapacityProjectionMigration(),
 		operatorNoteMigration(),
+		migration{version: 45, description: "persist Vault action start time", statements: []string{
+			`ALTER TABLE vault_action_requests ADD COLUMN started_at TEXT`,
+			// Prior projections substituted the last update; the real start is unknown.
+			`UPDATE history_entries SET started_at=NULL WHERE source_ref_type='vault_action_request' AND started_at IS NOT NULL`,
+		}},
 	)
 }
 
