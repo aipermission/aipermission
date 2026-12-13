@@ -72,13 +72,14 @@ process.exit(2);
   return { binDirectory, statePath, logPath };
 }
 
-function runExistingCandidate({
-  cosignMode = "success",
-  predicateOverrides = {},
-} = {}) {
+function runExistingCandidate(
+  t,
+  { cosignMode = "success", predicateOverrides = {} } = {},
+) {
   const directory = fs.mkdtempSync(
     path.join(os.tmpdir(), "aipermission-image-candidate-"),
   );
+  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
   const release = "ghcr.io/aipermission/aipermission-backend:v0.2.38";
   const fake = createFakeDocker(directory, { [release]: "sha256:verified" });
   const outputPath = path.join(directory, "github-output");
@@ -142,10 +143,11 @@ if (args[0] === "verify-attestation" && process.env.FAKE_COSIGN_MODE !== "missin
   };
 }
 
-function runPromotion(state, overrides = {}) {
+function runPromotion(t, state, overrides = {}) {
   const directory = fs.mkdtempSync(
     path.join(os.tmpdir(), "aipermission-image-promotion-"),
   );
+  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
   const fake = createFakeDocker(directory, state);
   const result = childProcess.spawnSync("bash", [promotionScript], {
     encoding: "utf8",
@@ -188,8 +190,8 @@ test("release reruns reuse only signed immutable images with matching source att
   assert.match(script, /\$p\.commit == \$commit/);
 });
 
-test("verified immutable release digest wins over a hypothetical different rebuild", () => {
-  const { result, output, dockerLog, cosignLog } = runExistingCandidate();
+test("verified immutable release digest wins over a hypothetical different rebuild", (t) => {
+  const { result, output, dockerLog, cosignLog } = runExistingCandidate(t);
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.match(output, /backend_digest=sha256:verified/);
   assert.doesNotMatch(dockerLog, /buildx build/);
@@ -197,7 +199,7 @@ test("verified immutable release digest wins over a hypothetical different rebui
   assert.match(cosignLog, /^verify-attestation /m);
 });
 
-test("immutable reuse rejects failed verification and every mismatched source claim", () => {
+test("immutable reuse rejects failed verification and every mismatched source claim", (t) => {
   const cases = [
     ["failed signature", { cosignMode: "signature-failure" }],
     ["failed attestation verification", { cosignMode: "attestation-failure" }],
@@ -214,7 +216,7 @@ test("immutable reuse rejects failed verification and every mismatched source cl
     ["ref mismatch", { predicateOverrides: { ref: "refs/tags/v9.9.9" } }],
   ];
   for (const [description, options] of cases) {
-    const { result, output, dockerLog } = runExistingCandidate(options);
+    const { result, output, dockerLog } = runExistingCandidate(t, options);
     assert.notEqual(result.status, 0, `${description} should be rejected`);
     assert.equal(output, "", `${description} wrote candidate outputs`);
     assert.doesNotMatch(
@@ -225,8 +227,8 @@ test("immutable reuse rejects failed verification and every mismatched source cl
   }
 });
 
-test("immutable tag conflicts fail before any registry mutation", () => {
-  const { result, log } = runPromotion({
+test("immutable tag conflicts fail before any registry mutation", (t) => {
+  const { result, log } = runPromotion(t, {
     "ghcr.io/aipermission/aipermission-backend:latest": "sha256:old-backend",
     "ghcr.io/aipermission/aipermission-frontend:latest": "sha256:old-frontend",
     "ghcr.io/aipermission/aipermission-backend:v0.2.38": "sha256:conflict",
@@ -240,8 +242,8 @@ test("immutable tag conflicts fail before any registry mutation", () => {
   assert.doesNotMatch(log, /imagetools create/);
 });
 
-test("frontend immutable conflicts are also found before backend mutation", () => {
-  const { result, log } = runPromotion({
+test("frontend immutable conflicts are also found before backend mutation", (t) => {
+  const { result, log } = runPromotion(t, {
     "ghcr.io/aipermission/aipermission-backend:latest": "sha256:old-backend",
     "ghcr.io/aipermission/aipermission-frontend:latest": "sha256:old-frontend",
     "ghcr.io/aipermission/aipermission-frontend:0.2.38": "sha256:conflict",
@@ -255,9 +257,10 @@ test("frontend immutable conflicts are also found before backend mutation", () =
   assert.doesNotMatch(log, /imagetools create/);
 });
 
-test("an immutable tag inserted after preflight is rejected and remains untouched", () => {
+test("an immutable tag inserted after preflight is rejected and remains untouched", (t) => {
   const target = "ghcr.io/aipermission/aipermission-frontend:0.2.38";
   const { result, state, log } = runPromotion(
+    t,
     {
       "ghcr.io/aipermission/aipermission-backend:latest": "sha256:old-backend",
       "ghcr.io/aipermission/aipermission-frontend:latest":
@@ -278,8 +281,9 @@ test("an immutable tag inserted after preflight is rejected and remains untouche
   );
 });
 
-test("partial latest promotion restores both previous digests", () => {
+test("partial latest promotion restores both previous digests", (t) => {
   const { result, state } = runPromotion(
+    t,
     {
       "ghcr.io/aipermission/aipermission-backend:latest": "sha256:old-backend",
       "ghcr.io/aipermission/aipermission-frontend:latest":
@@ -302,8 +306,8 @@ test("partial latest promotion restores both previous digests", () => {
   );
 });
 
-test("first release preserves immutable version tags without an unsafe latest mutation", () => {
-  const { result, state, log } = runPromotion({});
+test("first release preserves immutable version tags without an unsafe latest mutation", (t) => {
+  const { result, state, log } = runPromotion(t, {});
 
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.equal(
@@ -336,8 +340,8 @@ test("first release preserves immutable version tags without an unsafe latest mu
   );
 });
 
-test("asymmetric previous latest state fails before any registry mutation", () => {
-  const { result, log } = runPromotion({
+test("asymmetric previous latest state fails before any registry mutation", (t) => {
+  const { result, log } = runPromotion(t, {
     "ghcr.io/aipermission/aipermission-backend:latest": "sha256:old-backend",
   });
 
