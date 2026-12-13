@@ -314,8 +314,9 @@ function verifyExternalActionPins(root = repositoryRoot) {
 }
 
 function verifyCanonicalMakeEntrypoint(root) {
+  const names = new Set(fs.readdirSync(root));
   for (const filename of ["GNUmakefile", "makefile"]) {
-    if (fs.existsSync(path.join(root, filename))) {
+    if (names.has(filename)) {
       throw new Error(
         `repository must not contain alternate root make entrypoint ${filename}`,
       );

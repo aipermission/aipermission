@@ -1,6 +1,5 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const os = require("node:os");
 const { spawnSync } = require("node:child_process");
 const path = require("node:path");
 const test = require("node:test");
@@ -18,39 +17,7 @@ const {
   workflowJobs,
 } = require("../verification-policy");
 
-const gatePolicy = {
-  required_checks: [
-    {
-      name: "Gate",
-      workflow: "fixture.yml",
-      job: "gate",
-      job_name: "Gate",
-      commands: ["node verify.js"],
-    },
-  ],
-};
-const workflow = (steps, extra = "") =>
-  `name: Fixture\njobs:\n  gate:\n    name: Gate\n    steps:\n${steps}\n${extra}`;
-
-function useFixture(t) {
-  const root = fs.mkdtempSync(
-    path.join(os.tmpdir(), "aipermission-workflow-fixture-"),
-  );
-  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  return Object.assign(
-    (source) => fs.writeFileSync(path.join(root, "fixture.yml"), source),
-    {
-      root,
-      actionPath: path.join(root, ".github", "actions", "verification-fixture"),
-      verify: (policy = gatePolicy) => verifyWorkflows(policy, root),
-    },
-  );
-}
-
-function writeLocalActionFixture(write, source) {
-  fs.mkdirSync(write.actionPath, { recursive: true });
-  fs.writeFileSync(path.join(write.actionPath, "action.yml"), source);
-}
+const { gatePolicy, workflow, useFixture, writeLocalActionFixture } = require("./workflow-fixture");
 const localActionWorkflow = workflow(
   "      - uses: ./.github/actions/verification-fixture\n      - run: node verify.js",
 );
@@ -333,6 +300,19 @@ test("required jobs reject local action escapes and cycles", (t) => {
   );
   write(localActionWorkflow);
   assert.throws(() => write.verify(), /local action cycle/);
+});
+
+test("canonical Makefile is accepted even when a lowercase lookup aliases it", (t) => {
+  const write = useFixture(t);
+  write(workflow("      - run: node verify.js"));
+  fs.writeFileSync(path.join(write.root, "Makefile"), "");
+  const exists = fs.existsSync;
+  t.mock.method(
+    fs,
+    "existsSync",
+    (file) => file === path.join(write.root, "makefile") || exists(file),
+  );
+  assert.doesNotThrow(() => write.verify());
 });
 
 test("workflow verification rejects alternate root make entrypoints", (t) => {
