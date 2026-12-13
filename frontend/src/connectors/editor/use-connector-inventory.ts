@@ -36,7 +36,6 @@ export function useConnectorInventory({ loadUnifiedTargets }: { loadUnifiedTarge
   const [profileSelections, setProfileSelections] = useState<Record<string, string>>({});
   const guard = useRequestGuard("connector-inventory");
   const initialize = useEffectEvent(() => {
-    void loadCatalog();
     void refresh();
   });
   const reconcileProfileSelections = useEffectEvent(() => {
@@ -75,6 +74,10 @@ export function useConnectorInventory({ loadUnifiedTargets }: { loadUnifiedTarge
   }, [targetProfileSignature]);
 
   async function refresh() {
+    await Promise.all([loadCatalog(), refreshInventory()]);
+  }
+
+  async function refreshInventory() {
     await Promise.all([loadTargets(), loadProjects(), loadUnifiedTargets()]);
   }
 
@@ -133,6 +136,7 @@ export function useConnectorInventory({ loadUnifiedTargets }: { loadUnifiedTarge
     warnings,
     defaultProjectID,
     refresh,
+    refreshInventory,
     selectProfile,
   };
 }

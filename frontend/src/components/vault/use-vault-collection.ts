@@ -214,6 +214,7 @@ export function useVaultCollection() {
     action,
     setAction,
     loadItems,
+    refresh: () => Promise.all([loadItems(), loadProjects()]),
     openCreate,
     openEdit,
     closeEditor,

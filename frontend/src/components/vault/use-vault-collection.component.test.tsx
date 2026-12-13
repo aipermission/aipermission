@@ -34,6 +34,24 @@ function deferred() {
   return { promise, resolve, reject };
 }
 
+it("recovers the projects list as well as items on manual refresh", async () => {
+  let projects = 0;
+  apiGet.mockImplementation(async (path) => {
+    if (path === "/api/projects") {
+      if (!projects++) throw new Error("temporary");
+      return { items: [{ id: 1, name: "My Project", slug: "my-project", target_count: 0 }] };
+    }
+    return { items: [], total: 0 };
+  });
+  const { result } = renderHook(() => useVaultCollection());
+  await waitFor(() => expect(result.current.projects.state).toBe("error"));
+  await act(async () => {
+    await result.current.refresh();
+  });
+  expect(result.current.projects.data[0]?.name).toBe("My Project");
+  expect(result.current.items.state).toBe("ready");
+});
+
 function CollectionHarness() {
   const vault = useVaultCollection();
   return (

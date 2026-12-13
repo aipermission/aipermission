@@ -16,7 +16,7 @@ export function VaultPage() {
       <VaultPageHeader
         loading={collection.items.state === "loading"}
         canCreate={collection.projects.data.length > 0}
-        onRefresh={() => void collection.loadItems()}
+        onRefresh={() => void collection.refresh()}
         onCreate={collection.openCreate}
       />
 
