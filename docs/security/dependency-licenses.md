@@ -220,8 +220,10 @@ go.mod parser. The complete parser output is captured alongside its source
 hash. The three-column go.sum records are validated and grouped by exact
 module/version, retaining module and go.mod checksums separately. Direct and
 indirect requirements are distinguished from checksum-only versions.
-Replacements, excludes, and retracts currently fail generation and checking;
-their addition requires an explicit extension of the inventory model.
+The only supported replacement is the reviewed local SQL Server driver.
+Its module, required version, replacement path and patch manifest must match
+the [driver inventory](../../third_party/go-mssqldb-upstream.json). Other
+replacements, excludes and retracts fail generation and checking.
 
 Go evidence is collected from the supplied extracted module cache using Go's
 case-escaped module/version paths. Recursive named LICENSE/LICENCE, COPYING,
@@ -403,9 +405,11 @@ baseline edits remain subject to independent review.
 
 ## Embedded Editor Sanitizer
 
-Monaco 0.57.0 includes an embedded DOMPurify copy as well as a declared npm
+The locked Monaco build includes an embedded DOMPurify copy as well as a declared npm
 dependency. An npm override alone does not replace that embedded code.
-The frontend pins DOMPurify 3.4.18 and its Vite bridge redirects only Monaco's
+See the [frontend manifest](../../frontend/package.json) for the DOMPurify
+pin and [lockfile](../../frontend/package-lock.json) for both resolved versions.
+The frontend's Vite bridge redirects only Monaco's
 exact sanitizer import to that package in both the production graph and Vite's
 development dependency optimizer. An actual optimizer regression verifies the
 patched output and source identity. Production graph verification rejects
