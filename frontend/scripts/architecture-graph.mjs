@@ -7,7 +7,7 @@ import sourceKind from "../../scripts/maintenance-source-kind.js";
 import importIdentity from "./vite-import-identity.cjs";
 
 const { isFrontendTestSupport } = sourceKind;
-const { executableImportIdentity } = importIdentity;
+const { executableImportIdentity, sourceImportCandidates } = importIdentity;
 
 const maintenancePolicy = JSON.parse(readFileSync(new URL("../../maintenance-policy.json", import.meta.url), "utf8"));
 const architecturePolicy = maintenancePolicy.frontendArchitecture;
@@ -381,11 +381,7 @@ export function resolveSourceImport(sourceRoot, importer, specifier, fileSet) {
   const identity = executableImportIdentity(specifier);
   if (identity === null || (!identity.startsWith(".") && !identity.startsWith("/src/"))) return null;
   const base = identity.startsWith("/src/") ? resolve(sourceRoot, identity.slice(5)) : resolve(dirname(importer), identity);
-  for (const candidate of [
-    base,
-    ...sourceExtensions.map((extension) => `${base}${extension}`),
-    ...sourceExtensions.map((extension) => join(base, `index${extension}`)),
-  ]) {
+  for (const candidate of sourceImportCandidates(base, sourceExtensions)) {
     if (fileSet.has(candidate)) return candidate;
   }
   return null;

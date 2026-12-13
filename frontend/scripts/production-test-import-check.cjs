@@ -6,7 +6,7 @@ const { parse } = require("espree");
 const ts = require("typescript");
 
 const { isTestSource } = require("../../scripts/maintenance-source-kind");
-const { executableImportIdentity } = require("./vite-import-identity.cjs");
+const { executableImportIdentity, sourceImportCandidates } = require("./vite-import-identity.cjs");
 
 function walk(directory) {
   if (!fs.existsSync(directory)) return [];
@@ -93,10 +93,7 @@ function resolveLocalImport(root, importer, specifier, files, extensions) {
   const sourceRootImport = identity.startsWith("/src/") && importer.startsWith(frontendRoot + path.sep);
   if (!identity.startsWith(".") && !sourceRootImport) return null;
   const base = sourceRootImport ? path.resolve(frontendRoot, "src", identity.slice(5)) : path.resolve(path.dirname(importer), identity);
-  const candidates = [base];
-  for (const extension of extensions) candidates.push(base + extension);
-  for (const extension of extensions) candidates.push(path.join(base, "index" + extension));
-  return candidates.find((candidate) => files.has(candidate)) || null;
+  return sourceImportCandidates(base, extensions).find((candidate) => files.has(candidate)) || null;
 }
 
 function analyzeProductionTestImports(root, policy) {

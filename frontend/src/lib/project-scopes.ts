@@ -1,5 +1,5 @@
 import { apiPut } from "./api.ts";
-import { tokenProjectScopeSnapshot } from "./gateway-contracts/security-contracts.js";
+import { tokenProjectScopeSnapshot } from "./gateway-contracts/security-contracts.ts";
 
 type ProjectVisibility = { project_id: number; enabled: boolean };
 type UpdateOptions = { expectedRevision?: string; signal?: AbortSignal };
