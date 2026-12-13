@@ -1,3 +1,4 @@
+import { useActivityDetail } from "../components/activity-detail";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { apiDelete, apiGet, apiPost } from "../lib/api";
 import { connectorKindLabel } from "../connectors/templates/common";
@@ -39,8 +40,9 @@ export function useHistoryPageState() {
     nextCursor: null,
     error: null,
   });
-  const [selected, setSelected] = useState<HistoryEntry | null>(null);
-  const detailOwnerRef = useRef<{ id: number; labelsChanged: boolean } | null>(null);
+  const detail = useActivityDetail<HistoryEntry>(async (id, signal) =>
+    historyEntryResponse(await apiGet(`/api/history/${id}`, { signal }), id),
+  );
   const references = useHistoryReferences();
   const targetItems = useMemo(() => references.targets.data || [], [references.targets.data]);
   const targetSignature = targetItems.map((target) => `${target.ref}:${target.project_id || ""}:${target.project_name || ""}`).join(",");
@@ -167,35 +169,8 @@ export function useHistoryPageState() {
     setFilters(next);
   }
 
-  async function openHistoryItem(item: HistoryEntry) {
-    const request = requestGuard.begin("detail");
-    const owner = { id: item.id, labelsChanged: false };
-    detailOwnerRef.current = owner;
-    setSelected(item);
-    try {
-      const detail = await apiGet(`/api/history/${item.id}`, { signal: request.signal });
-      if (!request.isCurrent() || detailOwnerRef.current !== owner) return;
-      const verified = historyEntryResponse(detail, item.id);
-      setSelected((current) =>
-        current?.id === item.id ? { ...verified, labels: owner.labelsChanged ? current.labels : verified.labels } : current,
-      );
-    } catch {
-      // The list preview is already visible; a failed read must not undo newer labels.
-    } finally {
-      request.complete();
-    }
-  }
-
-  function closeHistoryItem() {
-    requestGuard.invalidate("detail");
-    detailOwnerRef.current = null;
-    setSelected(null);
-  }
-
   function updateItemLabels(id: number, nextLabels: HistoryLabel[]) {
-    const owner = detailOwnerRef.current;
-    if (owner?.id === id) owner.labelsChanged = true;
-    setSelected((current) => (current?.id === id ? { ...current, labels: nextLabels } : current));
+    detail.patch(id, { labels: nextLabels });
     setState((current) => ({ ...current, data: current.data.map((item) => (item.id === id ? { ...item, labels: nextLabels } : item)) }));
   }
 
@@ -215,12 +190,13 @@ export function useHistoryPageState() {
     updateFilters,
     state,
     stats,
-    selected,
+    selected: detail.selected,
+    detailProgress: detail.progress,
     targetItems,
     connectorKindOptions,
     ...references,
-    openHistoryItem,
-    closeHistoryItem,
+    openHistoryItem: detail.open,
+    closeHistoryItem: detail.close,
     attachLabel,
     detachLabel,
     refresh: () => {

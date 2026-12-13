@@ -1,3 +1,4 @@
+import { DetailPlaceholder, type DetailProgress } from "../activity-detail";
 import { Download, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { connectorBadgeTone, connectorKindLabel } from "../../connectors/templates/common";
@@ -27,7 +28,7 @@ type LabelOperations = {
   onAttachLabel: (_id: number, _payload: { name: string }) => unknown;
   onDetachLabel: (_id: number, _labelID: number) => unknown;
 };
-type HistoryDialogProps = LabelOperations & { labels?: Label[]; onClose: () => void };
+type HistoryDialogProps = LabelOperations & { progress?: DetailProgress; labels?: Label[]; onClose: () => void };
 function HistoryStat({ label, value, tone = "neutral" }: { label: string; value: ReactNode; tone?: Tone }) {
   return (
     <div className="rounded-lg border border-stone-200 bg-white p-4">
@@ -39,7 +40,7 @@ function HistoryStat({ label, value, tone = "neutral" }: { label: string; value:
   );
 }
 
-function HistoryDialog({ item, labels = [], onClose, onAttachLabel, onDetachLabel }: HistoryDialogProps) {
+function HistoryDialog({ item, progress, labels = [], onClose, onAttachLabel, onDetachLabel }: HistoryDialogProps) {
   const [labelName, setLabelName] = useState("");
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const [activeSuggestion, setActiveSuggestion] = useState(0);
@@ -248,22 +249,28 @@ function HistoryDialog({ item, labels = [], onClose, onAttachLabel, onDetachLabe
           {labelState.state === "error" ? <Notice tone="bad">{labelState.error}</Notice> : null}
         </div>
 
-        <div className="grid min-h-0 gap-4 p-5 lg:grid-cols-2">
-          <div className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)] gap-2">
-            <SectionHeader label={inputLabel(item)} value={input} />
-            <TerminalBlock>{input || "No input captured."}</TerminalBlock>
-          </div>
-          <div className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)] gap-2">
-            <SectionHeader label="Output" value={output} />
-            {item.activity_type === "file_transfer" ? (
-              <TransferDetail item={item} />
-            ) : (
-              <TerminalBlock>{output || "No output captured."}</TerminalBlock>
-            )}
-          </div>
-        </div>
+        {progress && progress.state !== "ready" ? (
+          <DetailPlaceholder progress={progress} />
+        ) : (
+          <>
+            <div className="grid min-h-0 gap-4 p-5 lg:grid-cols-2">
+              <div className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)] gap-2">
+                <SectionHeader label={inputLabel(item)} value={input} />
+                <TerminalBlock>{input || "No input captured."}</TerminalBlock>
+              </div>
+              <div className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)] gap-2">
+                <SectionHeader label="Output" value={output} />
+                {item.activity_type === "file_transfer" ? (
+                  <TransferDetail item={item} />
+                ) : (
+                  <TerminalBlock>{output || "No output captured."}</TerminalBlock>
+                )}
+              </div>
+            </div>
 
-        <HistoryDownloadAction item={item} />
+            <HistoryDownloadAction item={item} />
+          </>
+        )}
       </div>
     </Dialog>
   );

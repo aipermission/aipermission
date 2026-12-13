@@ -3,10 +3,12 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { apiGet as realGet } from "../../lib/api";
 import { AuditLogsPage } from "../../pages/audit-logs";
 import { auditEntryFixture } from "../audit-fixtures";
+import { gatewayTargetFixture } from "../connector-inventory-fixtures";
 const apiGet = vi.mocked(realGet);
+const inventory = vi.hoisted(() => ({ targets: [] as ReturnType<typeof gatewayTargetFixture>[] }));
 
 vi.mock("../../lib/api", () => ({ apiGet: vi.fn() }));
-vi.mock("../../lib/gateway-context", () => ({ useGateway: () => ({ targets: { state: "ready", data: [] } }) }));
+vi.mock("../../lib/gateway-context", () => ({ useGateway: () => ({ targets: { state: "ready", data: inventory.targets } }) }));
 
 function deferred() {
   let resolve!: (_value: unknown) => void;
@@ -21,6 +23,55 @@ function deferred() {
 beforeEach(() => {
   vi.useFakeTimers();
   apiGet.mockReset();
+  inventory.targets = [];
+});
+
+it("filters inventory target choices by project and sends the selected target identity", async () => {
+  inventory.targets = [
+    gatewayTargetFixture({ target_id: 11, target_name: "Main database", connector_kind: "postgres" }),
+    gatewayTargetFixture({ target_id: 12, target_name: "Other project", project_id: 8 }),
+    gatewayTargetFixture({ target_id: 13, target_name: "", name: "Named fallback", connector_kind: "ssh" }),
+  ];
+  apiGet.mockImplementation(async (path) => {
+    if (path === "/api/projects") return { items: [{ id: 7, name: "My Project", slug: "my-project", target_count: 2 }] };
+    return { items: [], total: 0, limit: 50, offset: 0 };
+  });
+  render(<AuditLogsPage />);
+  await act(async () => vi.advanceTimersByTimeAsync(250));
+  const target = screen.getByRole("combobox", { name: "Filter audit logs by connector" });
+  expect(within(target).getByRole("option", { name: "Other project" })).toBeVisible();
+  fireEvent.change(screen.getByRole("combobox", { name: "Filter audit logs by project" }), { target: { value: "7" } });
+  expect(within(target).queryByRole("option", { name: "Other project" })).not.toBeInTheDocument();
+  expect(within(target).getByRole("option", { name: "Named fallback" })).toHaveValue("13");
+  fireEvent.change(target, { target: { value: "11" } });
+  await act(async () => vi.advanceTimersByTimeAsync(250));
+  expect(apiGet.mock.lastCall?.[0]).toContain("project_id=7&target_id=11");
+  expect(target).toHaveValue("11");
+});
+
+it("pages forward and backward and refreshes the current audit page", async () => {
+  apiGet.mockImplementation(async (path) => {
+    if (path === "/api/projects") return { items: [] };
+    const offset = Number(new URL(path, "http://localhost").searchParams.get("offset"));
+    const items = offset
+      ? [auditEntryFixture({ id: 51, action: "second.page" })]
+      : Array.from({ length: 50 }, (_, index) => auditEntryFixture({ id: index + 1, action: index ? `event.${index + 1}` : "first.page" }));
+    return { items, total: 51, limit: 50, offset, ...(offset ? {} : { next_offset: 50 }) };
+  });
+  render(<AuditLogsPage />);
+  await act(async () => vi.advanceTimersByTimeAsync(250));
+  expect(screen.getByText("Showing 1-50 of 51")).toBeVisible();
+  expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Next" })));
+  expect(screen.getByText("second.page")).toBeVisible();
+  expect(screen.getByText("Showing 51-51 of 51")).toBeVisible();
+  expect(apiGet.mock.lastCall?.[0]).toContain("offset=50");
+  expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Refresh" })));
+  expect(apiGet.mock.lastCall?.[0]).toContain("offset=50");
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Previous" })));
+  expect(apiGet.mock.lastCall?.[0]).toContain("offset=0");
+  expect(screen.getByText("first.page")).toBeVisible();
 });
 
 it("renders bounded payload fields on the row and preserves formatted raw JSON in details", async () => {
@@ -96,6 +147,11 @@ it("keeps the selected record when a detail response belongs to another audit ID
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Open audit details for opened" })));
   expect(screen.getByRole("dialog", { name: "Audit #1" })).toBeVisible();
   expect(screen.queryByText("wrong.record")).not.toBeInTheDocument();
+  expect(screen.getByText(/Only the summary/)).toBeVisible();
+  expect(screen.queryByText("Copy")).not.toBeInTheDocument();
+  apiGet.mockResolvedValueOnce(auditEntryFixture({ id: 1, action: "opened", payload_json: '{"result":"verified"}' }));
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Retry" })));
+  expect(screen.getByText(/"result": "verified"/)).toBeVisible();
 });
 
 it("ignores an older audit response after the search filter changes", async () => {

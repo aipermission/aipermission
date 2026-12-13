@@ -1,4 +1,5 @@
 export const asyncStateOwnerTests = {
+  "src/components/activity-detail.tsx": ["src/test/activity/audit-logs.component.test.tsx", "src/test/activity/history.component.test.tsx"],
   "src/connectors/templates/mail/folders/use-folder-discovery.ts": ["src/test/mail-folders/discovery.component.test.tsx"],
   "src/connectors/templates/mail/oauth/panel.tsx": ["src/test/mail-oauth/panel.component.test.tsx"],
   "src/components/settings/console-cleanup-panel.tsx": ["src/components/settings/console-cleanup-panel.component.test.tsx"],

@@ -327,6 +327,34 @@ describe("HistoryPage request ownership", () => {
     expect(screen.queryByText("stale request failed")).not.toBeInTheDocument();
     expect(screen.getByText("current")).toBeVisible();
   });
+});
+
+describe("HistoryPage detail and polling ownership", () => {
+  beforeEach(() => {
+    apiGet.mockReset();
+  });
+
+  it("does not present an unavailable preview as empty output and retries the exact entry", async () => {
+    let reads = 0;
+    const pending = deferred();
+    apiGet.mockImplementation(async (path) => {
+      if (path === "/api/history-labels") return [];
+      if (path === "/api/history/1")
+        return ++reads === 1 ? pending.promise : { ...historyResponse("initial").items[0], output_text: "verified output" };
+      return path.startsWith("/api/history?") ? historyResponse("initial") : { items: [] };
+    });
+    render(<HistoryPage />);
+    fireEvent.click(await screen.findByText("initial"));
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(dialog.getByText("Loading details...")).toBeVisible();
+    await act(async () => pending.reject(new Error("404")));
+    expect(dialog.getByText(/Only the summary/)).toBeVisible();
+    expect(dialog.queryByText("No output captured.")).not.toBeInTheDocument();
+    expect(dialog.queryByText("Copy")).not.toBeInTheDocument();
+    fireEvent.click(dialog.getByRole("button", { name: "Retry" }));
+    expect(await dialog.findByText("verified output")).toBeVisible();
+    expect(reads).toBe(2);
+  });
 
   it("does not reopen a closed detail dialog when its request resolves late", async () => {
     const detail = deferred();
