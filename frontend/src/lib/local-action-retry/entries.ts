@@ -483,36 +483,51 @@ export async function allEntries(scope: RetryScope) {
   return entries.filter((entry) => entry.state !== "retired");
 }
 
-export async function replaceReconciledEntry(scope: RetryScope, expected: RetryEntry) {
-  if (!validRetryEntry(expected, scope.key)) throw retryIdentityChangedError();
+export async function replaceReconciledEntry(
+  scope: RetryScope,
+  expected: RetryEntry,
+  reservationID: string,
+  subject: Pick<RetryEntry, "target_ref" | "action_name" | "request_kind"> = {},
+) {
+  if (!validRetryEntry(expected, scope.key) || expected.state !== "outcome_unknown") throw retryIdentityChangedError();
   if (!usesIndexedDB()) {
     return withMemoryTransaction(() => {
+      requireMemorySigningReservation(scope, reservationID);
       const entries = memoryEntries.get(scope.key);
       const current = entries?.get(expected.signature);
       if (!entries || !sameRetryEntry(current, expected)) throw retryIdentityChangedError();
       removeExpiredMemoryAttempts();
       if (hasMemoryAttempts(expected.id)) throw retryIdentityChangedError();
-      const replacement = newRetryEntry(scope, expected.signature);
+      if (memoryAttempts.size >= maxActionAttempts) throw ledgerFullError();
+      const replacement = { ...newRetryEntry(scope, expected.signature), ...subject };
+      const attempt = newActionAttempt(scope, replacement, reservationID);
       recordMemoryReconciliation(current!);
       entries.set(expected.signature, replacement);
+      memoryAttempts.set(attempt.id, attempt);
+      removeMemorySigningReservation(scope, reservationID);
       notifyChanged();
-      return { ...replacement };
+      return { entry: { ...replacement }, attempt: { ...attempt }, created: true };
     });
   }
   const database = await openRetryDatabase();
   const replacement = await storesTransactionPromise(
     database,
-    [entriesStore, attemptsStore, reconciliationsStore],
+    [entriesStore, attemptsStore, reconciliationsStore, reservationsStore],
     "readwrite",
     async (stores) => {
       await removeExpiredAttempts(stores.attempts, Date.now());
+      await requireSigningReservation(stores.reservations, scope, reservationID);
+      if ((await requestPromise(stores.attempts.count())) >= maxActionAttempts) throw ledgerFullError();
       const current = await readStoredEntry(stores.entries, scope, expected.signature);
       if (!sameRetryEntry(current, expected)) throw retryIdentityChangedError();
       if ((await requestPromise(stores.attempts.index("entry_id").count(expected.id))) > 0) throw retryIdentityChangedError();
-      const next = newRetryEntry(scope, expected.signature);
+      const next = { ...newRetryEntry(scope, expected.signature), ...subject };
       await recordStoredReconciliation(stores.reconciliations, current!);
       await requestPromise(stores.entries.put(next));
-      return next;
+      const attempt = newActionAttempt(scope, next, reservationID);
+      await requestPromise(stores.attempts.add(attempt));
+      await requestPromise(stores.reservations.delete(reservationID));
+      return { entry: next, attempt, created: true };
     },
   );
   notifyChanged();

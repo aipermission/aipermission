@@ -48,31 +48,31 @@ export async function prepareLocalActionRetry(
 ): Promise<PreparedRetry> {
   const scope = currentRetryScope(options.workspaceID);
   assertNoLegacyLedger(scope);
-  const signedRequest = await requestSignature(scope, body || {});
+  let signedRequest = await requestSignature(scope, body || {});
   let reservationActive = true;
   try {
-    let existing = await getEntry(scope, signedRequest.signature);
+    const existing = await getEntry(scope, signedRequest.signature);
     const subject = requestSubject(body, options.exclusiveMutationActions, options.exclusiveConsoleBatch);
     if (subject.mutation_guard && existing && (existing.state === "pending" || existing.state === "outcome_unknown"))
       throw retryIdentityChangedError();
-    let reconciled = false;
+
     if (existing?.state === "outcome_unknown") {
+      await releaseSigningReservation(scope, signedRequest.reservationID);
+      reservationActive = false;
       const confirmed = await requestReconciliation(existing);
       if (!confirmed) {
         throw Object.assign(new Error("A new external attempt was canceled. The unresolved request remains protected."), {
           code: "local_action_reconciliation_canceled",
         });
       }
-      existing = await replaceReconciledEntry(scope, existing);
-      reconciled = true;
+      signedRequest = await requestSignature(scope, body || {});
+      reservationActive = true;
+      if (signedRequest.signature !== existing.signature) throw retryIdentityChangedError();
     }
-    const reservation = await reserveEntry(
-      scope,
-      signedRequest.signature,
-      signedRequest.reservationID,
-      subject,
-      options.exclusiveMutationActions,
-    );
+    const reservation =
+      existing?.state === "outcome_unknown"
+        ? await replaceReconciledEntry(scope, existing, signedRequest.reservationID, subject)
+        : await reserveEntry(scope, signedRequest.signature, signedRequest.reservationID, subject, options.exclusiveMutationActions);
     reservationActive = false;
     return {
       scope,
@@ -80,7 +80,7 @@ export async function prepareLocalActionRetry(
       idempotencyKey: reservation.entry.key,
       revision: reservation.entry.revision,
       attemptID: reservation.attempt.id,
-      reused: !reservation.created && !reconciled,
+      reused: !reservation.created,
     };
   } finally {
     if (reservationActive) await releaseSigningReservation(scope, signedRequest.reservationID);

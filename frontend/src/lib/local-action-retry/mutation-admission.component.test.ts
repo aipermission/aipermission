@@ -188,3 +188,32 @@ function json(value: unknown) {
     },
   });
 }
+
+it("re-signs after a long reconciliation prompt and atomically starts a targeted replacement", async () => {
+  const initial = await prepareLocalActionRetry(request(), { workspaceID: mutationTestWorkspace });
+  await markLocalActionRetryOutcome(initial, { status: "outcome_unknown", request_id: 41, ...body });
+  const now = Date.now();
+  const clock = vi.spyOn(Date, "now").mockReturnValue(now);
+  window.addEventListener(
+    localActionReconciliationEvent,
+    (event) => {
+      if (!(event instanceof CustomEvent)) throw new Error("missing event");
+      event.preventDefault();
+      clock.mockReturnValue(now + 180000);
+      event.detail.resolve(true);
+    },
+    { once: true },
+  );
+  try {
+    const next = await prepareLocalActionRetry(request(), { workspaceID: mutationTestWorkspace });
+    expect(next.idempotencyKey).not.toBe(initial.idempotencyKey);
+    expect(await getEntry(next.scope, next.signature)).toMatchObject({
+      state: "pending",
+      target_ref: body.target_ref,
+      action_name: body.action_name,
+    });
+    await completeLocalActionRetry(next);
+  } finally {
+    clock.mockRestore();
+  }
+});
