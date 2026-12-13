@@ -9,6 +9,7 @@ import {
   resolveLocalActionRetryEntry,
 } from "../local-action-retry.ts";
 import { connectorApprovalFixture } from "../../test/connector-action-fixtures.ts";
+import { reserveSigningKey } from "./signing.ts";
 import { getEntry, replaceReconciledEntry } from "./entries.ts";
 import {
   reconciledRequests,
@@ -117,7 +118,8 @@ for (const adapter of ["memory", "indexeddb"]) {
   test(`${adapter} records an explicitly replaced identity without authorizing the replacement implicitly`, async () => {
     useAdapter(adapter);
     const { entry } = await unknownEntry();
-    const next = await replaceReconciledEntry(scope, entry);
+    const { entry: next, attempt } = await replaceReconciledEntry(scope, entry, (await reserveSigningKey(scope)).id);
+    assert.equal(attempt.key, next.key);
     assert.notEqual(next.key, entry.key);
     assert.equal(requestWasReconciled(await reconciledRequests(scope), approval()), true);
     assert.equal((await getEntry(scope, next.signature))?.state, "pending");

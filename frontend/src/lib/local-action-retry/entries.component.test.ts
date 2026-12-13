@@ -49,11 +49,16 @@ describe("typed retry entry storage", () => {
       attemptID: attempt.id,
       reused: false,
     };
-    await expect(replaceReconciledEntry(scope, entry)).rejects.toThrow("retry identity changed");
+    const identity = { scope, signature, idempotencyKey: entry.key, revision: entry.revision };
+    await updateEntryIfMatching(identity, (current) => ({ ...current, state: "outcome_unknown" }));
+    const unknown = { ...entry, state: "outcome_unknown" as const };
+    const signed = await reserveSigningKey(scope);
+    await expect(replaceReconciledEntry(scope, unknown, signed.id)).rejects.toThrow("retry identity changed");
     await releaseEntryAttempt(prepared);
-    const replacement = await replaceReconciledEntry(scope, entry);
+    const { entry: replacement } = await replaceReconciledEntry(scope, unknown, signed.id);
     expect(replacement.key).not.toBe(entry.key);
-    await expect(replaceReconciledEntry(scope, entry)).rejects.toThrow("retry identity changed");
+    const again = await reserveSigningKey(scope);
+    await expect(replaceReconciledEntry(scope, unknown, again.id)).rejects.toThrow("retry identity changed");
     expect(await getEntry(scope, signature)).toEqual(replacement);
   });
 
