@@ -1,15 +1,20 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
+import type { ComponentProps } from "react";
 import { S3LifecycleDialog } from "./lifecycle-dialog";
+
+function renderPolicy(onRun: ComponentProps<typeof S3LifecycleDialog>["onRun"], theme = "dark") {
+  const props = { open: true, bucket: "test-bucket", inputClass: "", borderClass: "", mutedClass: "" };
+  render(<S3LifecycleDialog {...props} theme={theme} onClose={vi.fn()} onRun={onRun} />);
+  return userEvent.setup();
+}
 
 it("does not claim a partial rule covers the entire bucket or has no expiry", async () => {
   const onRun = vi.fn(async () => ({
     output: { configured: true, rules: [{ id: "tagged", status: "Enabled", summary_partial: true }], raw_xml: "<Filter/>" },
   }));
-  render(
-    <S3LifecycleDialog open bucket="test-bucket" theme="dark" inputClass="" borderClass="" mutedClass="" onClose={vi.fn()} onRun={onRun} />,
-  );
+  renderPolicy(onRun);
   await screen.findByText(/Partial rule summary/);
   expect(screen.getByText("<Filter/>")).toBeVisible();
   expect(screen.queryByText(/Prefix: whole bucket/)).toBeNull();
@@ -18,8 +23,24 @@ it("does not claim a partial rule covers the entire bucket or has no expiry", as
   expect(screen.queryByText(/Multipart: off/)).toBeNull();
 });
 
+it("shows verified complete rule scope and expiration instead of the partial-policy warning", async () => {
+  const onRun = vi.fn(async () => ({
+    output: {
+      configured: true,
+      rules: [{ id: "archive", status: "Disabled", prefix: "archive/", expire_current_after_days: 30, summary_partial: false }],
+      raw_xml: "verified complete policy",
+    },
+  }));
+  renderPolicy(onRun);
+  expect(await screen.findByText("Prefix: archive/")).toBeVisible();
+  expect(screen.getByText("disabled")).toBeVisible();
+  expect(screen.getByText("Current: 30d")).toBeVisible();
+  expect(screen.getByText("Noncurrent: off")).toBeVisible();
+  expect(screen.getByText("Multipart: off")).toBeVisible();
+  expect(screen.queryByText(/Partial rule summary/)).not.toBeInTheDocument();
+});
+
 it.each([null, { output: {} }, new Error("read failed")])("blocks changes until a policy read succeeds: %j", async (first) => {
-  const user = userEvent.setup();
   const onRun = vi
     .fn()
     .mockImplementationOnce(async () => {
@@ -27,9 +48,7 @@ it.each([null, { output: {} }, new Error("read failed")])("blocks changes until 
       return first;
     })
     .mockResolvedValue({ output: { configured: false } });
-  render(
-    <S3LifecycleDialog open bucket="test-bucket" theme="dark" inputClass="" borderClass="" mutedClass="" onClose={vi.fn()} onRun={onRun} />,
-  );
+  const user = renderPolicy(onRun);
   await screen.findByText("Current policy unavailable");
   expect(screen.queryByText("No lifecycle policy configured")).toBeNull();
   const ack = screen.getByRole("checkbox", { name: /replaces the complete/i });
@@ -41,15 +60,12 @@ it.each([null, { output: {} }, new Error("read failed")])("blocks changes until 
 });
 
 it("separates a confirmed deletion from a failed refresh and retires the previous policy", async () => {
-  const user = userEvent.setup();
   const onRun = vi
     .fn()
     .mockResolvedValueOnce({ output: { configured: true, rules: [], raw_xml: "old policy" } })
     .mockResolvedValueOnce({ output: { deleted: true } })
     .mockRejectedValueOnce(new Error("refresh failed"));
-  render(
-    <S3LifecycleDialog open bucket="test-bucket" theme="dark" inputClass="" borderClass="" mutedClass="" onClose={vi.fn()} onRun={onRun} />,
-  );
+  const user = renderPolicy(onRun);
   await user.click(await screen.findByRole("checkbox", { name: /remove the complete/i }));
   await user.click(screen.getByRole("button", { name: "Delete lifecycle policy" }));
   await screen.findByText("refresh failed");
@@ -60,52 +76,42 @@ it("separates a confirmed deletion from a failed refresh and retires the previou
   expect(onRun).toHaveBeenCalledTimes(3);
 });
 
-it("requires explicit acknowledgement before replacing the complete lifecycle policy", async () => {
-  const user = userEvent.setup();
+it.each([false, true])("requires fresh consent and preserves replacement fields (edited: %s)", async (edited) => {
   const onRun = vi.fn(async ({ actionName }: { actionName: string }) =>
     actionName === "get_bucket_lifecycle"
-      ? { output: { configured: true, rules: [], raw_xml: "<LifecycleConfiguration/>" } }
+      ? { output: { configured: !edited, rules: [], raw_xml: edited ? "" : "<LifecycleConfiguration/>" } }
       : { output: {} },
   );
-  render(
-    <S3LifecycleDialog open bucket="test-bucket" theme="dark" inputClass="" borderClass="" mutedClass="" onClose={vi.fn()} onRun={onRun} />,
-  );
-  await screen.findByText("<LifecycleConfiguration/>");
+  const user = renderPolicy(onRun, edited ? "light" : "dark");
+  await screen.findByText(edited ? "No lifecycle policy configured" : "<LifecycleConfiguration/>");
+  if (edited) {
+    for (const [label, value] of [
+      ["Rule ID", "reviewed-expiration"],
+      ["Object prefix", "archive/"],
+      ["Current days", "30"],
+      ["Noncurrent days", "60"],
+      ["Multipart days", "2"],
+    ])
+      fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    await user.click(screen.getByRole("checkbox", { name: "enable replacement rule" }));
+  }
   expect(screen.getByRole("button", { name: "Replace lifecycle policy" })).toBeDisabled();
-  await user.click(screen.getByRole("checkbox", { name: /replaces the complete lifecycle policy/i }));
+  await user.click(screen.getByRole("checkbox", { name: /replaces the complete lifecycle policy/ }));
   await user.click(screen.getByRole("button", { name: "Replace lifecycle policy" }));
-  await waitFor(() =>
-    expect(onRun).toHaveBeenCalledWith(
-      expect.objectContaining({
-        actionName: "replace_bucket_lifecycle",
-        input: expect.objectContaining({ rule_id: "aipermission-expiration", abort_incomplete_multipart_days: 7 }),
-      }),
-    ),
-  );
-});
-
-it.each(["Delete", "Replace"])("requires a fresh policy and new consent after an uncertain %s", async (verb) => {
-  const user = userEvent.setup();
-  const policy = { output: { configured: true, rules: [], raw_xml: "verified" } };
-  const onRun = vi
-    .fn()
-    .mockResolvedValueOnce(policy)
-    .mockRejectedValueOnce(Object.assign(new Error("Unknown outcome"), { actionItem: { status: "outcome_unknown" } }))
-    .mockResolvedValue(policy);
-  render(
-    <S3LifecycleDialog open bucket="test-bucket" theme="dark" inputClass="" borderClass="" mutedClass="" onClose={vi.fn()} onRun={onRun} />,
-  );
-  const remove = await screen.findByRole("checkbox", { name: /remove the complete/i });
-  const replace = screen.getByRole("checkbox", { name: /replaces the complete/i });
-  await user.click(remove);
-  await user.click(replace);
-  await user.click(screen.getByRole("button", { name: verb + " lifecycle policy" }));
-  expect(await screen.findByText("Current policy unavailable")).toBeVisible();
-  expect(replace).toBeDisabled();
-  await user.click(screen.getByRole("button", { name: "Refresh" }));
-  expect(await screen.findByRole("checkbox", { name: /remove the complete/i })).not.toBeChecked();
-  expect(replace).not.toBeChecked();
-  expect(onRun).toHaveBeenCalledTimes(3);
+  await waitFor(() => expect(screen.getByText("Lifecycle policy replaced.")).toBeVisible());
+  expect(onRun.mock.calls).toContainEqual([
+    expect.objectContaining({
+      actionName: "replace_bucket_lifecycle",
+      input: {
+        rule_id: edited ? "reviewed-expiration" : "aipermission-expiration",
+        prefix: edited ? "archive/" : "",
+        expire_current_after_days: edited ? 30 : 0,
+        expire_noncurrent_after_days: edited ? 60 : 0,
+        abort_incomplete_multipart_days: edited ? 2 : 7,
+        enabled: !edited,
+      },
+    }),
+  ]);
 });
 
 it.each([
@@ -113,8 +119,9 @@ it.each([
   { verb: "Replace", failure: null },
   { verb: "Delete", failure: "provider disconnected" },
   { verb: "Replace", failure: "provider disconnected" },
+  { verb: "Delete", failure: Object.assign(new Error("Unknown outcome"), { actionItem: { status: "outcome_unknown" } }) },
+  { verb: "Replace", failure: Object.assign(new Error("Unknown outcome"), { actionItem: { status: "outcome_unknown" } }) },
 ])("retires the verified policy after an unconfirmed lifecycle write: %j", async ({ verb, failure }) => {
-  const user = userEvent.setup();
   const policy = { output: { configured: true, rules: [], raw_xml: "verified policy" } };
   const onRun = vi
     .fn()
@@ -124,9 +131,7 @@ it.each([
       return null;
     })
     .mockResolvedValue(policy);
-  render(
-    <S3LifecycleDialog open bucket="test-bucket" theme="dark" inputClass="" borderClass="" mutedClass="" onClose={vi.fn()} onRun={onRun} />,
-  );
+  const user = renderPolicy(onRun);
   await user.click(await screen.findByRole("checkbox", { name: /remove the complete/i }));
   const acknowledgement = screen.getByRole("checkbox", { name: /replaces the complete/i });
   await user.click(acknowledgement);
@@ -141,7 +146,9 @@ it.each([
   expect(screen.getByRole("button", { name: "Replace lifecycle policy" })).toBeDisabled();
   expect(onRun).toHaveBeenCalledTimes(2);
   if (failure) {
-    expect(screen.getByText(`Bucket lifecycle ${verb === "Replace" ? "replacement" : "deletion"} failed.`)).toBeVisible();
+    const message =
+      failure instanceof Error ? failure.message : `Bucket lifecycle ${verb === "Replace" ? "replacement" : "deletion"} failed.`;
+    expect(screen.getByText(message)).toBeVisible();
   }
 
   await user.click(screen.getByRole("button", { name: "Refresh" }));

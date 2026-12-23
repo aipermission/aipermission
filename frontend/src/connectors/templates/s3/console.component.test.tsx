@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
@@ -6,6 +6,21 @@ import { S3ConnectorConsoleTemplate } from "./console";
 import { gatewayTargetFixture } from "../../../test/connector-inventory-fixtures";
 import { apiPost } from "../../../lib/api";
 import { connectorActionFixture, connectorActionRequest } from "../../../test/connector-action-fixtures";
+import { consoleWorkspaceFixture } from "../../../test/console-workspace-fixtures";
+
+const lifecycleImport = vi.hoisted(() => {
+  let release!: () => void;
+  let loaded!: () => void;
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  const ready = new Promise<void>((resolve) => (loaded = resolve));
+  return { gate, ready, release, loaded };
+});
+vi.mock("./lifecycle-dialog", async (importOriginal) => {
+  await lifecycleImport.gate;
+  const module = await importOriginal<typeof import("./lifecycle-dialog")>();
+  lifecycleImport.loaded();
+  return module;
+});
 
 vi.mock("../../../lib/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../../lib/api")>()),
@@ -42,8 +57,8 @@ beforeEach(() => {
     });
 });
 
-function renderActiveConsole() {
-  const props: ComponentProps<typeof S3ConnectorConsoleTemplate> = {
+function renderActiveConsole(overrides: Partial<ComponentProps<typeof S3ConnectorConsoleTemplate>> = {}) {
+  const props = consoleWorkspaceFixture({
     target: gatewayTargetFixture({
       ref: "s3:1:1",
       connector_kind: "s3",
@@ -51,43 +66,55 @@ function renderActiveConsole() {
       transfer_runtime_id: 7,
       config: { bucket: "test-bucket" },
     }),
-    approvals: { state: "ready", data: [], error: null },
-    theme: "dark",
     session: { active: true, startedAt: "s3-session" },
-    onNewStructuredSession: vi.fn(),
-    onRefreshActivity: vi.fn(),
-  };
+    ...overrides,
+  });
   return { props, ...render(<S3ConnectorConsoleTemplate {...props} />) };
 }
 
+it("retires deferred lifecycle reads and restores opener focus after a cold load", async () => {
+  const user = userEvent.setup();
+  const { props, rerender } = renderActiveConsole();
+  await screen.findByTitle("alpha.txt");
+  try {
+    await user.click(screen.getByTitle("Bucket lifecycle"));
+    expect(await screen.findByRole("status")).toHaveTextContent("Loading lifecycle policy...");
+    expect(screen.getByTitle("Bucket lifecycle")).toHaveFocus();
+    rerender(<S3ConnectorConsoleTemplate {...props} session={{ active: false, startedAt: "s3-session" }} />);
+    expect(screen.getByText("No active S3 session")).toBeVisible();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(vi.mocked(apiPost).mock.calls.map(([, payload]) => connectorActionRequest(payload).action_name)).toEqual(["list_objects"]);
+    rerender(<S3ConnectorConsoleTemplate {...props} session={{ active: true, startedAt: "new-s3-session" }} />);
+    await screen.findByTitle("alpha.txt");
+    const opener = screen.getByTitle("Bucket lifecycle");
+    await user.click(opener);
+    expect(await screen.findByRole("status")).toHaveTextContent("Loading lifecycle policy...");
+    await act(async () => {
+      lifecycleImport.release();
+      await lifecycleImport.ready;
+    });
+    await screen.findByText("No rules to display.");
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(opener).toHaveFocus());
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(
+      vi.mocked(apiPost).mock.calls.filter(([, payload]) => connectorActionRequest(payload).action_name === "get_bucket_lifecycle"),
+    ).toHaveLength(1);
+  } finally {
+    lifecycleImport.release();
+  }
+});
+
 it("starts an inactive S3 console through the structured session control", async () => {
   const onNewStructuredSession = vi.fn();
-  render(
-    <S3ConnectorConsoleTemplate
-      target={gatewayTargetFixture({ ref: "s3:1:1", connector_kind: "s3", name: "objects", config: { bucket: "test-bucket" } })}
-      approvals={{ state: "ready", data: [], error: null }}
-      theme="dark"
-      session={{ active: false, startedAt: "" }}
-      onNewStructuredSession={onNewStructuredSession}
-      onRefreshActivity={vi.fn()}
-    />,
-  );
+  renderActiveConsole({ session: { active: false, startedAt: "" }, onNewStructuredSession });
   expect(screen.getByText("No active S3 session")).toBeInTheDocument();
   await userEvent.setup().click(screen.getByRole("button", { name: "Start S3 session" }));
   expect(onNewStructuredSession).toHaveBeenCalledOnce();
 });
 
 it("does not interpret a live console session as an active structured object browser", () => {
-  render(
-    <S3ConnectorConsoleTemplate
-      target={gatewayTargetFixture({ ref: "s3:1:1", connector_kind: "s3", config: { bucket: "test-bucket" } })}
-      approvals={{ state: "ready", data: [], error: null }}
-      theme="dark"
-      session={{ id: 9, status: "live" }}
-      onNewStructuredSession={vi.fn()}
-      onRefreshActivity={vi.fn()}
-    />,
-  );
+  renderActiveConsole({ session: { id: 9, status: "live" } });
   expect(screen.getByText("No active S3 session")).toBeInTheDocument();
 });
 
@@ -137,6 +164,9 @@ it("opens native object dialogs and resets them when the structured session ends
   const user = userEvent.setup();
   const { rerender, props } = renderActiveConsole();
   await user.click(await screen.findByTitle("alpha.txt"));
+  expect(vi.mocked(apiPost).mock.calls.some(([, payload]) => connectorActionRequest(payload).action_name === "get_bucket_lifecycle")).toBe(
+    false,
+  );
   await waitFor(() => expect(screen.getByTitle("Object versions")).toBeEnabled());
   await user.click(screen.getByTitle("Object versions"));
   const versions = await screen.findByRole("dialog", { name: "S3 object versions" });
@@ -147,8 +177,8 @@ it("opens native object dialogs and resets them when the structured session ends
   expect(within(presign).getByRole("textbox", { name: "Object key" })).toHaveValue("alpha.txt");
   await user.click(within(presign).getByRole("button", { name: "Close" }));
   await user.click(screen.getByTitle("Bucket lifecycle"));
+  await screen.findByText("No rules to display.");
   const lifecycle = screen.getByRole("dialog", { name: /lifecycle/i });
-  await within(lifecycle).findByText("No rules to display.");
   await user.click(within(lifecycle).getByRole("button", { name: "Close" }));
   await user.click(screen.getByTitle("Create a small object"));
   const upload = screen.getByRole("dialog", { name: "Upload S3 objects" });
@@ -158,6 +188,18 @@ it("opens native object dialogs and resets them when the structured session ends
   await user.click(screen.getByTitle("Create a small object"));
   rerender(<S3ConnectorConsoleTemplate {...props} session={{ active: false, startedAt: "s3-session" }} />);
   expect(screen.getByText("No active S3 session")).toBeVisible();
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+});
+
+it("reviews lifecycle defaults when the target has no explicit bucket metadata", async () => {
+  const user = userEvent.setup();
+  renderActiveConsole({ target: gatewayTargetFixture({ ref: "s3:1:1", connector_kind: "s3" }) });
+  await screen.findByTitle("alpha.txt");
+  await user.click(screen.getByTitle("Bucket lifecycle"));
+  await screen.findByText("No rules to display.");
+  const dialog = screen.getByRole("dialog", { name: "S3 bucket lifecycle" });
+  expect(dialog).toHaveAccessibleDescription("bucket");
+  await user.click(within(dialog).getByRole("button", { name: "Close" }));
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
 

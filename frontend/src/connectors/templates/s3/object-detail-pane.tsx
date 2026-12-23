@@ -1,11 +1,10 @@
-import { Download, Link2, Trash2 } from "lucide-react";
+import { Clock3, Download, Link2, Trash2 } from "lucide-react";
 import type { ComponentType } from "react";
 import { Button } from "../../../components/ui/button";
 import { formatBytes } from "../../../lib/file-transfer-utils";
 import { connectorActionBusy } from "../_shared/action-state";
 import { connectorConsoleTheme } from "../_shared/console-theme";
 import { shortDate } from "./helpers";
-import { LifecycleIcon } from "./lifecycle-dialog";
 import { S3MetadataPanel } from "./metadata-panel";
 import type { S3MetadataPanelProps } from "./metadata-panel";
 import { VersionsIcon } from "./versions-dialog";
@@ -59,7 +58,7 @@ export function S3ObjectDetailPane({
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <IconButton label="Bucket lifecycle" disabled={!active || disabled} onClick={onOpenLifecycle} icon={LifecycleIcon} />
+              <IconButton label="Bucket lifecycle" disabled={!active || disabled} onClick={onOpenLifecycle} icon={Clock3} />
               <IconButton label="Create temporary S3 URL" disabled={!active || disabled} onClick={onOpenPresign} icon={Link2} />
               <IconButton label="Object versions" disabled={!selectedKey || disabled} onClick={onOpenVersions} icon={VersionsIcon} />
               <IconButton label="Download object" disabled={!selectedKey || disabled} onClick={onDownload} icon={Download} />

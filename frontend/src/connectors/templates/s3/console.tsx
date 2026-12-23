@@ -1,11 +1,12 @@
 import { Database } from "lucide-react";
-import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
+import { lazy, Suspense, useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import { FileTransferDialog } from "../../../components/file-transfer/file-transfer-dialog";
+import { Dialog } from "../../../components/ui/dialog";
+import { Notice } from "../../../components/ui/notice";
 import { connectorConsoleTheme } from "../_shared/console-theme";
 import { StructuredSessionEmpty } from "../_shared/structured-session-empty";
 import { S3ConfirmDialog, S3UploadDialog } from "./dialogs";
 import { S3EndpointFooter } from "./endpoint-footer";
-import { S3LifecycleDialog } from "./lifecycle-dialog";
 import { S3ObjectBrowser } from "./object-browser";
 import { S3ObjectDetailPane } from "./object-detail-pane";
 import { S3PresignDialog } from "./presign-dialog";
@@ -17,6 +18,18 @@ import { S3VersionsDialog } from "./versions-dialog";
 import type { ConsoleWorkspaceSlotProps } from "../../../components/console/console-workspace-types";
 import { structuredConsoleSlotSession } from "../_shared/console-slot-session";
 import { s3ConsoleTarget, type S3ConsoleTarget } from "./console-target";
+
+const S3LifecycleDialog = lazy(() =>
+  import("./lifecycle-dialog").then((module) => ({ default: module.S3LifecycleDialog })).catch(() => ({ default: LifecycleLoadFailure })),
+);
+
+function LifecycleLoadFailure({ onClose }: { onClose: () => void }) {
+  return (
+    <Dialog open title="S3 bucket lifecycle" onClose={onClose}>
+      <Notice tone="bad">Lifecycle window could not load. Refresh AIPermission before trying again.</Notice>
+    </Dialog>
+  );
+}
 
 type S3ConsoleProps = Pick<
   ConsoleWorkspaceSlotProps,
@@ -184,6 +197,7 @@ function S3ConsoleDialogs({
   lifecycleOpen: boolean;
   setLifecycleOpen: Dispatch<SetStateAction<boolean>>;
 }) {
+  const closeLifecycle = () => setLifecycleOpen(false);
   return (
     <>
       <FileTransferDialog
@@ -229,17 +243,27 @@ function S3ConsoleDialogs({
           if (isCurrent() && browser.selectedKey) await browser.readObjectMetadata(browser.selectedKey);
         }}
       />
-      <S3LifecycleDialog
-        open={lifecycleOpen}
-        scopeKey={scopeKey}
-        bucket={target.config?.bucket || "bucket"}
-        theme={theme}
-        inputClass={classes.input}
-        borderClass={classes.border}
-        mutedClass={classes.muted}
-        onClose={() => setLifecycleOpen(false)}
-        onRun={browser.runS3Action}
-      />
+      {lifecycleOpen ? (
+        <Suspense
+          fallback={
+            <div role="status" className="fixed bottom-4 right-4 z-50">
+              <Notice>Loading lifecycle policy...</Notice>
+            </div>
+          }
+        >
+          <S3LifecycleDialog
+            open
+            scopeKey={scopeKey}
+            bucket={target.config?.bucket || "bucket"}
+            theme={theme}
+            inputClass={classes.input}
+            borderClass={classes.border}
+            mutedClass={classes.muted}
+            onClose={closeLifecycle}
+            onRun={browser.runS3Action}
+          />
+        </Suspense>
+      ) : null}
       <S3UploadDialog
         value={upload.uploadDialog}
         theme={theme}
