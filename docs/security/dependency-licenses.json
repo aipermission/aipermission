@@ -11,11 +11,11 @@
   "sources": [
     {
       "path": "frontend/package.json",
-      "sha256": "73cb721cd6049bbdcf1ac50717a04df6cc82ced32ad3468bb498fe508e006e1b"
+      "sha256": "0bb4cdafa560c9767df625647d1af72b14f71dfe85cbcefc7d411c0e7d39f65e"
     },
     {
       "path": "frontend/package-lock.json",
-      "sha256": "7c16bb8b5d93fab616c7579d48334f0212424160d8aed1ee73e7fb857803aec4"
+      "sha256": "b9aacb3f95327d622d5b9d42fa908f8e9bad4bb0441dfeee3cbb47a80cc53a37"
     },
     {
       "path": "packages/mcp/package.json",
@@ -59,7 +59,7 @@
       "declared_license": "AGPL-3.0-only",
       "resolved": null,
       "integrity": null,
-      "metadata_sha256": "1cecc8a37e54a88dfd0c99fde7bb2bedc653f594973f725536a5cd81ab38bd9a"
+      "metadata_sha256": "3822bfd968e7d9a43120fad8886fc7209bf629eb00cbb76d1dd422fb51f3c5ab"
     },
     {
       "source": "frontend/package-lock.json",
@@ -75,21 +75,51 @@
       "source": "frontend/package-lock.json",
       "location": "node_modules/@asamuzakjp/css-color",
       "name": "@asamuzakjp/css-color",
-      "version": "3.2.0",
+      "version": "4.1.2",
       "declared_license": "MIT",
-      "resolved": "https://registry.npmjs.org/@asamuzakjp/css-color/-/css-color-3.2.0.tgz",
-      "integrity": "sha512-K1A6z8tS3XsmCMM86xoWdn7Fkdn9m6RSVtocUrJYIwZnFVkng/PvkEoWtOWmP+Scc6saYWHWZYbndEEXxl24jw==",
-      "metadata_sha256": "6c8f7e6f37cfd38678b8169f1d33acf642cd10343a4c9418e51415a0c5789f24"
+      "resolved": "https://registry.npmjs.org/@asamuzakjp/css-color/-/css-color-4.1.2.tgz",
+      "integrity": "sha512-NfBUvBaYgKIuq6E/RBLY1m0IohzNHAYyaJGuTK79Z23uNwmz2jl1mPsC5ZxCCxylinKhT1Amn5oNTlx1wN8cQg==",
+      "metadata_sha256": "1821a0c47e8b3800b08834f9cf37d776f14ae91d3172bc9f2bdd8c2c6011803e"
     },
     {
       "source": "frontend/package-lock.json",
       "location": "node_modules/@asamuzakjp/css-color/node_modules/lru-cache",
       "name": "lru-cache",
-      "version": "10.4.3",
-      "declared_license": "ISC",
-      "resolved": "https://registry.npmjs.org/lru-cache/-/lru-cache-10.4.3.tgz",
-      "integrity": "sha512-JNAzZcXrCt42VGLuYz0zfAzDfAvJWW6AfYlDBQyDV5DClI2m5sAmK+OIO7s59XfsRsWHp02jAJrRadPRGTt6SQ==",
-      "metadata_sha256": "ede0537a8d8abd2e137dd7ed44fb81a2bde3cef563516faf94af2b5d21bd9ca2"
+      "version": "11.6.6",
+      "declared_license": "BlueOak-1.0.0",
+      "resolved": "https://registry.npmjs.org/lru-cache/-/lru-cache-11.6.6.tgz",
+      "integrity": "sha512-Heyr7jU6mBSH7OHibrSrq9YqnGbWmIoYpJgGwhht+5bKBRHK1yPNf/OFk+1MnWTewID1IoALBqctcte5zvu/Kw==",
+      "metadata_sha256": "8d4ed7948399fd5361bc8f95bea9f08f7830065c29075a62e0fe5993ebe7713a"
+    },
+    {
+      "source": "frontend/package-lock.json",
+      "location": "node_modules/@asamuzakjp/dom-selector",
+      "name": "@asamuzakjp/dom-selector",
+      "version": "6.8.1",
+      "declared_license": "MIT",
+      "resolved": "https://registry.npmjs.org/@asamuzakjp/dom-selector/-/dom-selector-6.8.1.tgz",
+      "integrity": "sha512-MvRz1nCqW0fsy8Qz4dnLIvhOlMzqDVBabZx6lH+YywFDdjXhMY37SmpV1XFX3JzG5GWHn63j6HX6QPr3lZXHvQ==",
+      "metadata_sha256": "8b17d37bf46f3da849e561e1f6578c6d9c736b228020987e314ae3e4ec2499b3"
+    },
+    {
+      "source": "frontend/package-lock.json",
+      "location": "node_modules/@asamuzakjp/dom-selector/node_modules/lru-cache",
+      "name": "lru-cache",
+      "version": "11.6.6",
+      "declared_license": "BlueOak-1.0.0",
+      "resolved": "https://registry.npmjs.org/lru-cache/-/lru-cache-11.6.6.tgz",
+      "integrity": "sha512-Heyr7jU6mBSH7OHibrSrq9YqnGbWmIoYpJgGwhht+5bKBRHK1yPNf/OFk+1MnWTewID1IoALBqctcte5zvu/Kw==",
+      "metadata_sha256": "8d4ed7948399fd5361bc8f95bea9f08f7830065c29075a62e0fe5993ebe7713a"
+    },
+    {
+      "source": "frontend/package-lock.json",
+      "location": "node_modules/@asamuzakjp/nwsapi",
+      "name": "@asamuzakjp/nwsapi",
+      "version": "2.3.9",
+      "declared_license": "MIT",
+      "resolved": "https://registry.npmjs.org/@asamuzakjp/nwsapi/-/nwsapi-2.3.9.tgz",
+      "integrity": "sha512-n8GuYSrI9bF7FFZ/SjhwevlHc8xaVlb/7HmHelnc/PZXBD2ZR49NnN9sMMuDdEGPeeRQ5d0hqlSlEpgCX3Wl0Q==",
+      "metadata_sha256": "b77697319c97ee4e868c80ecb4f855d2abb004bdef193b5f61635da3be1b9b75"
     },
     {
       "source": "frontend/package-lock.json",
@@ -335,51 +365,61 @@
       "source": "frontend/package-lock.json",
       "location": "node_modules/@csstools/color-helpers",
       "name": "@csstools/color-helpers",
-      "version": "5.1.0",
+      "version": "6.1.3",
       "declared_license": "MIT-0",
-      "resolved": "https://registry.npmjs.org/@csstools/color-helpers/-/color-helpers-5.1.0.tgz",
-      "integrity": "sha512-S11EXWJyy0Mz5SYvRmY8nJYTFFd1LCNV+7cXyAgQtOOuzb4EsgfqDufL+9esx72/eLhsRdGZwaldu/h+E4t4BA==",
-      "metadata_sha256": "6d46a1f3e824947a8089817ce48f2de4bb91ce3b854eb34351760aee3411967c"
+      "resolved": "https://registry.npmjs.org/@csstools/color-helpers/-/color-helpers-6.1.3.tgz",
+      "integrity": "sha512-c6CpX5G1pvuOKTXiRFJ54Lzc8zQrZ3qUjp44QC5DJNt1OmA1vmfUxOMCcKdDqsvffVDG0/MHnY63J+Mn0nmdUg==",
+      "metadata_sha256": "3da624c04936998fde4a364e5ba3b5a2055ddd84cbd120540416fa643f9f2d14"
     },
     {
       "source": "frontend/package-lock.json",
       "location": "node_modules/@csstools/css-calc",
       "name": "@csstools/css-calc",
-      "version": "2.1.4",
+      "version": "3.4.4",
       "declared_license": "MIT",
-      "resolved": "https://registry.npmjs.org/@csstools/css-calc/-/css-calc-2.1.4.tgz",
-      "integrity": "sha512-3N8oaj+0juUw/1H3YwmDDJXCgTB1gKU6Hc/bB502u9zR0q2vd786XJH9QfrKIEgFlZmhZiq6epXl4rHqhzsIgQ==",
-      "metadata_sha256": "f756e7b41a63c1be6051314a8799072cb65833f2573fca2b0e9b3f927efbed9c"
+      "resolved": "https://registry.npmjs.org/@csstools/css-calc/-/css-calc-3.4.4.tgz",
+      "integrity": "sha512-Jwo1Z8DUsZ8xVOLBdLMfhjJFvWD6pqaUTlBNQZ+qIB2i9g7yG8kd/UBJj2c9J9Twr+u87cjy9BjkmfvMbyOk3Q==",
+      "metadata_sha256": "323cd7a947847532cfb59ae9870137d229d452cf4196d3fb75b9a8f5a554cac5"
     },
     {
       "source": "frontend/package-lock.json",
       "location": "node_modules/@csstools/css-color-parser",
       "name": "@csstools/css-color-parser",
-      "version": "3.1.0",
+      "version": "4.2.8",
       "declared_license": "MIT",
-      "resolved": "https://registry.npmjs.org/@csstools/css-color-parser/-/css-color-parser-3.1.0.tgz",
-      "integrity": "sha512-nbtKwh3a6xNVIp/VRuXV64yTKnb1IjTAEEh3irzS+HkKjAOYLTGNb9pmVNntZ8iVBHcWDA2Dof0QtPgFI1BaTA==",
-      "metadata_sha256": "4b4042ff1d5b8c07410e4c57ff6a2feda26782a8434ce9434a75af082b8b87f8"
+      "resolved": "https://registry.npmjs.org/@csstools/css-color-parser/-/css-color-parser-4.2.8.tgz",
+      "integrity": "sha512-JLsKBee9dmnA3L+H+vYK4lQ6n5CoY3yEnh33zdlMutRfrTxtqt+hFeoZ1maHRt5vLw67huDLpOkDb3rl9A51MQ==",
+      "metadata_sha256": "53c6f3fd9efa9f6d55c227e06ae88db4a79c19b7b1f1bc89a34bc08429bbe6cb"
     },
     {
       "source": "frontend/package-lock.json",
       "location": "node_modules/@csstools/css-parser-algorithms",
       "name": "@csstools/css-parser-algorithms",
-      "version": "3.0.5",
+      "version": "4.0.3",
       "declared_license": "MIT",
-      "resolved": "https://registry.npmjs.org/@csstools/css-parser-algorithms/-/css-parser-algorithms-3.0.5.tgz",
-      "integrity": "sha512-DaDeUkXZKjdGhgYaHNJTV9pV7Y9B3b644jCLs9Upc3VeNGg6LWARAT6O+Q+/COo+2gg/bM5rhpMAtf70WqfBdQ==",
-      "metadata_sha256": "e06f1618fec833eee6548319eca5b08872a428338081f5bb1470fee8cfa36707"
+      "resolved": "https://registry.npmjs.org/@csstools/css-parser-algorithms/-/css-parser-algorithms-4.0.3.tgz",
+      "integrity": "sha512-EpCfUDaJtwohPHC7egoXxPGT/R1/WyyAhw87MKB/7BPPZvZU+IcEqo4er5FpLnby2Gvwt9Lpxy+WNEDyFjoXtA==",
+      "metadata_sha256": "79febf8158ddbd9e0c4d2097455fc4bcbc40a2b813bdab20ae06fc98e94164c3"
+    },
+    {
+      "source": "frontend/package-lock.json",
+      "location": "node_modules/@csstools/css-syntax-patches-for-csstree",
+      "name": "@csstools/css-syntax-patches-for-csstree",
+      "version": "1.1.17",
+      "declared_license": "MIT-0",
+      "resolved": "https://registry.npmjs.org/@csstools/css-syntax-patches-for-csstree/-/css-syntax-patches-for-csstree-1.1.17.tgz",
+      "integrity": "sha512-IPx9W33+t0Yt5TVb+Y7oICrThOIry0TY6GuXfSHOatxA0uiHqbzi98Gai905lpBAX1m/LH7iI96e9jcI7Dkvxw==",
+      "metadata_sha256": "14eb00da291dadc8f2f4004dd50c83b728389698590e769f9a420d383426c11b"
     },
     {
       "source": "frontend/package-lock.json",
       "location": "node_modules/@csstools/css-tokenizer",
       "name": "@csstools/css-tokenizer",
-      "version": "3.0.4",
+      "version": "4.0.3",
       "declared_license": "MIT",
-      "resolved": "https://registry.npmjs.org/@csstools/css-tokenizer/-/css-tokenizer-3.0.4.tgz",
-      "integrity": "sha512-Vd/9EVDiu6PPJt9yAh6roZP6El1xHrdvIVGjyBsHR0RYwNHgL7FJPyIIW4fANJNG6FtyZfvlRPpFI4ZM/lubvw==",
-      "metadata_sha256": "ec037992c99abd2e60836c7bf9b7f9effd1f5de2c49f972acadf7286bf1c187b"
+      "resolved": "https://registry.npmjs.org/@csstools/css-tokenizer/-/css-tokenizer-4.0.3.tgz",
+      "integrity": "sha512-gdkFe/Z4KU1q8Y5S3GYScXGcOnO56dgWwIs5+97Ij1VIKISItOIUlCXUq4VLbdnRclF+SSQ49sLsn3KeV111AA==",
+      "metadata_sha256": "a415d3adfe484304464e765f2f382cf81b35826ec2280045560319bb13307dae"
     },
     {
       "source": "frontend/package-lock.json",
@@ -2163,6 +2203,16 @@
     },
     {
       "source": "frontend/package-lock.json",
+      "location": "node_modules/bidi-js",
+      "name": "bidi-js",
+      "version": "1.1.0",
+      "declared_license": "MIT",
+      "resolved": "https://registry.npmjs.org/bidi-js/-/bidi-js-1.1.0.tgz",
+      "integrity": "sha512-fX1Onk0tdVPC7obPWB5EbJ1z7NVhLq4m2xZLq2YXBkxzMXIGRpNMU88n0EPgWseKl12J7zXs7qrDxPK4sRs2fg==",
+      "metadata_sha256": "4d72629acafcafcfd9a80871535b07936297de19d66375cd2072d63b8012cd5a"
+    },
+    {
+      "source": "frontend/package-lock.json",
       "location": "node_modules/brace-expansion",
       "name": "brace-expansion",
       "version": "5.1.6",
@@ -2283,6 +2333,16 @@
     },
     {
       "source": "frontend/package-lock.json",
+      "location": "node_modules/css-tree",
+      "name": "css-tree",
+      "version": "3.2.1",
+      "declared_license": "MIT",
+      "resolved": "https://registry.npmjs.org/css-tree/-/css-tree-3.2.1.tgz",
+      "integrity": "sha512-X7sjQzceUhu1u7Y/ylrRZFU2FS6LRiFVp6rKLPg23y3x3c3DOKAwuXGDp+PAGjh6CSnCjYeAul8pcT8bAl+lSA==",
+      "metadata_sha256": "becd592c5e32fd0e8add0bb98911754de5b3b91f027c32bee1ba74b74e68f6e7"
+    },
+    {
+      "source": "frontend/package-lock.json",
       "location": "node_modules/css.escape",
       "name": "css.escape",
       "version": "1.5.1",
@@ -2295,11 +2355,21 @@
       "source": "frontend/package-lock.json",
       "location": "node_modules/cssstyle",
       "name": "cssstyle",
-      "version": "4.6.0",
+      "version": "5.3.7",
       "declared_license": "MIT",
-      "resolved": "https://registry.npmjs.org/cssstyle/-/cssstyle-4.6.0.tgz",
-      "integrity": "sha512-2z+rWdzbbSZv6/rhtvzvqeZQHrBaqgogqt85sqFNbabZOuFbCVFb8kPeEtZjiKkbrm395irpNKiYeFeLiQnFPg==",
-      "metadata_sha256": "b809db8015590eb2f4a1d723ffb20b323b2ec2de1f2b2c93ed00449bcb2c24bb"
+      "resolved": "https://registry.npmjs.org/cssstyle/-/cssstyle-5.3.7.tgz",
+      "integrity": "sha512-7D2EPVltRrsTkhpQmksIu+LxeWAIEk6wRDMJ1qljlv+CKHJM+cJLlfhWIzNA44eAsHXSNe3+vO6DW1yCYx8SuQ==",
+      "metadata_sha256": "77c21230dbe5a1e3e05832b346a0aa7786497a113fef69e6c3e58b5a74f23e86"
+    },
+    {
+      "source": "frontend/package-lock.json",
+      "location": "node_modules/cssstyle/node_modules/lru-cache",
+      "name": "lru-cache",
+      "version": "11.6.6",
+      "declared_license": "BlueOak-1.0.0",
+      "resolved": "https://registry.npmjs.org/lru-cache/-/lru-cache-11.6.6.tgz",
+      "integrity": "sha512-Heyr7jU6mBSH7OHibrSrq9YqnGbWmIoYpJgGwhht+5bKBRHK1yPNf/OFk+1MnWTewID1IoALBqctcte5zvu/Kw==",
+      "metadata_sha256": "8d4ed7948399fd5361bc8f95bea9f08f7830065c29075a62e0fe5993ebe7713a"
     },
     {
       "source": "frontend/package-lock.json",
@@ -2325,11 +2395,21 @@
       "source": "frontend/package-lock.json",
       "location": "node_modules/data-urls",
       "name": "data-urls",
+      "version": "6.0.1",
+      "declared_license": "MIT",
+      "resolved": "https://registry.npmjs.org/data-urls/-/data-urls-6.0.1.tgz",
+      "integrity": "sha512-euIQENZg6x8mj3fO6o9+fOW8MimUI4PpD/fZBhJfeioZVy9TUpM4UY7KjQNVZFlqwJ0UdzRDzkycB997HEq1BQ==",
+      "metadata_sha256": "bec3056ee451d32bc49200854b0f37d77bb916f93e789f99189b21373406eec5"
+    },
+    {
+      "source": "frontend/package-lock.json",
+      "location": "node_modules/data-urls/node_modules/whatwg-mimetype",
+      "name": "whatwg-mimetype",
       "version": "5.0.0",
       "declared_license": "MIT",
-      "resolved": "https://registry.npmjs.org/data-urls/-/data-urls-5.0.0.tgz",
-      "integrity": "sha512-ZYP5VBHshaDAiVZxjbRVcFJpc+4xGgT0bK3vzy1HLN8jTO975HEbuYzZJcHoQEY5K1a0z8YayJkyVETa08eNTg==",
-      "metadata_sha256": "08389e8401a0b3d38ec302c7a36caebcc04a360a960309fe6355e84512b99d05"
+      "resolved": "https://registry.npmjs.org/whatwg-mimetype/-/whatwg-mimetype-5.0.0.tgz",
+      "integrity": "sha512-sXcNcHOC51uPGF0P/D4NVtrkjSU2fNsm9iog4ZvZJsL3rjoDAzXZhkm2MWt1y+PUdggKAYVoMAIYcs78wJ51Cw==",
+      "metadata_sha256": "e379ba0519d855a7d197abebb307c272bc19f031f3009e96a2b3e5622c1341dd"
     },
     {
       "source": "frontend/package-lock.json",
@@ -2435,11 +2515,11 @@
       "source": "frontend/package-lock.json",
       "location": "node_modules/entities",
       "name": "entities",
-      "version": "6.0.1",
+      "version": "9.0.0",
       "declared_license": "BSD-2-Clause",
-      "resolved": "https://registry.npmjs.org/entities/-/entities-6.0.1.tgz",
-      "integrity": "sha512-aN97NXWF6AWBTahfVOIrB/NShkzi5H7F9r1s9mD3cDj4Ko5f2qhhVoYMibXF7GlLveb/D2ioWay8lxI97Ven3g==",
-      "metadata_sha256": "8caea6eca1e2e621ac7acee44a73ff8616027055e1fdf0a0b88802ef60cbfc9d"
+      "resolved": "https://registry.npmjs.org/entities/-/entities-9.0.0.tgz",
+      "integrity": "sha512-oJFNDJg3kTPwAD1cNn2+WmUq4wFoo09npc3Ydf1D7ED4smRiWrsKnaLxykrTWgyGEcusc87P5dxlAleol9kpkg==",
+      "metadata_sha256": "01d4623e2385eca4647ac8832fce300b3247af25c459064990e58331301e65ce"
     },
     {
       "source": "frontend/package-lock.json",
@@ -3095,11 +3175,11 @@
       "source": "frontend/package-lock.json",
       "location": "node_modules/jsdom",
       "name": "jsdom",
-      "version": "26.1.0",
+      "version": "27.0.1",
       "declared_license": "MIT",
-      "resolved": "https://registry.npmjs.org/jsdom/-/jsdom-26.1.0.tgz",
-      "integrity": "sha512-Cvc9WUhxSMEo4McES3P7oK3QaXldCfNWp7pl2NNeiIFlCoLr3kfq9kb1fxftiwk1FLV7CvpvDfonxtzUDeSOPg==",
-      "metadata_sha256": "8760a380d51375f703dcb93cfc71a9bf0b9fb758369b061548c069815a07d936"
+      "resolved": "https://registry.npmjs.org/jsdom/-/jsdom-27.0.1.tgz",
+      "integrity": "sha512-SNSQteBL1IlV2zqhwwolaG9CwhIhTvVHWg3kTss/cLE7H/X4644mtPQqYvCfsSrGQWt9hSZcgOXX8bOZaMN+kA==",
+      "metadata_sha256": "e6c4fcd8ebb2a0f94be78c12a3c5dea094275791c7b86a534e4e3dbad6d40f2e"
     },
     {
       "source": "frontend/package-lock.json",
@@ -3403,6 +3483,16 @@
     },
     {
       "source": "frontend/package-lock.json",
+      "location": "node_modules/mdn-data",
+      "name": "mdn-data",
+      "version": "2.27.1",
+      "declared_license": "CC0-1.0",
+      "resolved": "https://registry.npmjs.org/mdn-data/-/mdn-data-2.27.1.tgz",
+      "integrity": "sha512-9Yubnt3e8A0OKwxYSXyhLymGW4sCufcLG6VdiDdUGVkPhpqLxlvP5vl1983gQjJl3tqbrM731mjaZaP68AgosQ==",
+      "metadata_sha256": "1a49fe039bac615f19190dbb5d61ad7b6e89e3c16aa0235d9b49b4e14328699a"
+    },
+    {
+      "source": "frontend/package-lock.json",
       "location": "node_modules/min-indent",
       "name": "min-indent",
       "version": "1.0.1",
@@ -3470,16 +3560,6 @@
       "resolved": "https://registry.npmjs.org/node-releases/-/node-releases-2.0.54.tgz",
       "integrity": "sha512-YHs7BmmcsdAI5Ozuf8JZo6PT0mv2GIWC9vMfvUC3dp65M8hn7Ux8CPL+2oBI7juNuj9d0ndhTcznq2ODBps9cQ==",
       "metadata_sha256": "6f11e4650ea7475c17bea3beff73810e71d0c9cb30a3847187f3fdf57c4dbc69"
-    },
-    {
-      "source": "frontend/package-lock.json",
-      "location": "node_modules/nwsapi",
-      "name": "nwsapi",
-      "version": "2.2.24",
-      "declared_license": "MIT",
-      "resolved": "https://registry.npmjs.org/nwsapi/-/nwsapi-2.2.24.tgz",
-      "integrity": "sha512-7YRhZ3jS45LwmSCT4b2sVFHt/WuovaktDU07QrtOBY2PXskss5a9jfmR9jptyumwXST+rFjrmppMY1KT/yn35A==",
-      "metadata_sha256": "c32c709c9ea4106475c545ec459b36343dddaa95942329d585fac4c2bd5e6177"
     },
     {
       "source": "frontend/package-lock.json",
@@ -3555,11 +3635,11 @@
       "source": "frontend/package-lock.json",
       "location": "node_modules/parse5",
       "name": "parse5",
-      "version": "7.3.0",
+      "version": "8.1.1",
       "declared_license": "MIT",
-      "resolved": "https://registry.npmjs.org/parse5/-/parse5-7.3.0.tgz",
-      "integrity": "sha512-IInvU7fabl34qmi9gY8XOVxhYyMyuH2xUNpb2q8/Y+7552KlejkRvqvD19nMoUW/uQGGbqNpA6Tufu5FL5BZgw==",
-      "metadata_sha256": "e60bde23fded0539abf7be5f397c926e8170a01171d08c8dbbf42dd595757913"
+      "resolved": "https://registry.npmjs.org/parse5/-/parse5-8.1.1.tgz",
+      "integrity": "sha512-EcR/6WDcU7b2N3vQSxKALCk9lXGtUMQxXio008OEMBE0kavu/7JLfBEeFPzi43nMqVDSbEn3QCK+BMCc9zO//w==",
+      "metadata_sha256": "a429df59412c7debfb81ea1370814deeeb5bd7f57ffc2f9c0cf2d3884a7bd600"
     },
     {
       "source": "frontend/package-lock.json",
@@ -4035,41 +4115,41 @@
       "source": "frontend/package-lock.json",
       "location": "node_modules/tldts",
       "name": "tldts",
-      "version": "6.1.86",
+      "version": "7.6.10",
       "declared_license": "MIT",
-      "resolved": "https://registry.npmjs.org/tldts/-/tldts-6.1.86.tgz",
-      "integrity": "sha512-WMi/OQ2axVTf/ykqCQgXiIct+mSQDFdH2fkwhPwgEwvJ1kSzZRiinb0zF2Xb8u4+OqPChmyI6MEu4EezNJz+FQ==",
-      "metadata_sha256": "a8fefbca50903dd1e37e17a8185bd3533a644eb88892aaf637991ed2a3b28ef9"
+      "resolved": "https://registry.npmjs.org/tldts/-/tldts-7.6.10.tgz",
+      "integrity": "sha512-wtF8fVtodOhD/V/JmDIE9HrE1y6tTaLWlCQXHiJ3C7dMEMQqd6QPVMnY4zHlYaLwHZ27vrNSMkb2HAGgPobH7Q==",
+      "metadata_sha256": "66b2370b7980d49d61890638960a3e5a34a09f53fa110ac468af7963eb5eeacb"
     },
     {
       "source": "frontend/package-lock.json",
       "location": "node_modules/tldts-core",
       "name": "tldts-core",
-      "version": "6.1.86",
+      "version": "7.6.10",
       "declared_license": "MIT",
-      "resolved": "https://registry.npmjs.org/tldts-core/-/tldts-core-6.1.86.tgz",
-      "integrity": "sha512-Je6p7pkk+KMzMv2XXKmAE3McmolOQFdxkKw0R8EYNr7sELW46JqnNeTX8ybPiQgvg1ymCoF8LXs5fzFaZvJPTA==",
-      "metadata_sha256": "e3cac615fb412072ad9df53788087f2cc5d88976260a74549bc46ad4a3b42f86"
+      "resolved": "https://registry.npmjs.org/tldts-core/-/tldts-core-7.6.10.tgz",
+      "integrity": "sha512-vzgx1/xfJPXPeq9CsQn1iWvAAlwRiMuy62EXUNo8Sxgb5T2BHKhSt0uFLmx0OCTIECZS5qwaRz1IdolM4UneRA==",
+      "metadata_sha256": "a7c5bfbe077d86448fe9c0323b2ceb53dfcfc1e6185a85ca0bb9ebcf44807ea7"
     },
     {
       "source": "frontend/package-lock.json",
       "location": "node_modules/tough-cookie",
       "name": "tough-cookie",
-      "version": "5.1.2",
+      "version": "6.1.1",
       "declared_license": "BSD-3-Clause",
-      "resolved": "https://registry.npmjs.org/tough-cookie/-/tough-cookie-5.1.2.tgz",
-      "integrity": "sha512-FVDYdxtnj0G6Qm/DhNPSb8Ju59ULcup3tuJxkFb5K8Bv2pUXILbf0xZWU8PX8Ov19OXljbUyveOFwRMwkXzO+A==",
-      "metadata_sha256": "6bd26e1ab4accbe921fdb9540828f50b85e6533159f9bff10469f8b625e80e43"
+      "resolved": "https://registry.npmjs.org/tough-cookie/-/tough-cookie-6.1.1.tgz",
+      "integrity": "sha512-rc1lW5ADTz0l5vDXcz/9SU9ud2n5c3eNyDHOaQjf1Qxiu6F4s/DcyCDRsRQ1E2jrgxrS9ig3WhK50nZtuoQ0Dw==",
+      "metadata_sha256": "64e24861076387391f7a8bc2c0476f7be8af7c651e1d713d137fd8162d50daf3"
     },
     {
       "source": "frontend/package-lock.json",
       "location": "node_modules/tr46",
       "name": "tr46",
-      "version": "5.1.1",
+      "version": "6.0.0",
       "declared_license": "MIT",
-      "resolved": "https://registry.npmjs.org/tr46/-/tr46-5.1.1.tgz",
-      "integrity": "sha512-hdF5ZgjTqgAntKkklYw0R03MG2x/bSzTtkxmIRw/sTNV8YXsCJ1tfLAX23lhxhHJlEf3CRCOCGGWw3vI3GaSPw==",
-      "metadata_sha256": "1dbe8e13989d447715b4298e3d05bcae581c3bb88897c5f6e55cb0c3d9e67df9"
+      "resolved": "https://registry.npmjs.org/tr46/-/tr46-6.0.0.tgz",
+      "integrity": "sha512-bLVMLPtstlZ4iMQHpFHTR7GAGj2jxi8Dg0s2h2MafAE4uSWF98FC/3MomU51iQAMf8/qDUbKWf5GxuvvVcXEhw==",
+      "metadata_sha256": "7b0b9bd55b34ad2f7b72e3ec20f3413cb1a605922c2ed6ccad48b1a506a37f79"
     },
     {
       "source": "frontend/package-lock.json",
@@ -4215,11 +4295,11 @@
       "source": "frontend/package-lock.json",
       "location": "node_modules/webidl-conversions",
       "name": "webidl-conversions",
-      "version": "7.0.0",
+      "version": "8.0.1",
       "declared_license": "BSD-2-Clause",
-      "resolved": "https://registry.npmjs.org/webidl-conversions/-/webidl-conversions-7.0.0.tgz",
-      "integrity": "sha512-VwddBukDzu71offAQR975unBIGqfKZpM+8ZX6ySk8nYhVoo5CYaZyzt3YBvYtRtO+aoGlqxPg/B87NGVZ/fu6g==",
-      "metadata_sha256": "c5f43a3232c4e671e483a9aa307b5dbb04784da7508125e11c008d10e379d899"
+      "resolved": "https://registry.npmjs.org/webidl-conversions/-/webidl-conversions-8.0.1.tgz",
+      "integrity": "sha512-BMhLD/Sw+GbJC21C/UgyaZX41nPt8bUTg+jWyDeg7e7YN4xOM05YPSIXceACnXVtqyEw/LMClUQMtMZ+PGGpqQ==",
+      "metadata_sha256": "aeadaf84ec2ff7efd98dac258d6764c15b4f11df818b8748eee4b12cd9efb790"
     },
     {
       "source": "frontend/package-lock.json",
@@ -4245,11 +4325,11 @@
       "source": "frontend/package-lock.json",
       "location": "node_modules/whatwg-url",
       "name": "whatwg-url",
-      "version": "14.2.0",
+      "version": "15.1.0",
       "declared_license": "MIT",
-      "resolved": "https://registry.npmjs.org/whatwg-url/-/whatwg-url-14.2.0.tgz",
-      "integrity": "sha512-De72GdQZzNTUBBChsXueQUnPKDkg/5A5zp7pFDuQAj5UFoENpiACU0wlCvzpAGnTkj++ihpKwKyYewn/XNUbKw==",
-      "metadata_sha256": "d65d3779d169bb394b699a0a29287140fcbc007b9537e7e32ae875c07627988e"
+      "resolved": "https://registry.npmjs.org/whatwg-url/-/whatwg-url-15.1.0.tgz",
+      "integrity": "sha512-2ytDk0kiEj/yu90JOAp44PVPUkO9+jVhyf+SybKlRHSDlvOOZhdPIrr7xTH64l4WixO2cP+wQIcgujkGBPPz6g==",
+      "metadata_sha256": "f6b0ce8ae047963947d6eed5e1dde32a6aa8ff5ab2106df13c9c58c0b7233ba6"
     },
     {
       "source": "frontend/package-lock.json",

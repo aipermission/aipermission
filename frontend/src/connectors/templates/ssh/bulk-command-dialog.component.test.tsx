@@ -58,7 +58,7 @@ it.each(["network", "invalid-status", "wrong-runtime"])(
     await act(async () => vi.advanceTimersByTimeAsync(1000));
     expect(screen.getByText("0/1 finished, 1 running")).toBeVisible();
     expect(screen.getByText(/Result refresh:/)).toBeVisible();
-    await act(async () => screen.getByRole("button", { name: /Example host running #41/ }).click());
+    await act(async () => screen.getByRole("button", { name: /Example host\s*running\s*#41/ }).click());
     expect(screen.getByText("previous output")).toBeVisible();
     expect(screen.getByRole("button", { name: "Run selected" })).toBeDisabled();
     await act(async () => vi.advanceTimersByTimeAsync(1500));
@@ -110,7 +110,7 @@ it("does not let the original delayed acknowledgement refresh roll back a manual
   apiGet.mockRejectedValue(new Error("Late read failure"));
   await startObservationTest();
   await act(async () => screen.getByRole("button", { name: "Refresh" }).click());
-  await act(async () => screen.getByRole("button", { name: /Example host completed #41/ }).click());
+  await act(async () => screen.getByRole("button", { name: /Example host\s*completed\s*#41/ }).click());
   expect(screen.getByText("verified output")).toBeVisible();
   await act(async () => vi.advanceTimersByTimeAsync(3000));
   expect(screen.getByText("1/1 finished")).toBeVisible();
@@ -353,7 +353,7 @@ it("toggles compact result details and exposes captured failure output without r
   await user.click(screen.getByRole("button", { name: "Run selected" }));
   expect(await screen.findByText("1/1 finished, 1 failed")).toBeVisible();
   expect(screen.queryByText("Permission denied")).not.toBeInTheDocument();
-  const row = screen.getByRole("button", { name: /Example host failed #41 exit 1/ });
+  const row = screen.getByRole("button", { name: /Example host\s*failed\s*#41\s*exit 1/ });
   await user.click(row);
   expect(screen.getByText("Permission denied")).toBeVisible();
   expect(screen.getByText("Request #41")).toBeVisible();

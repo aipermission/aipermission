@@ -16,7 +16,7 @@ it("opens capacity from the same sidebar controls and shows native usage", async
   const user = userEvent.setup();
   const onOpen = vi.fn();
   renderSidebar({ consoleCapacity: { data: report(), error: null, onOpen } });
-  const button = screen.getByRole("button", { name: /Capacity 3 \/ 32/ });
+  const button = screen.getByRole("button", { name: /Capacity\s*3 \/ 32/ });
   expect(screen.getByRole("progressbar", { name: "Console capacity" })).toHaveValue((3 / 32) * 100);
   await user.click(button);
   expect(onOpen).toHaveBeenCalledOnce();

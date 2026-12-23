@@ -46,7 +46,7 @@ it("binds the shared runtime slot to the selected container's existing session a
   const props = propsFor({ id: 9, name: "docker:docker:3:11:api" });
   render(<Console {...props} />);
   const user = userEvent.setup();
-  await user.click(await screen.findByRole("button", { name: /^api running/ }));
+  await user.click(await screen.findByRole("button", { name: /^api\s*running/ }));
   await waitFor(() => expect(screen.getByTitle("Open live console inside this container")).toBeEnabled());
   await user.click(screen.getByTitle("Open live console inside this container"));
   expect(props.onSelectLiveSessionName).toHaveBeenCalledWith("docker:docker:3:11:api");
@@ -61,7 +61,7 @@ it("does not confuse structured session state with a container console and forwa
   const props = propsFor({ active: true, startedAt: "now" });
   render(<Console {...props} />);
   const user = userEvent.setup();
-  await user.click(await screen.findByRole("button", { name: /^api running/ }));
+  await user.click(await screen.findByRole("button", { name: /^api\s*running/ }));
   await waitFor(() => expect(screen.getByTitle("Open live console inside this container")).toBeEnabled());
   await user.click(screen.getByTitle("Open live console inside this container"));
   expect(screen.getByText("No active container console")).toBeInTheDocument();

@@ -75,7 +75,7 @@
     "fake-indexeddb": "^6.2.9",
     "globals": "^17.15.0",
     "jscpd": "^5.4.4",
-    "jsdom": "^26.1.0",
+    "jsdom": "27.0.1",
     "openapi-typescript": "7.13.0",
     "prettier": "^3.10.3",
     "tailwindcss": "^4.3.5",
