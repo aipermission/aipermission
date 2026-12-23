@@ -1,6 +1,37 @@
 {
-  "version": "0.2.81",
+  "version": "0.2.82",
   "entries": [
+    {
+      "version": "0.2.82",
+      "label": "Connector correctness and reliable results",
+      "sections": [
+        {
+          "title": "Fixed",
+          "items": [
+            "Reject invalid connector ports and Redis database identities instead of selecting a default target, and delegate hostname resolution to the selected direct or tunneled network.",
+            "Keep lossy Redis string previews read-only, validate exact TTL writes, preserve edited strings and distinguish fixed display literals from value echoes.",
+            "Preserve RabbitMQ numeric text and applied vhost identity, distinguish partial binding reads from empty lists and retain unrouted publish drafts.",
+            "Reject S3 lifecycle text that cannot round-trip through XML, require verified policy reads before changes and report incomplete lifecycle summaries explicitly.",
+            "Verify consumed S3 keys when resuming within a search page and distinguish overwrite permission from prior object existence.",
+            "List the full allowed Kubernetes scope without duplicate namespaces and report expected pod readiness and ingress routes accurately.",
+            "Preserve fractional Mail search bounds, fetch only the requested UID page and lookahead, retire old pages when filters change and offer only supported OAuth SMTP modes.",
+            "Retain submitted Mail drafts and S3 queues until completion, and release S3 and Kubernetes detail reads when their selection is cleared.",
+            "Treat PostgreSQL system-schema prefixes literally, truncate structured reads before canonical output limits discard them and keep SQL results bound to their selected activity after refresh failures.",
+            "Distinguish measured Docker usage from uninspected inventory, preserve exact repository and tag selections and reject malformed SSH Docker inventories instead of returning partial counts.",
+            "Mark Kafka lag summaries partial when partition measurements fail and allow settled write dialogs to close without releasing mutation locks.",
+            "Compare upload limits during action-stability checks, parse complete bounded SSH configuration lines while preserving equals in values and retain draft connection diagnostics with accurate command-failure classification."
+          ]
+        },
+        {
+          "title": "Maintenance",
+          "items": [
+            "Keep the reviewed runtime, dependency and security floors from 0.2.81 while qualifying the existing connector corrections against the published base.",
+            "Add measured S3 cursor coverage at a 95% floor and register both PostgreSQL conformance scenarios without reducing existing coverage, inventory or architecture guards.",
+            "Load the S3 lifecycle dialog only when opened and enforce its deferred production chunk without increasing the initial JavaScript budget."
+          ]
+        }
+      ]
+    },
     {
       "version": "0.2.81",
       "label": "Data integrity and reliable transfers",
@@ -295,44 +326,6 @@
             "The SQL Server connector is read-only: stored procedures, write SQL, managed users and backup/restore are not included. Use least-privilege database credentials. No database migration or new MCP tool family is introduced.",
             "AIPermission remains local-only and single-user. Back up the encrypted database before upgrading; publish the MCP package separately. Conformance uses SQL Server 2022 on Linux, not a certification of every Windows server configuration.",
             "Development-only minimatch consumers retain a moderate amplification advisory pending compatible upstream updates. Production npm audits pass; existing SQLCipher native-update limitations remain documented."
-          ]
-        }
-      ]
-    },
-    {
-      "version": "0.2.74",
-      "label": "Connector boundary and credential lifecycle hardening",
-      "sections": [
-        {
-          "title": "Security",
-          "items": [
-            "Kubernetes resource descriptions mask inline environment values and embedded last-applied manifests; logs and arbitrary application fields still require operator care.",
-            "Postgres managed roles use client-derived SCRAM-SHA-256 verifiers instead of plaintext passwords in role statements. Newly managed roles require SCRAM-capable clients.",
-            "Setup and unlock classify known validation and recovery errors while withholding unexpected internal failure details."
-          ]
-        },
-        {
-          "title": "Fixed",
-          "items": [
-            "Best-effort manual console capture distinguishes real heredocs from shifts, quoted operators and here-strings; regression tests cover literal delimiters, compound statements, body omission and subsequent history resumption.",
-            "ClickHouse metadata identifiers and remote filesystem paths retain exact identity through preparation and execution; malformed transfer path arrays are rejected.",
-            "Typed REST responses enforce published inclusive integer bounds without losing int64 precision.",
-            "Credential editors can explicitly remove optional S3 session tokens and Redis passwords; leaving a secret blank still preserves its stored value."
-          ]
-        },
-        {
-          "title": "Maintenance",
-          "items": [
-            "Added atomic read-triggered Vault expiry audit tests, bounded diagnostics for all conformance fixtures, role-history scaling measurements, and corrected MCP replay and configurable migration-port guidance.",
-            "Settings and storage documentation clarify that changing the active database password does not re-encrypt existing snapshots or remote backups."
-          ]
-        },
-        {
-          "title": "Notes",
-          "items": [
-            "AIPermission remains local-only, single-user and developer-focused. No new connector or database schema migration is introduced; back up the encrypted database before upgrading.",
-            "Full role-history inspection remains a measured scalability limitation, not a bounded-scan implementation. Previously documented SQLCipher native limitations remain unchanged; this release does not update the cipher.",
-            "The MCP package must be published separately after the GitHub release."
           ]
         }
       ]
