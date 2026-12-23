@@ -31,7 +31,10 @@
     "container": {
       "builder_image": "golang:1.27.5-bookworm@sha256:d545147393d9f53226bb60624f0f53a6173493c9d3eb456ec800e15b9152036e",
       "runtime_image": "debian:bookworm-slim@sha256:88200866dfff7ea7f5cbcb6ec7c8a701889efe6fe859fe64d6990e4b07ea4171",
-      "build_packages": ["apt", "libssl-dev"],
+      "build_packages": [
+        "apt",
+        "libssl-dev"
+      ],
       "runtime_packages": [
         "apt",
         "libapt-pkg6.0",
@@ -52,7 +55,9 @@
         "util-linux",
         "util-linux-extra",
         "libc-bin",
-        "libc6"
+        "libc6",
+        "login",
+        "passwd"
       ],
       "runtime_minimum_versions": {
         "apt": "2.6.2",
@@ -73,7 +78,9 @@
         "util-linux": "2.38.1-5+deb12u4",
         "util-linux-extra": "2.38.1-5+deb12u4",
         "libc-bin": "2.36-9+deb12u15",
-        "libc6": "2.36-9+deb12u15"
+        "libc6": "2.36-9+deb12u15",
+        "login": "1:4.13.1+dfsg1-0+deb12u1",
+        "passwd": "1:4.13.1+dfsg1-0+deb12u1"
       },
       "resolved_package_versions": "published-image-sbom"
     }

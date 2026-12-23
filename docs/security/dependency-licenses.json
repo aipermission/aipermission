@@ -43,7 +43,7 @@
     },
     {
       "path": "docs/security/native-dependencies.json",
-      "sha256": "4b151bf244e03f059b8f9bfb38eb129b89f437b134b98a971bcfb04f9bb55f4b"
+      "sha256": "dec12278ff29d16d5ce073a086b629db0937521e59955b4296179441cf1248c1"
     },
     {
       "path": "third_party/go-mssqldb-upstream.json",
@@ -8345,7 +8345,7 @@
   ],
   "native": {
     "path": "docs/security/native-dependencies.json",
-    "sha256": "4b151bf244e03f059b8f9bfb38eb129b89f437b134b98a971bcfb04f9bb55f4b"
+    "sha256": "dec12278ff29d16d5ce073a086b629db0937521e59955b4296179441cf1248c1"
   },
   "review": {
     "status": "metadata-reviewed",
