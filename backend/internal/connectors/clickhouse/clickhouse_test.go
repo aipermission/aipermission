@@ -11,6 +11,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/aipermission/aipermission/backend/internal/connectors"
 	"github.com/aipermission/aipermission/backend/internal/connectors/connectortest"
@@ -50,6 +51,9 @@ func TestConnectorSchemaAndActions(t *testing.T) {
 
 func TestReadonlyQuerySettingsFailClosedOnServerOverflow(t *testing.T) {
 	settings := readonlyQuerySettings()
+	if settings["readonly"] != 1 || settings["max_execution_time"] != uint64(queryTimeout/time.Second) {
+		t.Fatalf("server execution guards = %#v", settings)
+	}
 	if settings["result_overflow_mode"] != "throw" {
 		t.Fatalf("result_overflow_mode = %#v", settings["result_overflow_mode"])
 	}
