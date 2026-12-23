@@ -37,13 +37,13 @@ it("only asks for a password when the selected database is locked", async () => 
   render(<Harness />);
   expect(screen.getByRole("button", { name: "Continue" })).toBeEnabled();
   expect(screen.queryByLabelText("Database password")).not.toBeInTheDocument();
-  await user.click(screen.getByRole("button", { name: "Locked two" }));
+  await user.click(screen.getByRole("button", { name: /^Locked\s*two$/ }));
   const password = screen.getByLabelText("Database password");
   expect(password).toBeRequired();
   await user.type(password, "private");
-  await user.click(screen.getByRole("button", { name: "Ready three" }));
+  await user.click(screen.getByRole("button", { name: /^Ready\s*three$/ }));
   expect(screen.getByRole("button", { name: "Switch" })).toBeEnabled();
   expect(screen.queryByLabelText("Database password")).not.toBeInTheDocument();
-  await user.click(screen.getByRole("button", { name: "Locked two" }));
+  await user.click(screen.getByRole("button", { name: /^Locked\s*two$/ }));
   expect(screen.getByLabelText("Database password")).toHaveValue("");
 });

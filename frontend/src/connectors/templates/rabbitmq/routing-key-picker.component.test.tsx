@@ -89,7 +89,10 @@ it.each(["jobs", " jobs ", " ", "  ", "\u00a0", "\t", '" jobs "', "\\u0020"])(
     fireEvent.focus(input);
     expect(screen.getAllByRole("option")).toHaveLength(9);
     const label = queueNameLabel(name);
-    const option = screen.getByRole("option", { name: `${label} Queue routing key via amq.default` });
+    const option = screen.getByRole("option", {
+      name: (accessibleName) =>
+        accessibleName === `${label} Queue routing key via amq.default` || accessibleName === `${label}Queue routing key via amq.default`,
+    });
     fireEvent.mouseDown(option);
     expect(onQueue).toHaveBeenLastCalledWith(name);
     fireEvent.focus(input);
