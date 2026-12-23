@@ -1,4 +1,4 @@
-import { Clock3, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { useEffect, useEffectEvent, useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
 import { Badge } from "../../../components/ui/badge";
 import { Button } from "../../../components/ui/button";
@@ -408,10 +408,6 @@ function LifecycleRawXML({ value }: { value: string }) {
       </TerminalBlock>
     </div>
   );
-}
-
-export function LifecycleIcon() {
-  return <Clock3 className="h-3.5 w-3.5" />;
 }
 
 function dayLabel(value: number) {

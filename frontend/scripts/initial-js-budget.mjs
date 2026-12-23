@@ -23,9 +23,17 @@ export const initialJavaScriptFiles = (manifest) => {
 };
 
 export function requireLazyReleaseNotes(manifest, initialFiles) {
-  const notes = manifest["src/components/changelog-entries.tsx"];
-  if (!notes?.isDynamicEntry || !isJavaScriptFile(notes.file) || initialFiles.includes(notes.file)) {
-    throw new Error("Release notes must be loaded only when opening the changelog");
+  requireDeferredEntry(manifest, initialFiles, "src/components/changelog-entries.tsx", "Release notes");
+}
+
+export function requireLazyS3Lifecycle(manifest, initialFiles) {
+  requireDeferredEntry(manifest, initialFiles, "src/connectors/templates/s3/lifecycle-dialog.tsx", "S3 lifecycle dialog");
+}
+
+function requireDeferredEntry(manifest, initialFiles, key, label) {
+  const entry = manifest[key];
+  if (!entry?.isDynamicEntry || !isJavaScriptFile(entry.file) || initialFiles.includes(entry.file)) {
+    throw new Error(`${label} must be loaded only when its dialog opens`);
   }
 }
 
@@ -58,6 +66,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const manifest = JSON.parse(await readFile(join(dist, ".vite/manifest.json"), "utf8"));
   const files = initialJavaScriptFiles(manifest);
   requireLazyReleaseNotes(manifest, files);
+  requireLazyS3Lifecycle(manifest, files);
   if (files.some((file) => /(?:^|\/)terminal-[^/]+\.(?:js|mjs|cjs)$/.test(file))) {
     throw new Error("Terminal JavaScript must be loaded only when opening a terminal route or dialog");
   }

@@ -1,13 +1,45 @@
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { apiPost, saveBlob } from "../../../lib/api.ts";
 import { useS3Browser } from "./use-s3-browser";
 import { connectorActionFixture } from "../../../test/connector-action-fixtures";
-vi.mock("../../../lib/api.ts", () => ({ apiPost: vi.fn(), saveBlob: vi.fn() }));
+import { consoleWorkspaceFixture } from "../../../test/console-workspace-fixtures";
+import { gatewayTargetFixture } from "../../../test/connector-inventory-fixtures";
+import { S3ConnectorConsoleTemplate } from "./console";
+vi.mock("../../../lib/api.ts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../lib/api.ts")>()),
+  apiPost: vi.fn(),
+  saveBlob: vi.fn(),
+}));
+vi.mock("./lifecycle-dialog", () => {
+  throw new Error("Lifecycle chunk unavailable");
+});
 
 beforeEach(() => {
   vi.mocked(apiPost).mockReset();
   vi.mocked(saveBlob).mockReset();
+});
+
+it("contains a rejected lifecycle import without discarding the browser draft or issuing writes", async () => {
+  vi.mocked(apiPost).mockResolvedValue(
+    connectorActionFixture({ target_ref: "s3:1:1", connector_kind: "s3", action_name: "list_objects", output: { objects: [] } }),
+  );
+  const target = gatewayTargetFixture({ ref: "s3:1:1", connector_kind: "s3" });
+  const props = consoleWorkspaceFixture({ target, session: { active: true, startedAt: "now" } });
+  render(<S3ConnectorConsoleTemplate {...props} />);
+  await waitFor(() => expect(screen.getByTitle("Bucket lifecycle")).toBeEnabled());
+  const search = screen.getByPlaceholderText("Search object keys");
+  fireEvent.change(search, { target: { value: "Retain this search" } });
+  const opener = screen.getByTitle("Bucket lifecycle");
+  opener.focus();
+  fireEvent.click(opener);
+  expect(await screen.findByText("Lifecycle window could not load. Refresh AIPermission before trying again.")).toBeVisible();
+  expect(search).toHaveValue("Retain this search");
+  fireEvent.click(screen.getByRole("button", { name: "Close dialog" }));
+  await waitFor(() => expect(opener).toHaveFocus());
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(search).toHaveValue("Retain this search");
+  expect(apiPost).toHaveBeenCalledOnce();
 });
 
 it.each(["success", "failure"])("releases s3 detail busy state before late %s", async (outcome) => {

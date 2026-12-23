@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { initialJavaScriptFiles, requireLazyReleaseNotes, releaseNotesBoundary } from "../../frontend/scripts/initial-js-budget.mjs";
+import { requireLazyS3Lifecycle } from "../../frontend/scripts/initial-js-budget.mjs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -56,6 +57,9 @@ test("requires a separate on-demand release notes chunk", () => {
   assert.throws(() => requireLazyReleaseNotes({ [key]: { ...notes, file: "notes.css" } }, []), /Release notes/);
   assert.throws(() => requireLazyReleaseNotes({ [key]: notes }, [notes.file]), /Release notes/);
   assert.doesNotThrow(() => requireLazyReleaseNotes({ [key]: { ...notes, file: "notes.mjs" } }, ["entry.js"]));
+  const lifecycle = { "src/connectors/templates/s3/lifecycle-dialog.tsx": notes };
+  assert.doesNotThrow(() => requireLazyS3Lifecycle(lifecycle, ["assets/index.js"]));
+  assert.throws(() => requireLazyS3Lifecycle(lifecycle, [notes.file]), /S3 lifecycle dialog/);
 });
 
 test("rejects eagerly shared generated payload while permitting shared React and UI", () => {
