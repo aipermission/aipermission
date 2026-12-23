@@ -56,9 +56,14 @@ it("creates a Mail connector with native protocol policy and encrypted login fie
   act(() => host.commands().openCreate());
   await user.selectOptions(screen.getByLabelText("Mail provider"), "gmail");
   await user.selectOptions(screen.getByLabelText("Authentication"), "password");
-  await user.type(screen.getByLabelText("Mailbox address"), "support@example.com");
-  await user.type(screen.getByLabelText("IMAP username"), "support");
-  await user.type(screen.getByLabelText("IMAP password or app password"), "test-password");
+  for (const [label, value] of [
+    ["Mailbox address", "support@example.com"],
+    ["IMAP username", "support"],
+    ["IMAP password or app password", "test-password"],
+  ] as const) {
+    await user.click(screen.getByLabelText(label));
+    await user.paste(value);
+  }
   await user.selectOptions(screen.getByLabelText("SMTP authentication"), "reuse_imap");
   await user.click(screen.getByRole("button", { name: "Create connector" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
