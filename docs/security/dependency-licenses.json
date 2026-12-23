@@ -23,7 +23,7 @@
     },
     {
       "path": "packages/mcp/package-lock.json",
-      "sha256": "60200fa6edfeb4de3b11b993bc367eccfd070541dc696e43a406c029a47edecb"
+      "sha256": "0f920f3e51e8e61d180acfec793c3752ae8588862d7f59322e58c8074eaba893"
     },
     {
       "path": "scripts/package.json",
@@ -5275,11 +5275,11 @@
       "source": "packages/mcp/package-lock.json",
       "location": "node_modules/hono",
       "name": "hono",
-      "version": "4.13.19",
+      "version": "4.13.28",
       "declared_license": "MIT",
-      "resolved": "https://registry.npmjs.org/hono/-/hono-4.13.19.tgz",
-      "integrity": "sha512-KmXvQAXwcAHV+muzbIwoJ23niEB5nMoDVr9WcRkU8mvjUECm/1+7v4Jgp7P7a+H6MLFrh+vXrGonGrGS+RQfkA==",
-      "metadata_sha256": "4f9e0072a5513cdc23eafc8fe9bab11bba8b1e0d4cf703235a0d353c9eb649cb"
+      "resolved": "https://registry.npmjs.org/hono/-/hono-4.13.28.tgz",
+      "integrity": "sha512-LasKPaq2ZPkVTAOZj374th7lD1UXJx3Pl6dBmGzMi1KAoLd9JIiRABP8mlA3oKKF5JQmVD3EtBMUjVY6CtCwtw==",
+      "metadata_sha256": "b4e37fd6adda856eacc2c0355e9859aacda7f17bfd401d6856142a512a8e0cc8"
     },
     {
       "source": "packages/mcp/package-lock.json",

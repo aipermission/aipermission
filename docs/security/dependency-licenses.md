@@ -1,5 +1,11 @@
 # Dependency License Metadata Inventory
 
+Release 0.2.81 also refreshes the MCP SDK's compatible transitive Hono lock to
+4.13.28 for [GHSA-fchq-xxfc-3c5m](https://github.com/advisories/GHSA-fchq-xxfc-3c5m).
+Its MIT declaration and SDK range are unchanged, with no dependency override.
+This AWS Lambda adapter advisory is not evidence that the stdio bridge
+exposes that adapter; the patched dependency is still preferred.
+
 Release 0.2.81 advances x/net to 0.64.0 for
 [GO-2026-7051](https://pkg.go.dev/vuln/GO-2026-7051), including its required
 x/crypto 0.60.0 dependency. Named BSD license and patent evidence is collected
