@@ -9,6 +9,72 @@ and this project uses semantic versioning for public releases.
 
 ## [Unreleased]
 
+## [0.2.81] - 2026-12-23
+
+### Fixed
+
+- Confine startup scratch cleanup to owned managed directories so live databases,
+  migration copies and operator files are not scavenged.
+- Journal database moves and owned transfer cleanup durably; retain ambiguous moves for
+  recovery and roll back failed deletion without replacing the original database.
+- Preserve accepted upload staging across disconnects and idempotent replay, and
+  finalize accepted jobs when their initial runtime-state write fails.
+- Bind queued file names, destinations and overwrite consent to the submitted batch;
+  reject stale folder choices and revalidate edited downloads after paused preflight.
+- Keep active transfer queues visible and retain child details until their batch
+  expires; verify transfer blockers before connector deletion side effects.
+- Create Redis and Valkey keys atomically without replacing an existing value.
+- Bound PostgreSQL startup over SSH tunnels and close SSH transports before joining SFTP
+  readers; reject truncated downloads and directory names that cannot be represented
+  losslessly.
+- Separate bulk result lookup from new command dispatch so replay cannot execute an
+  earlier command again.
+- Read retention policy, target/profile views, History labels/counts/pages and batch
+  totals/rows from consistent database snapshots.
+- Require complete backup listings before expiring upload receipts, distinguish missing
+  restore selections from missing endpoints, and atomically claim and finalize canceled
+  restore handoffs.
+- Report missing migration prerequisites independently from rejected credentials and
+  keep import credential accounting accurate.
+
+### Security
+
+- Require patched Node.js 22.24.0+, 24.24.0+, or 26.15.1+ for the MCP bridge; reject
+  older runtimes before gateway access, including the affected Node 26 JSON parser
+  releases, and qualify the packaged bridge on its exact minimum runtime.
+- Update Undici to 8.14.1, the MCP SDK to 1.32.3 and its compatible transitive Hono
+  dependency to 4.13.28 without relaxing gateway identity, approval or redaction checks.
+- Enforce explicit Bookworm glibc, util-linux and shadow account utility package floors
+  and Alpine BusyBox 1.37.0-r35 in production images, retaining existing OpenSSL and
+  compression package protections.
+- Update x/net to 0.64.0 and its required x/crypto 0.60.0 dependency for bounded IDNA
+  processing, retaining exact module checksums, license evidence and protocol
+  qualification.
+- Patch the development-only HTML parser through jsdom 27.0.1 and parse5 8.1.1, and
+  update compatible semver 6.3.2/7.8.6 dependency lines. Preserve exact identity
+  assertions, add malformed-Unicode and dependency-floor regressions, and retain all
+  audit thresholds without new overrides.
+
+### Maintenance
+
+- Align reviewed Go 1.27.5 and Node.js 24.24.0 across CI, Docker and contributor
+  instructions; refresh immutable CodeQL action pins without changing required checks.
+- Update ClickHouse to 2.52.0 with its coupled Go modules and retain explicit server
+  execution/result limits; refresh reviewed frontend runtime, browser, type and lint
+  packages with exact license evidence.
+- Include previously untagged setup-node, x/net, frontend and MCP maintenance with
+  preserved MSSQL driver provenance and unchanged historical license-evidence
+  follow-ups.
+- Add early executable-owner coverage and conformance-inventory validation, retain
+  measured frontend baselines, directly qualify transfer cleanup at a 90% floor and
+  execute native-unavailable credential classification without coverage exclusions.
+
+### Notes
+
+- SQLCipher remains the selected wrapper's 4.16.0 runtime. Reviewing upstream 4.22.0
+  does not install its native changes or close the separately tracked wrapper upgrade;
+  encrypted compatibility and recovery baselines remain unchanged.
+
 ## [0.2.80] - 2026-12-01
 
 ### Added
