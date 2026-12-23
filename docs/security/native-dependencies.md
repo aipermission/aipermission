@@ -21,7 +21,16 @@ references this native record without claiming native license compliance.
 | SQLCipher runtime                             | `4.16.0 community`                                   | Verified with `PRAGMA cipher_version` in backend tests      |
 | Embedded SQLite runtime                       | `3.53.1`                                             | Verified with `sqlite_version()` in backend tests           |
 | OpenSSL provider                              | `3.x` from the digest-pinned Debian image repository | Exact package version is captured in the image SBOM         |
-| Latest official SQLCipher reviewed for update | `4.19.0`, commit `c4b275a47932...`                   | Reviewed 2026-10-24; not active until the wrapper embeds it |
+| Latest official SQLCipher reviewed for update | `4.22.0`, commit `9c847bda1c2a...`                   | Reviewed 2026-12-23; not active until the wrapper embeds it |
+
+The 2026-12-23 upstream review includes the
+[4.22.0 release](https://www.zetetic.net/blog/2026/12/15/sqlcipher-4.22.0-and-5.0.0-rc.1-release/)
+and its SQLite 3.55.0 baseline, export registration and rekey error-handling
+changes. The selected wrapper branch still resolves to the pinned commit.
+This review does not install those changes or close the native-update follow-up
+below. The vendor recommends upgrading; an independently reviewed wrapper
+update or maintained backport remains separate work, with encrypted compatibility
+and recovery tests required before adoption.
 
 The backend does not rely on an untracked system SQLCipher library. The wrapper
 module contains the native SQLite/SQLCipher amalgamation compiled into the Go

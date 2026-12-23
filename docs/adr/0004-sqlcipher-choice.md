@@ -27,9 +27,9 @@ SQLCipher amalgamation. It does not publish tagged releases, so AIPermission
 pins a full commit through a Go pseudo-version and treats any change to its
 default branch as a review signal, never an automatic update.
 
-Official SQLCipher 4.19.0 was most recently reviewed on 2026-09-17. The
-selected Go wrapper currently embeds 4.16.0, so 4.19.0 is recorded as reviewed
-rather than silently claimed as active. The scheduled native-dependency
+The [native inventory](../security/native-dependencies.json) is authoritative
+for the last upstream review date and commit. Its reviewed upstream release
+is distinct from the runtime embedded by the selected Go wrapper. The scheduled native-dependency
 freshness workflow fails when either reviewed upstream source advances or the
 45-day advisory review window expires and requires a deliberate compatibility
 review.
