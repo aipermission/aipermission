@@ -10,7 +10,7 @@
         {
           "title": "Fixed",
           "items": [
-            "Reject invalid connector ports and Redis database identities instead of selecting a default target, and delegate hostname resolution to the selected direct or tunneled network.",
+            "Reject invalid connector ports and Redis database identities instead of selecting a default target, use checked native-width port conversions, and delegate hostname resolution to the selected direct or tunneled network.",
             "Keep lossy Redis string previews read-only, validate exact TTL writes, preserve edited strings and distinguish fixed display literals from value echoes.",
             "Preserve RabbitMQ numeric text and applied vhost identity, distinguish partial binding reads from empty lists and retain unrouted publish drafts.",
             "Reject S3 lifecycle text that cannot round-trip through XML, require verified policy reads before changes and report incomplete lifecycle summaries explicitly.",
