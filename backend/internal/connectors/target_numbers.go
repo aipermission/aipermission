@@ -20,12 +20,12 @@ func TargetPort(config map[string]any, fallback int) (int, error) {
 	if !present {
 		return fallback, nil
 	}
-	n, ok := normalizeIntegerValue(value)
+	n, ok := NativeIntValue(value)
 	if !ok {
 		return 0, fmt.Errorf("port must be an integer")
 	}
-	if err := TCPPortBounds().check("port", n); err != nil {
+	if err := TCPPortBounds().check("port", int64(n)); err != nil {
 		return 0, err
 	}
-	return int(n), nil
+	return n, nil
 }
