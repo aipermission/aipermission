@@ -14,8 +14,8 @@ and this project uses semantic versioning for public releases.
 ### Fixed
 
 - Reject invalid connector ports and Redis database identities instead of selecting a
-  default target, and delegate hostname resolution to the selected direct or tunneled
-  network.
+  default target, use checked native-width port conversions, and delegate hostname
+  resolution to the selected direct or tunneled network.
 - Keep lossy Redis string previews read-only, validate exact TTL writes, preserve edited
   strings and distinguish fixed display literals from value echoes.
 - Preserve RabbitMQ numeric text and applied vhost identity, distinguish partial binding
