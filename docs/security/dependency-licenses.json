@@ -19,11 +19,11 @@
     },
     {
       "path": "packages/mcp/package.json",
-      "sha256": "0457b1de8c353bb8c2567c88b9ff5bb76f62938082d7cd443466e0fef081187c"
+      "sha256": "30fbeb7635e78e4e816eafa0c2315facfc6d263621f573726e2292f46279cc76"
     },
     {
       "path": "packages/mcp/package-lock.json",
-      "sha256": "bce42dcfb9748a19a438c612d0c4b1829a44aac2cc74aa2523721c877d3dbecd"
+      "sha256": "db021520a6953f4af623f0187a8c82cf66877a7417657259960fd59315a11eef"
     },
     {
       "path": "scripts/package.json",
@@ -4429,7 +4429,7 @@
       "declared_license": "AGPL-3.0-only",
       "resolved": null,
       "integrity": null,
-      "metadata_sha256": "7cfe560b04156b767cde8af2f17ace22367dfb7803851522fa755953ce504b9b"
+      "metadata_sha256": "57ffbfca34849c0797b4c8d79c8780b42b08a278c4a829e2b7a7fdcb51a179bd"
     },
     {
       "source": "packages/mcp/package-lock.json",
