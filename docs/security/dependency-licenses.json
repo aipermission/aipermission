@@ -35,7 +35,7 @@
     },
     {
       "path": "backend/go.mod",
-      "sha256": "70bc46555f8cb338b3a165cfff0d86163887d1ce16011a9f0fe29161c87f307e"
+      "sha256": "ac6a911f0a0d04a3c310433b26bca0c91cc9e1326074e49a32d22a352d400359"
     },
     {
       "path": "backend/go.sum",
@@ -43,7 +43,7 @@
     },
     {
       "path": "docs/security/native-dependencies.json",
-      "sha256": "5e101dce9c60664f6b4d273b09bbbbb439c985145d749edb77a046f0e467c7f5"
+      "sha256": "67de0ddb3b6359651b1ab5e1aa0492974fa7da7553dec30b9ceddcd33a7e5bcb"
     },
     {
       "path": "third_party/go-mssqldb-upstream.json",
@@ -6147,7 +6147,7 @@
       "Path": "github.com/aipermission/aipermission/backend"
     },
     "Go": "1.26.0",
-    "Toolchain": "go1.27.4",
+    "Toolchain": "go1.27.5",
     "Require": [
       {
         "Path": "github.com/ClickHouse/clickhouse-go/v2",
@@ -8193,11 +8193,11 @@
   ],
   "native": {
     "path": "docs/security/native-dependencies.json",
-    "sha256": "5e101dce9c60664f6b4d273b09bbbbb439c985145d749edb77a046f0e467c7f5"
+    "sha256": "67de0ddb3b6359651b1ab5e1aa0492974fa7da7553dec30b9ceddcd33a7e5bcb"
   },
   "review": {
     "status": "metadata-reviewed",
-    "reviewer": "Codex maintainer: reviewed December 2026 untagged dependency identities and named x/net evidence; retained patched driver checksums, native evidence and all 38 exact historical gaps; metadata only, not legal compatibility",
+    "reviewer": "Codex maintainer: reviewed December 2026 release dependency source identities and named evidence; preserved patched MSSQL checksums and 38 exact acknowledged historical gaps; metadata only, not legal compatibility",
     "scope": "Metadata and evidence gaps only; no legal or SPDX compatibility assertion",
     "missing_go_evidence": [
       {
