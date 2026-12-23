@@ -173,6 +173,19 @@ The reviewed Node.js builder is 24.24.0, and MCP startup separately enforces
 patched Node release lines. A loaded library or advisory match is not proof
 that the application exposes the decoder's malformed-input prerequisites.
 
+## December 2026 Debian Runtime Floors
+
+The runtime explicitly installs the util-linux binary family at
+`2.38.1-5+deb12u4` or newer and glibc's `libc6` / `libc-bin` at
+`2.36-9+deb12u15` or newer. The
+[util-linux](https://security-tracker.debian.org/tracker/CVE-2026-53613) and
+[glibc](https://security-tracker.debian.org/tracker/CVE-2026-136270) tracker
+entries identify these Bookworm fixes. Every installed member has a checked
+version floor in the native inventory and Dockerfile. This invalidates stale
+package layers without claiming the gateway exposes the advisories' local
+privilege prerequisites. Scan the exact final image and verify its actual
+production entrypoint before publication.
+
 ## Disposable Protocol Qualification
 
 The conformance-only Docker VM uses Docker 28.5.1 from its immutable image
