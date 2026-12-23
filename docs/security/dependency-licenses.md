@@ -1,5 +1,12 @@
 # Dependency License Metadata Inventory
 
+Release 0.2.81 advances x/net to 0.64.0 for
+[GO-2026-7051](https://pkg.go.dev/vuln/GO-2026-7051), including its required
+x/crypto 0.60.0 dependency. Named BSD license and patent evidence is collected
+for both exact modules without dropping earlier checksum evidence or changing
+the 38 historical owner-review gaps. Protocol tests and final binary scans
+remain required independently of this metadata review.
+
 The December 2026 untagged maintenance records x/net 0.63.0 with named BSD
 license and patent evidence, preserving the locally patched MSSQL driver's
 upstream checksum proof and all 38 exact historical evidence gaps. This

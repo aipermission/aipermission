@@ -35,11 +35,11 @@
     },
     {
       "path": "backend/go.mod",
-      "sha256": "d3be85076499933bee9676b74c9c7ca2b1d6b275042311b6bb7273b303b9d2d8"
+      "sha256": "c3bf0c2965934ef2403974ddcf1c861b1dbef5afe379b6b2b3f075bffaf94649"
     },
     {
       "path": "backend/go.sum",
-      "sha256": "2e214dd81389e4272e450cc9adcd0e6d149c7e67c88e63dabd9c7a8af74e5275"
+      "sha256": "632c2aedf01cd391f5004610432c882d6ee4c9a9308c1902c2e0dbd109eb946f"
     },
     {
       "path": "docs/security/native-dependencies.json",
@@ -6189,11 +6189,11 @@
       },
       {
         "Path": "golang.org/x/crypto",
-        "Version": "v0.59.0"
+        "Version": "v0.60.0"
       },
       {
         "Path": "golang.org/x/net",
-        "Version": "v0.63.0"
+        "Version": "v0.64.0"
       },
       {
         "Path": "golang.org/x/oauth2",
@@ -7697,7 +7697,7 @@
         "module": "h1:xS2jhqYbzNrpvkWP2YTDf4TJwBy3ykR03i8vFDxEc7c=",
         "go_mod": "h1:veDyUwATGs3c+vN3VfTbzViMGXeTBk3WyhBOkn+F/4U="
       },
-      "requirement": "direct",
+      "requirement": "sum-only",
       "evidence": {
         "status": "files-recorded",
         "files": [
@@ -7708,6 +7708,30 @@
           },
           {
             "path": "golang.org/x/crypto@v0.59.0/PATENTS",
+            "sha256": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc",
+            "bytes": 1303
+          }
+        ]
+      }
+    },
+    {
+      "module": "golang.org/x/crypto",
+      "version": "v0.60.0",
+      "checksums": {
+        "module": "h1:ZZMKc4TJTB73XU6H3cfAlI5bOWTnn47DUwAop52Vv/I=",
+        "go_mod": "h1:NhOHI5RBk/SM9yMD4GtHS6kNo+dnvAWYDXffMinM6+U="
+      },
+      "requirement": "direct",
+      "evidence": {
+        "status": "files-recorded",
+        "files": [
+          {
+            "path": "golang.org/x/crypto@v0.60.0/LICENSE",
+            "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad",
+            "bytes": 1453
+          },
+          {
+            "path": "golang.org/x/crypto@v0.60.0/PATENTS",
             "sha256": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc",
             "bytes": 1303
           }
@@ -7823,7 +7847,7 @@
         "module": "h1:HCoTmNh9EpD1PpK8gBNFY4gcTY4N+KQEO8ylfIKqFJ0=",
         "go_mod": "h1:15JLg3IX1bLjHK264EZQEbIpTiR/KVLuo9CTRWd0pig="
       },
-      "requirement": "direct",
+      "requirement": "sum-only",
       "evidence": {
         "status": "files-recorded",
         "files": [
@@ -7834,6 +7858,30 @@
           },
           {
             "path": "golang.org/x/net@v0.63.0/PATENTS",
+            "sha256": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc",
+            "bytes": 1303
+          }
+        ]
+      }
+    },
+    {
+      "module": "golang.org/x/net",
+      "version": "v0.64.0",
+      "checksums": {
+        "module": "h1:53ifrhEzp+ONK30skBCpjs0ucZyn/eIpWUhqQQjrFNM=",
+        "go_mod": "h1:gOcQcV4PHo2QhD63hJ2d6hB5KrznRWNqYXmFsfIVSWc="
+      },
+      "requirement": "direct",
+      "evidence": {
+        "status": "files-recorded",
+        "files": [
+          {
+            "path": "golang.org/x/net@v0.64.0/LICENSE",
+            "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad",
+            "bytes": 1453
+          },
+          {
+            "path": "golang.org/x/net@v0.64.0/PATENTS",
             "sha256": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc",
             "bytes": 1303
           }
