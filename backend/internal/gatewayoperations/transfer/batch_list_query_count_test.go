@@ -17,7 +17,7 @@ import (
 
 func TestListFileTransferBatchesConstantQueryCount(t *testing.T) {
 	fixture, _ := seedHTTPBatchList(t)
-	var statements atomic.Int64
+	var statements, begins, rollbacks atomic.Int64
 	setTrace := func(config *sqlite3.TraceConfig) {
 		conn, err := fixture.database.Conn(context.WithoutCancel(t.Context()))
 		if err != nil {
@@ -28,8 +28,14 @@ func TestListFileTransferBatchesConstantQueryCount(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	setTrace(&sqlite3.TraceConfig{EventMask: sqlite3.TraceStmt, Callback: func(sqlite3.TraceInfo) int {
+	setTrace(&sqlite3.TraceConfig{EventMask: sqlite3.TraceStmt, Callback: func(info sqlite3.TraceInfo) int {
 		statements.Add(1)
+		switch info.StmtOrTrigger {
+		case "BEGIN":
+			begins.Add(1)
+		case "ROLLBACK":
+			rollbacks.Add(1)
+		}
 		return 0
 	}})
 	t.Cleanup(func() { setTrace(nil) })
@@ -42,14 +48,20 @@ func TestListFileTransferBatchesConstantQueryCount(t *testing.T) {
 	} {
 		t.Run(test.query, func(t *testing.T) {
 			statements.Store(0)
+			begins.Store(0)
+			rollbacks.Store(0)
 			response := httptest.NewRecorder()
 			fixture.handlers.ListFileTransferBatches(response, httptest.NewRequest(http.MethodGet, "/api/file-transfer-batches?"+test.query, nil))
 			var page httptransport.PageResponse[filetransfer.BatchRecord]
 			if err := json.Unmarshal(response.Body.Bytes(), &page); err != nil {
 				t.Fatal(err)
 			}
-			if response.Code != http.StatusOK || len(page.Items) != test.size || statements.Load() != int64(test.queries) {
-				t.Fatalf("status=%d size=%d SQL statements=%d; want size=%d SQL statements=%d", response.Code, len(page.Items), statements.Load(), test.size, test.queries)
+			if begins.Load() != 1 || rollbacks.Load() != 1 {
+				t.Fatalf("snapshot boundaries: BEGIN=%d ROLLBACK=%d, want one each", begins.Load(), rollbacks.Load())
+			}
+			// The same bounded data queries must run inside one read snapshot.
+			if response.Code != http.StatusOK || len(page.Items) != test.size || statements.Load() != int64(test.queries)+2 {
+				t.Fatalf("status=%d size=%d SQL statements=%d; want size=%d SQL statements=%d including snapshot boundaries", response.Code, len(page.Items), statements.Load(), test.size, test.queries+2)
 			}
 			t.Logf("HTTP page size=%d: %d SQL statements", len(page.Items), statements.Load())
 		})
