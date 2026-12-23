@@ -3,6 +3,38 @@
   "unreleased": [],
   "releases": [
     {
+      "version": "0.2.82",
+      "date": "2026-12-23",
+      "label": "Connector correctness and reliable results",
+      "sections": [
+        {
+          "title": "Fixed",
+          "items": [
+            "Reject invalid connector ports and Redis database identities instead of selecting a default target, and delegate hostname resolution to the selected direct or tunneled network.",
+            "Keep lossy Redis string previews read-only, validate exact TTL writes, preserve edited strings and distinguish fixed display literals from value echoes.",
+            "Preserve RabbitMQ numeric text and applied vhost identity, distinguish partial binding reads from empty lists and retain unrouted publish drafts.",
+            "Reject S3 lifecycle text that cannot round-trip through XML, require verified policy reads before changes and report incomplete lifecycle summaries explicitly.",
+            "Verify consumed S3 keys when resuming within a search page and distinguish overwrite permission from prior object existence.",
+            "List the full allowed Kubernetes scope without duplicate namespaces and report expected pod readiness and ingress routes accurately.",
+            "Preserve fractional Mail search bounds, fetch only the requested UID page and lookahead, retire old pages when filters change and offer only supported OAuth SMTP modes.",
+            "Retain submitted Mail drafts and S3 queues until completion, and release S3 and Kubernetes detail reads when their selection is cleared.",
+            "Treat PostgreSQL system-schema prefixes literally, truncate structured reads before canonical output limits discard them and keep SQL results bound to their selected activity after refresh failures.",
+            "Distinguish measured Docker usage from uninspected inventory, preserve exact repository and tag selections and reject malformed SSH Docker inventories instead of returning partial counts.",
+            "Mark Kafka lag summaries partial when partition measurements fail and allow settled write dialogs to close without releasing mutation locks.",
+            "Compare upload limits during action-stability checks, parse complete bounded SSH configuration lines while preserving equals in values and retain draft connection diagnostics with accurate command-failure classification."
+          ]
+        },
+        {
+          "title": "Maintenance",
+          "items": [
+            "Keep the reviewed runtime, dependency and security floors from 0.2.81 while qualifying the existing connector corrections against the published base.",
+            "Add measured S3 cursor coverage at a 95% floor and register both PostgreSQL conformance scenarios without reducing existing coverage, inventory or architecture guards.",
+            "Load the S3 lifecycle dialog only when opened and enforce its deferred production chunk without increasing the initial JavaScript budget."
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.2.81",
       "date": "2026-12-23",
       "label": "Data integrity and reliable transfers",
