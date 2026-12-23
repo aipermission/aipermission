@@ -133,6 +133,7 @@
     "scripts/dependencies/patched-driver-vulnerability.test.js",
     "scripts/frontend/coverage-config.test.mjs",
     "scripts/frontend/coverage-git-state.test.mjs",
+    "scripts/frontend/dependency-security-floors.test.mjs",
     "scripts/frontend/monaco-sanitizer.test.mjs",
     "scripts/frontend/dev-server-boundary.test.mjs",
     "scripts/frontend/build-context.test.mjs",

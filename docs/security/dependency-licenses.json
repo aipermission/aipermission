@@ -15,7 +15,7 @@
     },
     {
       "path": "frontend/package-lock.json",
-      "sha256": "b9aacb3f95327d622d5b9d42fa908f8e9bad4bb0441dfeee3cbb47a80cc53a37"
+      "sha256": "805af59d9bf90559dfd27091d61409a3490c9177af7e147c91995db6ca3ead56"
     },
     {
       "path": "packages/mcp/package.json",
@@ -3465,11 +3465,11 @@
       "source": "frontend/package-lock.json",
       "location": "node_modules/make-dir/node_modules/semver",
       "name": "semver",
-      "version": "7.8.5",
+      "version": "7.8.6",
       "declared_license": "ISC",
-      "resolved": "https://registry.npmjs.org/semver/-/semver-7.8.5.tgz",
-      "integrity": "sha512-Y7/KDsb8LjooZpwaqGyulO6DQlksgCncchHGk+sZIY4SBvUocMBEFH5Ur1fI4dV+Jvl0w6cjvucaIi40puRioA==",
-      "metadata_sha256": "bbc896c547cc9b36aa2fc7758b436474230bc5fb613be8a5c065ac25e4620f36"
+      "resolved": "https://registry.npmjs.org/semver/-/semver-7.8.6.tgz",
+      "integrity": "sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==",
+      "metadata_sha256": "bd3cdecbd90d2c335c4038244ba0bee4f88dd1975b9a5ed5a1fc7f85bba2cec5"
     },
     {
       "source": "frontend/package-lock.json",
@@ -3945,11 +3945,11 @@
       "source": "frontend/package-lock.json",
       "location": "node_modules/semver",
       "name": "semver",
-      "version": "6.3.1",
+      "version": "6.3.2",
       "declared_license": "ISC",
-      "resolved": "https://registry.npmjs.org/semver/-/semver-6.3.1.tgz",
-      "integrity": "sha512-BR7VvDCVHO+q2xBEWskxS6DJE1qRnb7DxzUrogb71CWoSficBxYsiAGd+Kl0mmq/MprG9yArRkyrQxTO6XjMzA==",
-      "metadata_sha256": "7b40a590d6caa27ceab41fc8a9156c4aabb1f4f96746966b11c72554d910d96c"
+      "resolved": "https://registry.npmjs.org/semver/-/semver-6.3.2.tgz",
+      "integrity": "sha512-GYrCADwpu6yV5OAvchkQ27Z5wwMxWAEMg5NNWjyHh/5DboFFqbdbvYNIvZouQpxXyeMPoTOh0vdPYKlf0ZswdQ==",
+      "metadata_sha256": "0dd6ff3f1a66957241f9ad2b9d90d29f86e6d1021406eeca8029a21ea93d9ef1"
     },
     {
       "source": "frontend/package-lock.json",
