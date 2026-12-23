@@ -91,22 +91,7 @@ async function main() {
       `reviewed SQLCipher tag ${inventory.reviewed_upstream_tag} resolves to ${reviewedUpstreamCommit}, not inventoried ${inventory.reviewed_upstream_commit}`,
     );
   }
-  const reviewDate = new Date(`${inventory.reviewed_upstream_date}T00:00:00Z`);
-  const reviewAgeDays = Math.floor(
-    (Date.now() - reviewDate.getTime()) / 86_400_000,
-  );
-  if (
-    !Number.isInteger(inventory.review_max_age_days) ||
-    Number.isNaN(reviewDate.getTime())
-  ) {
-    failures.push("native dependency review date or maximum age is invalid");
-  } else if (reviewAgeDays < 0) {
-    failures.push("native dependency review date must not be in the future");
-  } else if (reviewAgeDays > inventory.review_max_age_days) {
-    failures.push(
-      `native dependency review is ${reviewAgeDays} days old; maximum age is ${inventory.review_max_age_days} days`,
-    );
-  }
+  failures.push(...reviewAgeFailures(inventory));
 
   if (failures.length > 0) {
     console.error("Native dependency freshness review required:");
@@ -119,7 +104,30 @@ async function main() {
   );
 }
 
-main().catch((error) => {
-  console.error(error instanceof Error ? error.message : String(error));
-  process.exit(1);
-});
+function reviewAgeFailures(inventory, now = Date.now()) {
+  const failures = [];
+  const reviewDate = new Date(`${inventory.reviewed_upstream_date}T00:00:00Z`);
+  const reviewAgeDays = Math.floor((now - reviewDate.getTime()) / 86_400_000);
+  if (
+    !Number.isInteger(inventory.review_max_age_days) ||
+    inventory.review_max_age_days < 1 ||
+    Number.isNaN(reviewDate.getTime()) ||
+    reviewDate.toISOString().slice(0, 10) !== inventory.reviewed_upstream_date
+  ) {
+    failures.push("native dependency review date or maximum age is invalid");
+  } else if (reviewAgeDays < 0) {
+    failures.push("native dependency review date must not be in the future");
+  } else if (reviewAgeDays > inventory.review_max_age_days) {
+    failures.push(
+      `native dependency review is ${reviewAgeDays} days old; maximum age is ${inventory.review_max_age_days} days`,
+    );
+  }
+
+  return failures;
+}
+module.exports = { reviewAgeFailures };
+if (require.main === module)
+  main().catch((error) => {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exit(1);
+  });
