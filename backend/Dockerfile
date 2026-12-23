@@ -40,7 +40,7 @@ FROM debian:bookworm-slim@sha256:88200866dfff7ea7f5cbcb6ec7c8a701889efe6fe859fe6
 WORKDIR /app
 
 RUN apt-get -o Acquire::Retries=0 update \
-	&& apt-get -o Acquire::Retries=0 install -y --no-install-recommends apt ca-certificates curl gnupg gosu libpam-modules libpam-modules-bin libpam-runtime libpam0g libpcre2-8-0 libssl3 libzstd1 zlib1g \
+	&& apt-get -o Acquire::Retries=0 install -y --no-install-recommends apt ca-certificates curl gnupg gosu libpam-modules libpam-modules-bin libpam-runtime libpam0g libpcre2-8-0 libssl3 libzstd1 zlib1g bsdutils libblkid1 libmount1 libsmartcols1 libuuid1 mount util-linux util-linux-extra libc-bin libc6 \
 	&& dpkg --compare-versions "$(dpkg-query -W -f='${Version}' apt)" ge "2.6.2" \
 	&& dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libapt-pkg6.0)" ge "2.6.2" \
 	&& install -d /usr/share/postgresql-common/pgdg \
@@ -58,6 +58,16 @@ RUN apt-get -o Acquire::Retries=0 update \
 	&& dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libpam0g)" ge "1.5.2-6+deb12u3" \
 	&& dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libzstd1)" ge "1.5.4+dfsg2-5+deb12u1" \
 	&& dpkg --compare-versions "$(dpkg-query -W -f='${Version}' zlib1g)" ge "1:1.2.13.dfsg-1+deb12u1" \
+	&& dpkg --compare-versions "$(dpkg-query -W -f='${Version}' bsdutils)" ge "2.38.1-5+deb12u4" \
+	&& dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libblkid1)" ge "2.38.1-5+deb12u4" \
+	&& dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libmount1)" ge "2.38.1-5+deb12u4" \
+	&& dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libsmartcols1)" ge "2.38.1-5+deb12u4" \
+	&& dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libuuid1)" ge "2.38.1-5+deb12u4" \
+	&& dpkg --compare-versions "$(dpkg-query -W -f='${Version}' mount)" ge "2.38.1-5+deb12u4" \
+	&& dpkg --compare-versions "$(dpkg-query -W -f='${Version}' util-linux)" ge "2.38.1-5+deb12u4" \
+	&& dpkg --compare-versions "$(dpkg-query -W -f='${Version}' util-linux-extra)" ge "2.38.1-5+deb12u4" \
+	&& dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libc-bin)" ge "2.36-9+deb12u15" \
+	&& dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libc6)" ge "2.36-9+deb12u15" \
 	&& rm -rf /var/lib/apt/lists/* \
 	&& useradd --system --uid 10001 --home /app --shell /usr/sbin/nologin aipermission \
 	&& mkdir -p /app/data \
