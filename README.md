@@ -98,7 +98,7 @@ and [credential boundary](docs/security/credential-boundary.md) before using it
 with important systems.
 
 Security updates cover both gateway images and the MCP client's Node.js
-runtime. Use patched Node 22.24.0+, 24.24.0+, or 26.15.0+ for MCP, then restart
+runtime. Use patched Node 22.24.0+, 24.24.0+, or 26.15.1+ for MCP, then restart
 the client after upgrading its interpreter. See the [changelog](CHANGELOG.md)
 and [native dependency inventory](docs/security/native-dependencies.md), including
 the explicitly tracked SQLCipher upstream follow-up.
@@ -144,7 +144,7 @@ technical details, with read-only header verification for existing messages.
 Requirements:
 
 - Docker with Docker Compose
-- Patched Node.js 22.24.0+, 24.24.0+, or 26.15.0+ with npm/npx for the MCP bridge; Node.js 24.24.0 is the reviewed development toolchain
+- Patched Node.js 22.24.0+, 24.24.0+, or 26.15.1+ with npm/npx for the MCP bridge; Node.js 24.24.0 is the reviewed development toolchain
 
 Start from a full Git checkout so version pinning and repository verification
 metadata remain available:

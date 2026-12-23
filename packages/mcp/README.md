@@ -19,9 +19,14 @@ target/profile/action permission model as future connectors.
 `@aipermission/mcp` is the official MCP bridge package. The unscoped `aipermission` npm package is only a placeholder that points users here.
 
 The bridge requires a patched supported Node.js release: 22.24.0+, 24.24.0+,
-or 26.15.0+, with npm/npx in the AI client's child-process
+or 26.15.1+, with npm/npx in the AI client's child-process
 environment. GUI clients and native Windows shells can use a different `PATH`
 from your interactive terminal.
+
+The Node 26 floor includes the December 17
+[`JSON.parse()` security update](https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability).
+Node 22 and 24 do not contain that affected V8 code; their separate patched
+minimums above still apply.
 
 The package includes MCP Registry metadata:
 
