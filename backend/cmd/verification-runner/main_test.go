@@ -1,12 +1,48 @@
 package main
 
 import (
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 )
+
+func TestConformanceInventoryMatchesDeclaredTests(t *testing.T) {
+	root, err := moduleRoot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	contents, err := os.ReadFile(filepath.Join(root, "..", "scripts", "verification-policy.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var manifest policy
+	if err := json.Unmarshal(contents, &manifest); err != nil {
+		t.Fatal(err)
+	}
+	entries := make([]testEntry, 0, len(manifest.ConnectorConformanceTests))
+	for _, name := range manifest.ConnectorConformanceTests {
+		entries = append(entries, testEntry{Package: "./internal/connectors/conformance", Name: name})
+	}
+	packages, expected, err := inventory(entries)
+	if err != nil {
+		t.Fatal(err)
+	}
+	args := append([]string{"test", "-json"}, packages...)
+	output, err := runGo(append(args, "-run", "^$", "-list", "^Test")...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	discovered, err := discoveredTests(output, "Test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Join(discovered, "\n") != strings.Join(expected, "\n") {
+		t.Fatalf("conformance inventory drift: expected %v; discovered %v", expected, discovered)
+	}
+}
 
 func TestMain(m *testing.M) {
 	if os.Getenv("AIPERMISSION_VERIFICATION_RUNNER_HELPER") == "1" {

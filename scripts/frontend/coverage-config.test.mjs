@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 
 import { riskCoverageTestIncludes } from "../../frontend/test-suite-manifests.mjs";
+import { validateCoverageBaseline } from "../../frontend/scripts/coverage-ratchet.mjs";
 
 const originalDirectory = process.cwd();
 let changedConfig;
@@ -18,6 +19,21 @@ try {
   process.chdir(originalDirectory);
 }
 const { default: config, LexicalSequencer } = changedConfig;
+
+test("registers every current behavior owner before coverage instrumentation", () => {
+  const baseline = JSON.parse(
+    readFileSync(
+      new URL(
+        "../../frontend/.changed-coverage-baseline.json",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
+  assert.doesNotThrow(() =>
+    validateCoverageBaseline(baseline, config.test.coverage.include),
+  );
+});
 
 test("every focused coverage owner exists after extension migrations", () => {
   for (const owner of focusedConfig.test.coverage.include) {
