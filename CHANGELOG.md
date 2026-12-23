@@ -68,6 +68,8 @@ and this project uses semantic versioning for public releases.
 - Add early executable-owner coverage and conformance-inventory validation, retain
   measured frontend baselines, directly qualify transfer cleanup at a 90% floor and
   execute native-unavailable credential classification without coverage exclusions.
+- Preserve constant batch-list data-query budgets while explicitly verifying both
+  read-snapshot boundaries in SQLite trace tests.
 
 ### Notes
 
