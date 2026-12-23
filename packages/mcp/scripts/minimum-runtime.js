@@ -9,7 +9,7 @@ import { minimumRuntimeVersions, supportedNodeEngines } from "../src/runtime-pol
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const version = minimumRuntimeVersions[0];
-const archiveHash = "cdeb8670a0c81f51b4dc4ac61919f9b1ad917b304bf8221eb939570663d240f8";
+const archiveHash = "d97f6cf3dcda8aac8401ffc168b0e6b6debb387a10816752e40e4bc88de33fa2";
 assert.equal(JSON.parse(await fs.readFile(new URL("../package.json", import.meta.url), "utf8")).engines.node, supportedNodeEngines);
 
 // Ubuntu CI exercises the published runtime floor, independently of build tooling.

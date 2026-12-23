@@ -1,4 +1,4 @@
-export const minimumRuntimeVersions = Object.freeze(["22.23.5", "24.22.3", "26.13.1"]);
+export const minimumRuntimeVersions = Object.freeze(["22.24.0", "24.24.0", "26.15.0"]);
 export const supportedNodeEngines = minimumRuntimeVersions
   .map((version, index) => `${index === minimumRuntimeVersions.length - 1 ? ">=" : "^"}${version}`)
   .join(" || ");

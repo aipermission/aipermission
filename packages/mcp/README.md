@@ -18,8 +18,8 @@ target/profile/action permission model as future connectors.
 
 `@aipermission/mcp` is the official MCP bridge package. The unscoped `aipermission` npm package is only a placeholder that points users here.
 
-The bridge requires a patched supported Node.js release: 22.23.5+, 24.22.3+,
-or 26.13.1+, with npm/npx in the AI client's child-process
+The bridge requires a patched supported Node.js release: 22.24.0+, 24.24.0+,
+or 26.15.0+, with npm/npx in the AI client's child-process
 environment. GUI clients and native Windows shells can use a different `PATH`
 from your interactive terminal.
 
@@ -62,7 +62,7 @@ Repository builds use the pinned Node.js toolchain. The published MCP runtime
 supports the patched 22, 24 and 26 release lines listed above, and newer major
 versions. Node.js 20, 21, 23, 25 and older patches are rejected before gateway
 access. `npm test` also exercises the packaged stdio
-bridge on exactly Node.js 22.23.5 in Linux x64 CI using a checksum-pinned official
+bridge on exactly Node.js 22.24.0 in Linux x64 CI using a checksum-pinned official
 archive. This smoke verifies protocol dispatch and withheld-response handling,
 not every operating system or Node minor version. Use a maintained Node release
 for normal operation. Node.js 24.24.0 is recommended. After updating Node,
