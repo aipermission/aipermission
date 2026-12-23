@@ -39,7 +39,8 @@
             "Align reviewed Go 1.27.5 and Node.js 24.24.0 across CI, Docker and contributor instructions; refresh immutable CodeQL action pins without changing required checks.",
             "Update ClickHouse to 2.52.0 with its coupled Go modules and retain explicit server execution/result limits; refresh reviewed frontend runtime, browser, type and lint packages with exact license evidence.",
             "Include previously untagged setup-node, x/net, frontend and MCP maintenance with preserved MSSQL driver provenance and unchanged historical license-evidence follow-ups.",
-            "Add early executable-owner coverage and conformance-inventory validation, retain measured frontend baselines, directly qualify transfer cleanup at a 90% floor and execute native-unavailable credential classification without coverage exclusions."
+            "Add early executable-owner coverage and conformance-inventory validation, retain measured frontend baselines, directly qualify transfer cleanup at a 90% floor and execute native-unavailable credential classification without coverage exclusions.",
+            "Preserve constant batch-list data-query budgets while explicitly verifying both read-snapshot boundaries in SQLite trace tests."
           ]
         },
         {
