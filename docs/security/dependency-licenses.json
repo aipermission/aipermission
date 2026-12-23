@@ -19,11 +19,11 @@
     },
     {
       "path": "packages/mcp/package.json",
-      "sha256": "30fbeb7635e78e4e816eafa0c2315facfc6d263621f573726e2292f46279cc76"
+      "sha256": "7d237dfd107c126f5aff825d747cacdd92088aa73468729cb3635df86d1871b6"
     },
     {
       "path": "packages/mcp/package-lock.json",
-      "sha256": "db021520a6953f4af623f0187a8c82cf66877a7417657259960fd59315a11eef"
+      "sha256": "7c685cb95ce106181f96722b4c0f7d57911d2932649a5c7287532f815e216597"
     },
     {
       "path": "scripts/package.json",
@@ -4429,7 +4429,7 @@
       "declared_license": "AGPL-3.0-only",
       "resolved": null,
       "integrity": null,
-      "metadata_sha256": "57ffbfca34849c0797b4c8d79c8780b42b08a278c4a829e2b7a7fdcb51a179bd"
+      "metadata_sha256": "e32d2c7175edfd87a9fd4686d1195f8c7d61d7e9a394e91587cd35d2dee5ed9c"
     },
     {
       "source": "packages/mcp/package-lock.json",
@@ -4635,11 +4635,11 @@
       "source": "packages/mcp/package-lock.json",
       "location": "node_modules/@modelcontextprotocol/sdk",
       "name": "@modelcontextprotocol/sdk",
-      "version": "1.32.2",
+      "version": "1.32.3",
       "declared_license": "MIT",
-      "resolved": "https://registry.npmjs.org/@modelcontextprotocol/sdk/-/sdk-1.32.2.tgz",
-      "integrity": "sha512-SWsVtH/0vULSQStoZ6xxH2K09Li8fXYTMC64ZeogCdpZ3XSi1eCPOByV1OpuJxuI3OcmHhosDWYyii07tpPsLw==",
-      "metadata_sha256": "e57141b2cb9f0ccc86b1c59e9831aff76c0bdd532f188565100404bb5748523a"
+      "resolved": "https://registry.npmjs.org/@modelcontextprotocol/sdk/-/sdk-1.32.3.tgz",
+      "integrity": "sha512-S6tReHTa9RR8WYYnofFPnLG4nqKWAQV6Oso4565HRMaPf0UwwMnfjM1SM+7wwVWhnleXTxuf0C1C6CAqUjE90w==",
+      "metadata_sha256": "df972ef50639197ea7e4d3bab46a7459386411486923b07c1e2fa512a6e519be"
     },
     {
       "source": "packages/mcp/package-lock.json",
@@ -6015,11 +6015,11 @@
       "source": "packages/mcp/package-lock.json",
       "location": "node_modules/undici",
       "name": "undici",
-      "version": "8.14.0",
+      "version": "8.14.1",
       "declared_license": "MIT",
-      "resolved": "https://registry.npmjs.org/undici/-/undici-8.14.0.tgz",
-      "integrity": "sha512-MqM6wqORYo0jb1WFUwFKZTFWFz6VeBMPj9op5Hq+RvlrQjISQCyLEfx5+/iqOLWC/LL1HliJ5t0NP1BgYpXeVQ==",
-      "metadata_sha256": "aad0877ab269d4f4b81a2de8ffb07d97d3aeea5c6f8954751afd2854e1ab38aa"
+      "resolved": "https://registry.npmjs.org/undici/-/undici-8.14.1.tgz",
+      "integrity": "sha512-mZ8eZekRw1Cv94xAigmXNwZJqvLz8VSt4w61TYkf61twqjTMog818vNzOIbnnuUeyWE5VrKQHG3607WVwRHEGQ==",
+      "metadata_sha256": "bc5cfed0ffe83b2de5dd401bb0a25c66635042328856898965f072da7d17f1a2"
     },
     {
       "source": "packages/mcp/package-lock.json",
