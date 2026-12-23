@@ -20,6 +20,7 @@ test("backend runtime installs and enforces reviewed native package minimums", (
       "2.38.1-5+deb12u4",
     ],
     ["libc-bin libc6", "2.36-9+deb12u15"],
+    ["login passwd", "1:4.13.1+dfsg1-0+deb12u1"],
   ]) {
     for (const name of names.split(" ")) {
       assert.ok(install.includes(name));

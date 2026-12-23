@@ -195,6 +195,12 @@ package layers without claiming the gateway exposes the advisories' local
 privilege prerequisites. Scan the exact final image and verify its actual
 production entrypoint before publication.
 
+The same explicit install and version checks require `login` and `passwd`
+`1:4.13.1+dfsg1-0+deb12u1` or newer for the Bookworm
+[shadow-utils update](https://security-tracker.debian.org/tracker/CVE-2026-150246).
+The gateway image does not run AccountsService, but a missing application
+prerequisite is not an exception to the fixed-package image gate.
+
 ## Disposable Protocol Qualification
 
 The conformance-only Docker VM uses Docker 28.5.1 from its immutable image
