@@ -35,11 +35,11 @@
     },
     {
       "path": "backend/go.mod",
-      "sha256": "ac6a911f0a0d04a3c310433b26bca0c91cc9e1326074e49a32d22a352d400359"
+      "sha256": "d3be85076499933bee9676b74c9c7ca2b1d6b275042311b6bb7273b303b9d2d8"
     },
     {
       "path": "backend/go.sum",
-      "sha256": "483296f933c66df276ccacf3c35ca9094f94ae03074e90144c51aa29ce2f06b0"
+      "sha256": "2e214dd81389e4272e450cc9adcd0e6d149c7e67c88e63dabd9c7a8af74e5275"
     },
     {
       "path": "docs/security/native-dependencies.json",
@@ -6151,7 +6151,7 @@
     "Require": [
       {
         "Path": "github.com/ClickHouse/clickhouse-go/v2",
-        "Version": "v2.50.0"
+        "Version": "v2.52.0"
       },
       {
         "Path": "github.com/SE-I-T-Digital/go-sqlcipher",
@@ -6199,7 +6199,7 @@
       },
       {
         "Path": "github.com/klauspost/compress",
-        "Version": "v1.20.3"
+        "Version": "v1.20.4"
       },
       {
         "Path": "github.com/microcosm-cc/bluemonday",
@@ -6211,7 +6211,7 @@
       },
       {
         "Path": "github.com/pierrec/lz4/v4",
-        "Version": "v4.1.30"
+        "Version": "v4.1.33"
       },
       {
         "Path": "github.com/pkg/sftp",
@@ -6263,12 +6263,12 @@
       },
       {
         "Path": "github.com/ClickHouse/ch-go",
-        "Version": "v0.74.0",
+        "Version": "v0.76.0",
         "Indirect": true
       },
       {
         "Path": "github.com/andybalholm/brotli",
-        "Version": "v1.2.7",
+        "Version": "v1.3.0",
         "Indirect": true
       },
       {
@@ -6288,7 +6288,7 @@
       },
       {
         "Path": "github.com/go-faster/errors",
-        "Version": "v0.7.1",
+        "Version": "v0.8.0",
         "Indirect": true
       },
       {
@@ -6323,7 +6323,7 @@
       },
       {
         "Path": "github.com/paulmach/orb",
-        "Version": "v0.13.0",
+        "Version": "v0.14.0",
         "Indirect": true
       },
       {
@@ -6333,7 +6333,7 @@
       },
       {
         "Path": "github.com/shopspring/decimal",
-        "Version": "v1.5.0",
+        "Version": "v1.6.0",
         "Indirect": true
       },
       {
@@ -6376,12 +6376,31 @@
         "module": "h1:uYs2m4wIt0ZHSM1E72rg0maCfzhR2V3xWb/vZEgpeWE=",
         "go_mod": "h1:sZ/r+8ttZMjyrP9PuFbgoVbth1ywIu2LIQNA2vgko6M="
       },
-      "requirement": "indirect",
+      "requirement": "sum-only",
       "evidence": {
         "status": "files-recorded",
         "files": [
           {
             "path": "github.com/!click!house/ch-go@v0.74.0/LICENSE",
+            "sha256": "22e7fd421de32ec18e6f9e4f62655696386d9d5dc661722df0b6324351e8cb08",
+            "bytes": 11388
+          }
+        ]
+      }
+    },
+    {
+      "module": "github.com/ClickHouse/ch-go",
+      "version": "v0.76.0",
+      "checksums": {
+        "module": "h1:3kawObu3q1/1wLBvTrpEUxLnV4x3qgojagUV2uXdATc=",
+        "go_mod": "h1:hGCgLFe0i67qX9oVNPBbMACdbogruy/rSrEMcaAddu8="
+      },
+      "requirement": "indirect",
+      "evidence": {
+        "status": "files-recorded",
+        "files": [
+          {
+            "path": "github.com/!click!house/ch-go@v0.76.0/LICENSE",
             "sha256": "22e7fd421de32ec18e6f9e4f62655696386d9d5dc661722df0b6324351e8cb08",
             "bytes": 11388
           }
@@ -6395,12 +6414,31 @@
         "module": "h1:cX9TLBOdNVbecglF/c8KkbtZQpov84u+AtpwAA6Gv8g=",
         "go_mod": "h1:2mzC9OqL8g+vZgmdOoRQ9iEp2BxIsV5hKA1m7DBVU+M="
       },
-      "requirement": "direct",
+      "requirement": "sum-only",
       "evidence": {
         "status": "files-recorded",
         "files": [
           {
             "path": "github.com/!click!house/clickhouse-go/v2@v2.50.0/LICENSE",
+            "sha256": "27099b82691d1d17cb18138319e2a4f9980ef59c1186c9b02a3273c757c0f91b",
+            "bytes": 11389
+          }
+        ]
+      }
+    },
+    {
+      "module": "github.com/ClickHouse/clickhouse-go/v2",
+      "version": "v2.52.0",
+      "checksums": {
+        "module": "h1:9KWqAOLCEchM0NYS+zO65nJglrR8DdwsNEzl0FY+Szw=",
+        "go_mod": "h1:OtxyO7m9lEoPc25aUPCFJ8REeke4iNymUBp8dKuTKjo="
+      },
+      "requirement": "direct",
+      "evidence": {
+        "status": "files-recorded",
+        "files": [
+          {
+            "path": "github.com/!click!house/clickhouse-go/v2@v2.52.0/LICENSE",
             "sha256": "27099b82691d1d17cb18138319e2a4f9980ef59c1186c9b02a3273c757c0f91b",
             "bytes": 11389
           }
@@ -6433,7 +6471,7 @@
         "module": "h1:UgafRPGMam5ySHfRkhthMqOFA6IFoeF3D7mWIDLjG5A=",
         "go_mod": "h1:rzTDkvFWvIrjDXZHkuS16NPggd91W3kUSvPlQ1pLaKY="
       },
-      "requirement": "indirect",
+      "requirement": "sum-only",
       "evidence": {
         "status": "files-recorded",
         "files": [
@@ -6444,6 +6482,30 @@
           },
           {
             "path": "github.com/andybalholm/brotli@v1.2.7/flate/LICENSE",
+            "sha256": "2d36597f7117c38b006835ae7f537487207d8ec407aa9d9980794b2030cbc067",
+            "bytes": 1479
+          }
+        ]
+      }
+    },
+    {
+      "module": "github.com/andybalholm/brotli",
+      "version": "v1.3.0",
+      "checksums": {
+        "module": "h1:IdkhjSe/+34U+fP7FSR2Q6Poj1hnHUa2GoWmzXJd6qY=",
+        "go_mod": "h1:rzTDkvFWvIrjDXZHkuS16NPggd91W3kUSvPlQ1pLaKY="
+      },
+      "requirement": "indirect",
+      "evidence": {
+        "status": "files-recorded",
+        "files": [
+          {
+            "path": "github.com/andybalholm/brotli@v1.3.0/LICENSE",
+            "sha256": "3d180008e36922a4e8daec11c34c7af264fed5962d07924aea928c38e8663c94",
+            "bytes": 1084
+          },
+          {
+            "path": "github.com/andybalholm/brotli@v1.3.0/flate/LICENSE",
             "sha256": "2d36597f7117c38b006835ae7f537487207d8ec407aa9d9980794b2030cbc067",
             "bytes": 1479
           }
@@ -6699,12 +6761,31 @@
         "module": "h1:MkJTnDoEdi9pDabt1dpWf7AA8/BaSYZqibYyhZ20AYg=",
         "go_mod": "h1:5ySTjWFiphBs07IKuiL69nxdfd5+fzh1u7FPGZP2quo="
       },
-      "requirement": "indirect",
+      "requirement": "sum-only",
       "evidence": {
         "status": "files-recorded",
         "files": [
           {
             "path": "github.com/go-faster/errors@v0.7.1/LICENSE",
+            "sha256": "2d36597f7117c38b006835ae7f537487207d8ec407aa9d9980794b2030cbc067",
+            "bytes": 1479
+          }
+        ]
+      }
+    },
+    {
+      "module": "github.com/go-faster/errors",
+      "version": "v0.8.0",
+      "checksums": {
+        "module": "h1:9T9eJrM+72dFk7n4DfhuaDDe6cyuFCSW2oNUkN77Yqc=",
+        "go_mod": "h1:5ySTjWFiphBs07IKuiL69nxdfd5+fzh1u7FPGZP2quo="
+      },
+      "requirement": "indirect",
+      "evidence": {
+        "status": "files-recorded",
+        "files": [
+          {
+            "path": "github.com/go-faster/errors@v0.8.0/LICENSE",
             "sha256": "2d36597f7117c38b006835ae7f537487207d8ec407aa9d9980794b2030cbc067",
             "bytes": 1479
           }
@@ -6932,7 +7013,7 @@
         "module": "h1:zWNoFqq/lSuYQRim3dUXlXeA0IqwuZGicdG5ZTfY5j4=",
         "go_mod": "h1:LUdAzn7YLVvxLpc7y3V1m40wESHTgc1422pwwBSKYuI="
       },
-      "requirement": "direct",
+      "requirement": "sum-only",
       "evidence": {
         "status": "files-recorded",
         "files": [
@@ -6983,6 +7064,70 @@
           },
           {
             "path": "github.com/klauspost/compress@v1.20.3/zstd/internal/xxhash/LICENSE.txt",
+            "sha256": "f566a9f97bacdaf00d9f21dd991e81dc11201c4e016c86b470799429a1c9a79c",
+            "bytes": 1068
+          }
+        ]
+      }
+    },
+    {
+      "module": "github.com/klauspost/compress",
+      "version": "v1.20.4",
+      "checksums": {
+        "module": "h1:dD0v/bvxtjCBqQu6sx1TNWkalEY5lNTIe+HY9w8TeNI=",
+        "go_mod": "h1:LUdAzn7YLVvxLpc7y3V1m40wESHTgc1422pwwBSKYuI="
+      },
+      "requirement": "direct",
+      "evidence": {
+        "status": "files-recorded",
+        "files": [
+          {
+            "path": "github.com/klauspost/compress@v1.20.4/LICENSE",
+            "sha256": "0d9e582ee4bff57bf1189c9e514e6da7ce277f9cd3bc2d488b22fbb39a6d87cf",
+            "bytes": 16733
+          },
+          {
+            "path": "github.com/klauspost/compress@v1.20.4/gzhttp/LICENSE",
+            "sha256": "2252a5b1e2b1d3663b53ea77051b8ed065cb9270a3d1174d5d6ead8a2de051b6",
+            "bytes": 11361
+          },
+          {
+            "path": "github.com/klauspost/compress@v1.20.4/internal/lz4ref/LICENSE",
+            "sha256": "6a358d2540ca14048f02d366f23787c0a480157e58f058113f0e27168dd4e447",
+            "bytes": 1477
+          },
+          {
+            "path": "github.com/klauspost/compress@v1.20.4/internal/snapref/LICENSE",
+            "sha256": "f69f157b0be75da373605dbc8bbf142e8924ee82d8f44f11bcaf351335bf98cf",
+            "bytes": 1486
+          },
+          {
+            "path": "github.com/klauspost/compress@v1.20.4/s2/LICENSE",
+            "sha256": "08683b14bda8ae3538abf19e1879e853a39e3b8276a8d673363b529d15a61c1a",
+            "bytes": 1538
+          },
+          {
+            "path": "github.com/klauspost/compress@v1.20.4/s2/cmd/internal/filepathx/LICENSE",
+            "sha256": "8582c87d9a6baa28f7827c5205b7d16c3179bc794ebd4c7cc287c49a89b7eaa1",
+            "bytes": 1061
+          },
+          {
+            "path": "github.com/klauspost/compress@v1.20.4/s2/cmd/internal/readahead/LICENSE",
+            "sha256": "10fa24a602fde465db603cd5d546e37e33642a73cd24ddf5910be81724fec8b2",
+            "bytes": 1100
+          },
+          {
+            "path": "github.com/klauspost/compress@v1.20.4/snappy/LICENSE",
+            "sha256": "f69f157b0be75da373605dbc8bbf142e8924ee82d8f44f11bcaf351335bf98cf",
+            "bytes": 1486
+          },
+          {
+            "path": "github.com/klauspost/compress@v1.20.4/snappy/xerial/LICENSE",
+            "sha256": "d4ff111fa30ac75e28dca3868de957a3b73ff50b76bc4b8fe5c3a1f008d26703",
+            "bytes": 1106
+          },
+          {
+            "path": "github.com/klauspost/compress@v1.20.4/zstd/internal/xxhash/LICENSE.txt",
             "sha256": "f566a9f97bacdaf00d9f21dd991e81dc11201c4e016c86b470799429a1c9a79c",
             "bytes": 1068
           }
@@ -7106,12 +7251,31 @@
         "module": "h1:r7n7mQGGF+cj/CbcivEj9J3HGK+XR+yXnvzRdq9saIw=",
         "go_mod": "h1:6scRWINywA2Jf05dcjOfLfxrUIMECvTSG2MVbRLxu/k="
       },
-      "requirement": "indirect",
+      "requirement": "sum-only",
       "evidence": {
         "status": "files-recorded",
         "files": [
           {
             "path": "github.com/paulmach/orb@v0.13.0/LICENSE.md",
+            "sha256": "91d97518f7a7bd54f8f5fa763a1ae268d23477f37317d787e348d66f56ff7b42",
+            "bytes": 1076
+          }
+        ]
+      }
+    },
+    {
+      "module": "github.com/paulmach/orb",
+      "version": "v0.14.0",
+      "checksums": {
+        "module": "h1:GE96348pAD+JkRTp8z5YMiPd1lqUEcFIFGi20C2n5uM=",
+        "go_mod": "h1:6scRWINywA2Jf05dcjOfLfxrUIMECvTSG2MVbRLxu/k="
+      },
+      "requirement": "indirect",
+      "evidence": {
+        "status": "files-recorded",
+        "files": [
+          {
+            "path": "github.com/paulmach/orb@v0.14.0/LICENSE.md",
             "sha256": "91d97518f7a7bd54f8f5fa763a1ae268d23477f37317d787e348d66f56ff7b42",
             "bytes": 1076
           }
@@ -7125,12 +7289,31 @@
         "module": "h1:cchX8N2DVP668WkElI9QMwVyoNabLkq1LofDHFeIrdg=",
         "go_mod": "h1:EoQMVJgeeEOMsCqCzqFm2O0cJvljX2nGZjcRIPL34O4="
       },
-      "requirement": "direct",
+      "requirement": "sum-only",
       "evidence": {
         "status": "files-recorded",
         "files": [
           {
             "path": "github.com/pierrec/lz4/v4@v4.1.30/LICENSE",
+            "sha256": "6a358d2540ca14048f02d366f23787c0a480157e58f058113f0e27168dd4e447",
+            "bytes": 1477
+          }
+        ]
+      }
+    },
+    {
+      "module": "github.com/pierrec/lz4/v4",
+      "version": "v4.1.33",
+      "checksums": {
+        "module": "h1:GjG1TJ1V4IzKP8L96muuuDNpTwd7D+l2ccXrjAbe014=",
+        "go_mod": "h1:7SE9MC2STkNtL4PIwGhjmyVwvILaGI9/COYQNBhKM/c="
+      },
+      "requirement": "direct",
+      "evidence": {
+        "status": "files-recorded",
+        "files": [
+          {
+            "path": "github.com/pierrec/lz4/v4@v4.1.33/LICENSE",
             "sha256": "6a358d2540ca14048f02d366f23787c0a480157e58f058113f0e27168dd4e447",
             "bytes": 1477
           }
@@ -7219,12 +7402,31 @@
         "module": "h1:HxSWk31RmJv0EyY4oLiGQB9u7WPludUwPBdvQZnYFPc=",
         "go_mod": "h1:gawqmDU56v4yIKSwfBSFip1HdCCXN8/+DMd9qYNcwME="
       },
-      "requirement": "indirect",
+      "requirement": "sum-only",
       "evidence": {
         "status": "files-recorded",
         "files": [
           {
             "path": "github.com/shopspring/decimal@v1.5.0/LICENSE",
+            "sha256": "b92ba0f6ee02f2309628bfdadb123668a17c016e475ba477b857d33470d9d625",
+            "bytes": 2245
+          }
+        ]
+      }
+    },
+    {
+      "module": "github.com/shopspring/decimal",
+      "version": "v1.6.0",
+      "checksums": {
+        "module": "h1:DcTwjCj4tJPLuGZYsR9W0hyX9pQwMIkdo26Ig1T9xX4=",
+        "go_mod": "h1:gawqmDU56v4yIKSwfBSFip1HdCCXN8/+DMd9qYNcwME="
+      },
+      "requirement": "indirect",
+      "evidence": {
+        "status": "files-recorded",
+        "files": [
+          {
+            "path": "github.com/shopspring/decimal@v1.6.0/LICENSE",
             "sha256": "b92ba0f6ee02f2309628bfdadb123668a17c016e475ba477b857d33470d9d625",
             "bytes": 2245
           }
