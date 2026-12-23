@@ -159,6 +159,13 @@ installed before returning to UID101. BusyBox's HTTP daemon is not the gateway's
 web server; these package matches alone do not prove exploitable application
 paths. Verify the actual package versions and scan the exact rebuilt image.
 
+Release 0.2.81 further raises all three BusyBox binary packages to
+`1.37.0-r35`, covering
+[CVE-2026-124747](https://security.alpinelinux.org/vuln/CVE-2026-124747) and
+[CVE-2026-38754](https://security.alpinelinux.org/vuln/CVE-2026-38754).
+The prior explicit floor could still reuse an older cached installation.
+Keep the fixed-package floor and final exact-image scan together.
+
 The post-0.2.74 maintenance patch retains nginx's stable 1.30.6 base and adds
 explicit `curl>=8.23.0-r0` and `libcurl>=8.23.0-r0` floors for
 [CVE-2026-92392](https://curl.se/docs/CVE-2026-92392.html). Both packages must
