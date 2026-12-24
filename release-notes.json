@@ -3,6 +3,41 @@
   "unreleased": [],
   "releases": [
     {
+      "version": "0.2.83",
+      "date": "2026-12-24",
+      "label": "Reliable runtime state and operator feedback",
+      "sections": [
+        {
+          "title": "Fixed",
+          "items": [
+            "Record SSH exit codes only for observed process results, propagate truncated-output warnings through console and bulk History, and preserve UTF-8 across transcript boundaries.",
+            "Finalize sessions closed during startup, distinguish unavailable session storage from missing sessions, reserve websocket capacity before upgrade and apply the latest terminal size after connect or resize bursts.",
+            "Drain final maintenance-terminal output before normal shell exit and bind delayed panel cleanup to its own open generation.",
+            "Keep pending operator messages locked across refreshes, count unread messages across every group and filter conversations before pagination.",
+            "Bind each operator note to one scoped action for replay, validate deliverable note size before approval and return notes through MCP only on authorized opt-in action responses.",
+            "Edit only the requested JSON MCP server while preserving incompatible configurations, release interactive input on completion and report bridge timeout settings accurately in doctor.",
+            "Filter Vault session defaults by current sharing rules, search literally, revalidate the approved environment before replacing a running console and audit incidental approval expiry within its parent transaction.",
+            "Retain actual Vault execution start times and display confirmed decisions even when follow-up resource refreshes fail.",
+            "Search History action reasons and status consistently, retain active Audit filters and distinguish previews from verified details with explicit read retries.",
+            "Invalidate connection tests when target or profile revisions change, retry connector catalogs and Vault project lists on refresh, and reconcile MCP status across tabs without racing writes.",
+            "Keep submitted SSH, Vault, project and token changes independent from later editor drafts; retain partial permission-refresh state and enforce batch limits while selecting inputs.",
+            "Replace reconciled retry identities atomically after operator confirmation, reclaim retired entries, scope expired attempt keys and retain completed migration summaries across catalog refreshes.",
+            "Distinguish active dashboard targets, profiles and standalone credentials instead of combining unrelated resource counts."
+          ]
+        },
+        {
+          "title": "Maintenance",
+          "items": [
+            "Prevent stale image reruns from moving latest aliases backwards and qualify registry-fixture cleanup, exact synthetic database fixture paths and hashes, integer enums and real-browser persisted permission changes.",
+            "Verify canonical Makefile identity, Vite import extension fallback and API-package OpenAPI generation; release temporary MCP and backend fixture resources during test teardown.",
+            "Align streaming, SQL execution and MCP setup documentation, and make nginx configuration readability explicit at build time under its non-root runtime user.",
+            "Load Settings only when its route opens, retain navigation after a chunk failure and enforce its deferred production chunk without increasing the initial JavaScript budget.",
+            "Retain the reviewed dependency, runtime and security floors from 0.2.81 and 0.2.82 without changing the selected SQLCipher runtime or weakening coverage, architecture or initial bundle budgets."
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.2.82",
       "date": "2026-12-23",
       "label": "Connector correctness and reliable results",
