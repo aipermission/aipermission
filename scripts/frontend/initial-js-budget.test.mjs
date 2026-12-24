@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { initialJavaScriptFiles, requireLazyReleaseNotes, releaseNotesBoundary } from "../../frontend/scripts/initial-js-budget.mjs";
-import { requireLazyS3Lifecycle } from "../../frontend/scripts/initial-js-budget.mjs";
+import { requireLazyS3Lifecycle, requireLazySettings } from "../../frontend/scripts/initial-js-budget.mjs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -47,20 +47,20 @@ test("rejects broken eager-import manifest edges", () => {
   );
 });
 
-test("requires a separate on-demand release notes chunk", () => {
-  const key = "src/components/changelog-entries.tsx";
-  const notes = { isDynamicEntry: true, file: "assets/changelog.js" };
-  assert.doesNotThrow(() => requireLazyReleaseNotes({ [key]: notes }, ["assets/index.js"]));
-  assert.throws(() => requireLazyReleaseNotes({}, ["assets/index.js"]), /Release notes/);
-  assert.throws(() => requireLazyReleaseNotes({ [key]: { ...notes, isDynamicEntry: false } }, []), /Release notes/);
-  assert.throws(() => requireLazyReleaseNotes({ [key]: { isDynamicEntry: true } }, []), /Release notes/);
-  assert.throws(() => requireLazyReleaseNotes({ [key]: { ...notes, file: "notes.css" } }, []), /Release notes/);
-  assert.throws(() => requireLazyReleaseNotes({ [key]: notes }, [notes.file]), /Release notes/);
-  assert.doesNotThrow(() => requireLazyReleaseNotes({ [key]: { ...notes, file: "notes.mjs" } }, ["entry.js"]));
-  const lifecycle = { "src/connectors/templates/s3/lifecycle-dialog.tsx": notes };
-  assert.doesNotThrow(() => requireLazyS3Lifecycle(lifecycle, ["assets/index.js"]));
-  assert.throws(() => requireLazyS3Lifecycle(lifecycle, [notes.file]), /S3 lifecycle dialog/);
-});
+for (const [guard, key, label] of [
+  [requireLazyReleaseNotes, "src/components/changelog-entries.tsx", "Release notes"],
+  [requireLazyS3Lifecycle, "src/connectors/templates/s3/lifecycle-dialog.tsx", "S3 lifecycle dialog"],
+  [requireLazySettings, "src/pages/settings.tsx", "Settings"],
+]) {
+  test(`requires a separate on-demand ${label} chunk`, () => {
+    const entry = { isDynamicEntry: true, file: "assets/deferred.js" }, error = new RegExp(label);
+    assert.doesNotThrow(() => guard({ [key]: entry }, ["assets/index.js"]));
+    for (const candidate of [undefined, { ...entry, isDynamicEntry: false }, { isDynamicEntry: true }, { ...entry, file: "x.css" }])
+      assert.throws(() => guard({ [key]: candidate }, []), error);
+    assert.throws(() => guard({ [key]: entry }, [entry.file]), error);
+    assert.doesNotThrow(() => guard({ [key]: { ...entry, file: "notes.mjs" } }, ["entry.js"]));
+  });
+}
 
 test("rejects eagerly shared generated payload while permitting shared React and UI", () => {
   const notes = fileURLToPath(new URL("../../frontend/src/lib/release.generated.json", import.meta.url));
