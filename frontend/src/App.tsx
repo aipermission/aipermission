@@ -7,7 +7,6 @@ import { Notice } from "./components/ui/notice";
 import { Shell } from "./components/app-shell";
 import { DashboardPage } from "./pages/dashboard";
 import { CredentialsPage } from "./pages/credentials";
-import { SettingsPage } from "./pages/settings";
 import { SecurityPage } from "./pages/security";
 import { HistoryPage } from "./pages/history";
 import { AuditLogsPage } from "./pages/audit-logs";
@@ -19,6 +18,20 @@ import { UnlockPage, UnlockShell } from "./pages/unlock";
 const ConsolePage = lazy(() => import("./pages/console").then((module) => ({ default: module.ConsolePage })));
 const MCPSetupPage = lazy(() => import("./pages/mcp-setup").then((module) => ({ default: module.MCPSetupPage })));
 const VaultPage = lazy(() => import("./pages/vault").then((module) => ({ default: module.VaultPage })));
+const SettingsPage = lazy(() =>
+  import("./pages/settings").then((module) => ({ default: module.SettingsPage })).catch(() => ({ default: SettingsUnavailable })),
+);
+
+function SettingsUnavailable() {
+  return (
+    <Notice tone="bad">
+      <p>Unable to load settings.</p>
+      <a href="/settings" className="mt-2 inline-block underline">
+        Reload settings
+      </a>
+    </Notice>
+  );
+}
 
 export default function App() {
   const [BrowserCallback] = useState(captureConnectorBrowserCallback);
@@ -78,7 +91,14 @@ export default function App() {
             }
           />
           <Route path="/security" element={<SecurityPage />} />
-          <Route path="/settings" element={<SettingsPage />} />
+          <Route
+            path="/settings"
+            element={
+              <Suspense fallback={<Notice>Loading settings...</Notice>}>
+                <SettingsPage />
+              </Suspense>
+            }
+          />
           <Route path="/backup" element={<Navigate to="/settings" replace />} />
           <Route
             path="/mcp-setup"

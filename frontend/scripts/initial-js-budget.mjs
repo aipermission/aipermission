@@ -30,10 +30,14 @@ export function requireLazyS3Lifecycle(manifest, initialFiles) {
   requireDeferredEntry(manifest, initialFiles, "src/connectors/templates/s3/lifecycle-dialog.tsx", "S3 lifecycle dialog");
 }
 
-function requireDeferredEntry(manifest, initialFiles, key, label) {
+export function requireLazySettings(manifest, initialFiles) {
+  requireDeferredEntry(manifest, initialFiles, "src/pages/settings.tsx", "Settings", "its route opens");
+}
+
+function requireDeferredEntry(manifest, initialFiles, key, label, trigger = "its dialog opens") {
   const entry = manifest[key];
   if (!entry?.isDynamicEntry || !isJavaScriptFile(entry.file) || initialFiles.includes(entry.file)) {
-    throw new Error(`${label} must be loaded only when its dialog opens`);
+    throw new Error(`${label} must be loaded only when ${trigger}`);
   }
 }
 
@@ -67,6 +71,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const files = initialJavaScriptFiles(manifest);
   requireLazyReleaseNotes(manifest, files);
   requireLazyS3Lifecycle(manifest, files);
+  requireLazySettings(manifest, files);
   if (files.some((file) => /(?:^|\/)terminal-[^/]+\.(?:js|mjs|cjs)$/.test(file))) {
     throw new Error("Terminal JavaScript must be loaded only when opening a terminal route or dialog");
   }
