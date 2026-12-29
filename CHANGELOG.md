@@ -21,6 +21,9 @@ and this project uses semantic versioning for public releases.
 - Update the shell syntax parser to 3.15.0, verify heredoc expansions remain literal and
   never execute, and preserve all reviewed historical Go checksums including the patched
   SQL Server driver's upstream identity.
+- Refresh MCP development-only ESLint, Globals and Prettier minimums and locks, and
+  review their dependency inventory in the same change without altering runtime packages
+  or supported Node.js floors.
 
 ## [0.2.83] - 2026-12-24
 
