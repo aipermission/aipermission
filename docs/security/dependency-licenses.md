@@ -1,5 +1,11 @@
 # Dependency License Metadata Inventory
 
+The unreleased MCP development-tooling refresh records ESLint10.17.0,
+Globals17.15.1 and Prettier3.10.3 with their unchanged MIT declarations and
+exact lock identities. The runtime dependency graph and supported Node floors
+are unchanged. Updating the reviewed source/npm metadata alongside the lock
+also keeps whole-repository driver identity and coverage checks meaningful.
+
 Unreleased maintenance records shell parser `mvdan.cc/sh/v3` 3.15.0 with
 named BSD license evidence. Earlier Go checksums, the patched MSSQL driver's
 exact upstream identities and all38 historical evidence gaps are preserved.
