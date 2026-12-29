@@ -1,6 +1,13 @@
 {
   "inAppReleaseLimit": 8,
-  "unreleased": [],
+  "unreleased": [
+    {
+      "title": "Security",
+      "items": [
+        "Pin CodeQL init and analyze to the credential-isolation fixes in 4.39.7, retain default patched CLI selection and guard both language jobs against pin regressions. Existing workflows do not supply the affected registry or external-repository credentials."
+      ]
+    }
+  ],
   "releases": [
     {
       "version": "0.2.83",
