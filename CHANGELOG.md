@@ -9,6 +9,13 @@ and this project uses semantic versioning for public releases.
 
 ## [Unreleased]
 
+### Security
+
+- Pin CodeQL init and analyze to the credential-isolation fixes in 4.39.7, retain
+  default patched CLI selection and guard both language jobs against pin regressions.
+  Existing workflows do not supply the affected registry or external-repository
+  credentials.
+
 ## [0.2.83] - 2026-12-24
 
 ### Fixed

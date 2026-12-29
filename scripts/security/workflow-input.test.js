@@ -14,6 +14,23 @@ const workflow = parseYAMLMapping(
   workflowPath,
 );
 
+test("CodeQL uses the reviewed credential-isolation patch and default CLI", () => {
+  const file = ".github/workflows/codeql.yml";
+  const jobs = parseYAMLMapping(fs.readFileSync(path.join(root, file), "utf8"), file).jobs;
+  const revision = "536ab0cf61cdc964bbc218ac93b5274e7c297b2c";
+  for (const name of ["analyze-go", "analyze-javascript"]) {
+    assert.ok(jobs[name], `Required CodeQL job missing: ${name}`);
+    const steps = jobs[name].steps.filter((step) =>
+      step.uses?.startsWith("github/codeql-action/"),
+    );
+    assert.deepEqual(steps.map((step) => step.uses), [
+      `github/codeql-action/init@${revision}`,
+      `github/codeql-action/analyze@${revision}`,
+    ]);
+    assert.equal(steps[0].with.tools, undefined, "Use the patched CLI selected by the action");
+  }
+});
+
 test("MCP release tag is validated as environment data before checkout", (t) => {
   const job = workflow.jobs.publish;
   const first = job.steps[0];

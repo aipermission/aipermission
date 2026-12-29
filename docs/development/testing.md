@@ -43,6 +43,13 @@ kubectl fixtures, browser tests, and the contained-service matrix on the new
 image. Pinning the OS label does not freeze installed packages or prove Ubuntu
 26 compatibility; that migration needs separate evidence.
 
+CodeQL `init` and `analyze` use the reviewed 4.39.7 commit for
+[GHSA-r4rr-x8p7-qv2x](https://github.com/github/codeql-action/security/advisories/GHSA-r4rr-x8p7-qv2x),
+with the action's default patched CLI selection rather than a custom `tools`
+override. The current workflows do not pass registry or external-repository
+credentials; this update does not establish past credential exposure. The
+workflow regression checks both language jobs and their immutable action pins.
+
 ## Quick Checks
 
 ```bash
