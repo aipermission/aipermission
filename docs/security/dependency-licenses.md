@@ -1,5 +1,12 @@
 # Dependency License Metadata Inventory
 
+The remaining unreleased frontend refresh records Lucide1.96.0 (ISC),
+TypeScript ESLint8.77.0, Globals17.15.1 and jsdom27.4.0 (MIT), including
+jsdom's replacement CSS/encoding dependencies and their exact registry
+integrities. The reviewed inventory retains all Go/native evidence and the
+38 historical gaps. Lint rules, browser support and quality budgets are
+unchanged; test-environment and icon compatibility are qualified separately.
+
 The unreleased sanitizer refresh pins DOMPurify3.5.2 with the unchanged
 MPL-2.0 OR Apache-2.0 declaration and reviewed registry integrity. The shared
 Monaco sanitizer replacement remains in force. A bounded shadow-root regression
