@@ -11,19 +11,19 @@
   "sources": [
     {
       "path": "frontend/package.json",
-      "sha256": "a1f092cac742f22d2b9abc538fe445af3cf05b4a1f70426ef9a8dd4d459f7f06"
+      "sha256": "925a8033fcf678abf8b7eb6a318ea79732a332be5ca47a854ed0d823ae56e745"
     },
     {
       "path": "frontend/package-lock.json",
-      "sha256": "2b73be1d1f7aad00d6b9bfcc08e3996a80bf4ef304e6187ac1cbf9fca35b69f8"
+      "sha256": "9b7aca55295cfdab851321b350a89d0cef5267b37571a395834923a6f55e8304"
     },
     {
       "path": "packages/mcp/package.json",
-      "sha256": "8afca464ab63f72ef3d817ba7795cae01e7365149aaac643a1fee066b4bc1f77"
+      "sha256": "0045464e3dcde8cf7b2cc3a13c9cec28ff6513d4b8e7af4bbbc172512c4d746f"
     },
     {
       "path": "packages/mcp/package-lock.json",
-      "sha256": "9be6a5ed5e981edf88792cb122619f2a4377eb8795aea783e57e1dd1fe2559ae"
+      "sha256": "1645de692100eda27649bc1f2ad04544c8d9fcee0c0ad79563fde828b5ad7338"
     },
     {
       "path": "scripts/package.json",
@@ -55,11 +55,11 @@
       "source": "frontend/package-lock.json",
       "location": "",
       "name": "aipermission-frontend",
-      "version": "0.2.83",
+      "version": "0.2.84",
       "declared_license": "AGPL-3.0-only",
       "resolved": null,
       "integrity": null,
-      "metadata_sha256": "f353b4784c15ae55170931155ff4b6ed1df952aa25b69349f3f13d0bbf01bdcf"
+      "metadata_sha256": "78d89105a2de949b628e369f9f4c6f5e15aa4a93995332fbaf92060ac05defb3"
     },
     {
       "source": "frontend/package-lock.json",
@@ -4435,11 +4435,11 @@
       "source": "packages/mcp/package-lock.json",
       "location": "",
       "name": "@aipermission/mcp",
-      "version": "0.2.83",
+      "version": "0.2.84",
       "declared_license": "AGPL-3.0-only",
       "resolved": null,
       "integrity": null,
-      "metadata_sha256": "b6c7493d602a075617b49dfa2ba47cec062dec3a29218489d2b6fd64fbf6cdee"
+      "metadata_sha256": "d16bf76b8c7797a4ce22ea93388d6843876eb08b818296f60613ba2fb070918b"
     },
     {
       "source": "packages/mcp/package-lock.json",

@@ -1,23 +1,29 @@
 {
   "inAppReleaseLimit": 8,
-  "unreleased": [
+  "unreleased": [],
+  "releases": [
     {
-      "title": "Security",
-      "items": [
-        "Pin CodeQL init and analyze to the credential-isolation fixes in 4.39.7, retain default patched CLI selection and guard both language jobs against pin regressions. Existing workflows do not supply the affected registry or external-repository credentials.",
-        "Update DOMPurify to 3.5.2 for template and shadow-root hardening, retain Monaco's shared sanitizer routing, and lock the reviewed security floor and bounded nested-shadow sanitization with regressions."
+      "version": "0.2.84",
+      "date": "2026-12-30",
+      "label": "Reviewed dependency security and compatibility",
+      "sections": [
+        {
+          "title": "Security",
+          "items": [
+            "Pin CodeQL init and analyze to the credential-isolation fixes in 4.39.7, retain default patched CLI selection and guard both language jobs against pin regressions. Existing workflows do not supply the affected registry or external-repository credentials.",
+            "Update DOMPurify to 3.5.2 for template and shadow-root hardening, retain Monaco's shared sanitizer routing, and lock the reviewed security floor and bounded nested-shadow sanitization with regressions."
+          ]
+        },
+        {
+          "title": "Maintenance",
+          "items": [
+            "Update the shell syntax parser to 3.15.0, verify heredoc expansions remain literal and never execute, and preserve all reviewed historical Go checksums including the patched SQL Server driver's upstream identity.",
+            "Refresh MCP development-only ESLint, Globals and Prettier minimums and locks, and review their dependency inventory in the same change without altering runtime packages or supported Node.js floors.",
+            "Refresh Lucide icons, TypeScript ESLint, Globals and jsdom with matching reviewed dependency metadata, retain existing lint rules and quality budgets, and keep large-fixture permission tests bounded under coverage without reducing their boundary cases."
+          ]
+        }
       ]
     },
-    {
-      "title": "Maintenance",
-      "items": [
-        "Update the shell syntax parser to 3.15.0, verify heredoc expansions remain literal and never execute, and preserve all reviewed historical Go checksums including the patched SQL Server driver's upstream identity.",
-        "Refresh MCP development-only ESLint, Globals and Prettier minimums and locks, and review their dependency inventory in the same change without altering runtime packages or supported Node.js floors.",
-        "Refresh Lucide icons, TypeScript ESLint, Globals and jsdom with matching reviewed dependency metadata, retain existing lint rules and quality budgets, and keep large-fixture permission tests bounded under coverage without reducing their boundary cases."
-      ]
-    }
-  ],
-  "releases": [
     {
       "version": "0.2.83",
       "date": "2026-12-24",

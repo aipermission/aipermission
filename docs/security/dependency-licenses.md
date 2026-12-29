@@ -1,28 +1,28 @@
 # Dependency License Metadata Inventory
 
-The remaining unreleased frontend refresh records Lucide1.96.0 (ISC),
-TypeScript ESLint8.77.0, Globals17.15.1 and jsdom27.4.0 (MIT), including
+Release 0.2.84 records Lucide 1.96.0 (ISC), TypeScript ESLint 8.77.0,
+Globals 17.15.1 and jsdom 27.4.0 (MIT), including
 jsdom's replacement CSS/encoding dependencies and their exact registry
 integrities. The reviewed inventory retains all Go/native evidence and the
 38 historical gaps. Lint rules, browser support and quality budgets are
 unchanged; test-environment and icon compatibility are qualified separately.
 
-The unreleased sanitizer refresh pins DOMPurify3.5.2 with the unchanged
+The same release pins DOMPurify 3.5.2 with the unchanged
 MPL-2.0 OR Apache-2.0 declaration and reviewed registry integrity. The shared
 Monaco sanitizer replacement remains in force. A bounded shadow-root regression
 checks one sanitization visit per level and removal of every event handler;
 the dependency-floor test prevents reverting below the reviewed patch. These
 checks do not enable additional HTML capabilities or establish legal clearance.
 
-The unreleased MCP development-tooling refresh records ESLint10.17.0,
-Globals17.15.1 and Prettier3.10.3 with their unchanged MIT declarations and
+The MCP development-tooling refresh records ESLint 10.17.0,
+Globals 17.15.1 and Prettier 3.10.3 with their unchanged MIT declarations and
 exact lock identities. The runtime dependency graph and supported Node floors
 are unchanged. Updating the reviewed source/npm metadata alongside the lock
 also keeps whole-repository driver identity and coverage checks meaningful.
 
-Unreleased maintenance records shell parser `mvdan.cc/sh/v3` 3.15.0 with
+Release 0.2.84 records shell parser `mvdan.cc/sh/v3` 3.15.0 with
 named BSD license evidence. Earlier Go checksums, the patched MSSQL driver's
-exact upstream identities and all38 historical evidence gaps are preserved.
+exact upstream identities and all 38 historical evidence gaps are preserved.
 The gateway uses syntax/literal parsing, not the upstream shell interpreter;
 heredoc and non-executing expansion regressions are qualified separately from
 this metadata review. No legal compatibility assertion is made.

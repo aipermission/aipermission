@@ -9,6 +9,8 @@ and this project uses semantic versioning for public releases.
 
 ## [Unreleased]
 
+## [0.2.84] - 2026-12-30
+
 ### Security
 
 - Pin CodeQL init and analyze to the credential-isolation fixes in 4.39.7, retain
