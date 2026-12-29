@@ -286,14 +286,19 @@ it("keeps an oversized key list read-only until selected keys are explicitly cle
   const browser = { ...hook.result.current, keys, setSelectedKeys };
   const styles = connectorConsoleTheme("dark");
   const view = render(<RedisKeyBrowser browser={browser} styles={styles} />);
+  const selection = (key: string) => {
+    const inputs = view.container.querySelectorAll(`input[aria-label="Select ${key}"]`);
+    expect(inputs).toHaveLength(1);
+    return inputs[0];
+  };
   expect(screen.getByText("All", { selector: "button" })).toBeDisabled();
   expect(screen.getByText("Delete", { selector: "button" })).toBeDisabled();
   view.rerender(
     <RedisKeyBrowser browser={{ ...browser, selectedKeys: keys.slice(0, maxDeleteKeys), selectedCount: maxDeleteKeys }} styles={styles} />,
   );
-  expect(screen.getByLabelText(`Select key-${maxDeleteKeys}`)).toBeDisabled();
-  expect(screen.getByLabelText("Select key-0")).toBeChecked();
-  expect(screen.getByLabelText("Select key-0")).toBeEnabled();
+  expect(selection(`key-${maxDeleteKeys}`)).toBeDisabled();
+  expect(selection("key-0")).toBeChecked();
+  expect(selection("key-0")).toBeEnabled();
   fireEvent.click(screen.getByText("None", { selector: "button" }));
   expect(setSelectedKeys).toHaveBeenCalledExactlyOnceWith([]);
   expect(apiPost).not.toHaveBeenCalled();

@@ -27,6 +27,10 @@ and this project uses semantic versioning for public releases.
 - Refresh MCP development-only ESLint, Globals and Prettier minimums and locks, and
   review their dependency inventory in the same change without altering runtime packages
   or supported Node.js floors.
+- Refresh Lucide icons, TypeScript ESLint, Globals and jsdom with matching reviewed
+  dependency metadata, retain existing lint rules and quality budgets, and keep
+  large-fixture permission tests bounded under coverage without reducing their boundary
+  cases.
 
 ## [0.2.83] - 2026-12-24
 
