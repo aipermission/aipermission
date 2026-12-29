@@ -45,7 +45,7 @@
     "@xterm/xterm": "^6.0.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "dompurify": "3.5.1",
+    "dompurify": "3.5.2",
     "lucide-react": "^1.94.0",
     "monaco-editor": "^0.58.0",
     "react": "^19.3.1",

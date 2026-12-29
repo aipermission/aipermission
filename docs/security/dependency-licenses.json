@@ -11,11 +11,11 @@
   "sources": [
     {
       "path": "frontend/package.json",
-      "sha256": "98c2ab7f7ca761fbfa1513b2ba1e98501fea8bc2334ed87be8459087f0e057f9"
+      "sha256": "b4c4ff58994eb307d3f14ed680e2709105c8b1b0faa25df9b03ba99a56a5ad55"
     },
     {
       "path": "frontend/package-lock.json",
-      "sha256": "b117eef3be6477a113eef66c2f013f9ad1c9567dd9fb634ffe9c00ea750297d0"
+      "sha256": "0a272f50b04551897c9b5c817d80855ef392a447a3093811599590535722c0c2"
     },
     {
       "path": "packages/mcp/package.json",
@@ -59,7 +59,7 @@
       "declared_license": "AGPL-3.0-only",
       "resolved": null,
       "integrity": null,
-      "metadata_sha256": "88a1afead7bc04654ba90d24bb8fc73a67141c42e0b5356a766e66f524403830"
+      "metadata_sha256": "df5f38d9dd605d139418897b0ede655eaac77bcba0d9159d1904e95078e24282"
     },
     {
       "source": "frontend/package-lock.json",
@@ -2485,11 +2485,11 @@
       "source": "frontend/package-lock.json",
       "location": "node_modules/dompurify",
       "name": "dompurify",
-      "version": "3.5.1",
+      "version": "3.5.2",
       "declared_license": "(MPL-2.0 OR Apache-2.0)",
-      "resolved": "https://registry.npmjs.org/dompurify/-/dompurify-3.5.1.tgz",
-      "integrity": "sha512-9fRTM0QJhaSDzR2y4Ym59AW3J3wvNIsQrFQmDilCsExEA/Daks2t5UXh75tE38PB7v8S2/3+JP1UT89Zo9YvEg==",
-      "metadata_sha256": "171ecec93cb7668806653597952091c52df9b5f5ccf5659ccdbf386a68e53178"
+      "resolved": "https://registry.npmjs.org/dompurify/-/dompurify-3.5.2.tgz",
+      "integrity": "sha512-RvrJuC66vrhoj+qX7KJCM8b4831WYkav0NakRZhnAT283CIBYTfl87wAkqO6r9OPKJDoaNcMexNQRIDW94azOg==",
+      "metadata_sha256": "dfbe6a4bce531153e671ed0507c453e8c86c55cdd4bca9ff204897b782c34d34"
     },
     {
       "source": "frontend/package-lock.json",

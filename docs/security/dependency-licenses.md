@@ -1,5 +1,12 @@
 # Dependency License Metadata Inventory
 
+The unreleased sanitizer refresh pins DOMPurify3.5.2 with the unchanged
+MPL-2.0 OR Apache-2.0 declaration and reviewed registry integrity. The shared
+Monaco sanitizer replacement remains in force. A bounded shadow-root regression
+checks one sanitization visit per level and removal of every event handler;
+the dependency-floor test prevents reverting below the reviewed patch. These
+checks do not enable additional HTML capabilities or establish legal clearance.
+
 The unreleased MCP development-tooling refresh records ESLint10.17.0,
 Globals17.15.1 and Prettier3.10.3 with their unchanged MIT declarations and
 exact lock identities. The runtime dependency graph and supported Node floors

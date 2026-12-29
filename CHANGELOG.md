@@ -15,6 +15,9 @@ and this project uses semantic versioning for public releases.
   default patched CLI selection and guard both language jobs against pin regressions.
   Existing workflows do not supply the affected registry or external-repository
   credentials.
+- Update DOMPurify to 3.5.2 for template and shadow-root hardening, retain Monaco's
+  shared sanitizer routing, and lock the reviewed security floor and bounded
+  nested-shadow sanitization with regressions.
 
 ### Maintenance
 
