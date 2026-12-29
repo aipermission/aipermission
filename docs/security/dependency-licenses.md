@@ -1,5 +1,12 @@
 # Dependency License Metadata Inventory
 
+Unreleased maintenance records shell parser `mvdan.cc/sh/v3` 3.15.0 with
+named BSD license evidence. Earlier Go checksums, the patched MSSQL driver's
+exact upstream identities and all38 historical evidence gaps are preserved.
+The gateway uses syntax/literal parsing, not the upstream shell interpreter;
+heredoc and non-executing expansion regressions are qualified separately from
+this metadata review. No legal compatibility assertion is made.
+
 Release 0.2.81 also refreshes the MCP SDK's compatible transitive Hono lock to
 4.13.28 for [GHSA-fchq-xxfc-3c5m](https://github.com/advisories/GHSA-fchq-xxfc-3c5m).
 Its MIT declaration and SDK range are unchanged, with no dependency override.
