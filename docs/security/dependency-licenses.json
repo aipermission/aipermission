@@ -35,11 +35,11 @@
     },
     {
       "path": "backend/go.mod",
-      "sha256": "c3bf0c2965934ef2403974ddcf1c861b1dbef5afe379b6b2b3f075bffaf94649"
+      "sha256": "da1b170204927331574a9ba2d3ff138e5f6886f232f0bf3bab310f117debdec0"
     },
     {
       "path": "backend/go.sum",
-      "sha256": "632c2aedf01cd391f5004610432c882d6ee4c9a9308c1902c2e0dbd109eb946f"
+      "sha256": "5255a19719bd3d4ded3b8f5b400f52a69245e81363b388f72c5f30b085e32c7f"
     },
     {
       "path": "docs/security/native-dependencies.json",
@@ -6289,7 +6289,7 @@
       },
       {
         "Path": "mvdan.cc/sh/v3",
-        "Version": "v3.14.1"
+        "Version": "v3.15.0"
       },
       {
         "Path": "github.com/ClickHouse/ch-go",
@@ -8458,12 +8458,31 @@
         "module": "h1:bXkhQWNHCs0KZEChF8hYS6FC+T2N9mUZLbQv9blditI=",
         "go_mod": "h1:syYCoFET8w9tvevxiXUtY8/ICrU+l26jHmhJDra3Vwo="
       },
-      "requirement": "direct",
+      "requirement": "sum-only",
       "evidence": {
         "status": "files-recorded",
         "files": [
           {
             "path": "mvdan.cc/sh/v3@v3.14.1/LICENSE",
+            "sha256": "ce63850f77649f00d1394045e2794ffb09a5596beabac51c9548edd958845d7c",
+            "bytes": 1488
+          }
+        ]
+      }
+    },
+    {
+      "module": "mvdan.cc/sh/v3",
+      "version": "v3.15.0",
+      "checksums": {
+        "module": "h1:qGePM7p8RUmyazU6Gi9meJgKEahtiYny1/+3mTyUmsA=",
+        "go_mod": "h1:aw88YuG4RsL9nGYgFX6kUamy1LoPBE6nS8enb4agjRI="
+      },
+      "requirement": "direct",
+      "evidence": {
+        "status": "files-recorded",
+        "files": [
+          {
+            "path": "mvdan.cc/sh/v3@v3.15.0/LICENSE",
             "sha256": "ce63850f77649f00d1394045e2794ffb09a5596beabac51c9548edd958845d7c",
             "bytes": 1488
           }

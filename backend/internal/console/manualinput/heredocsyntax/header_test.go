@@ -1,6 +1,24 @@
 package heredocsyntax
 
-import "testing"
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func TestParseHeadersNeverExecutesExpansionSyntax(t *testing.T) {
+	marker := filepath.Join(t.TempDir(), "must-not-exist")
+	argument := "printf unexpected > '" + filepath.ToSlash(marker) + "'"
+	for _, delimiter := range []string{"$(" + argument + ")", "<(" + argument + ")", ">(" + argument + ")"} {
+		got := Parse("cat << "+delimiter, 8192)
+		if len(got) != 1 || got[0].Delimiter != delimiter {
+			t.Fatalf("lost literal expansion %q: %#v", delimiter, got)
+		}
+	}
+	if _, err := os.Stat(marker); !os.IsNotExist(err) {
+		t.Fatalf("heredoc parsing must never execute expansions: %v", err)
+	}
+}
 
 func TestParseHeadersPreservesLiteralDelimiters(t *testing.T) {
 	for _, tc := range []struct{ command, delimiter string }{
